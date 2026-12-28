@@ -20,4 +20,4 @@ export const MAX_IMAGES = 100;
 
 export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 /** Text between the brackets of a link or an image. */
-export const label = (text: string) => oneLine(text).replace(/([\\[\]])/g, "\\$1");
+export const label = (text: string) => oneLine(text).replace(/[\\[\]<]|&(?=#?\w+;)/g, "\\$&");
