@@ -184,6 +184,7 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   ai_quota_personal: () => t("A personal key has no quota."),
   ai_key_unreadable: () => t("This key can no longer be read: enter it again."),
   ai_conversation_not_found: () => t("Conversation not found"),
+  ai_proposal_local_only: () => t("Only a local model can go on from this proposal. Start again."),
   ai_bad_order: () => t("Each level of keys must appear once."),
   ai_bad_network: () => t("Invalid host or network"),
   ai_bad_embedding: () => t("Choose an embedding model of an instance key."),

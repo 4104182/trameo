@@ -9962,6 +9962,12 @@
             "title": "Exhausted",
             "description": "The quota is used up for now.",
             "default": false
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "description": "A local model: it may read pages limited to local models.",
+            "default": false
           }
         },
         "type": "object",
@@ -17368,6 +17374,19 @@
             "maxLength": 20000,
             "minLength": 1,
             "title": "Remark"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof",
+            "description": "As given with the proposal (`done`): without it, only a local model may go on from the proposal."
           }
         },
         "type": "object",

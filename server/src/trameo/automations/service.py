@@ -20,8 +20,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
-from sqlalchemy import and_, case, delete, func, select, text, update
-from sqlalchemy.dialects.postgresql import distinct_on, insert
+from sqlalchemy import and_, case, cast, delete, func, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB, distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from trameo.automations.models import (
@@ -67,6 +67,17 @@ MAX_RESUMED = 3
 MAX_DEFINITION = 500_000
 # What a step says of its outputs, kept however long they are: written by a local model.
 MARKS = ("local_only",)
+
+
+def carries(variables: Mapping[str, Any], mark: str) -> bool:
+    """Whether a run holds what a mark says: one of its steps, or the run that triggered it."""
+    steps = variables.get("steps")
+    return variables.get(mark) is True or any(
+        isinstance(step, Mapping) and step.get(mark) is True
+        for step in (steps.values() if isinstance(steps, Mapping) else ())
+    )
+
+
 # Automations of a workspace: each change of a page looks at all of them.
 MAX_AUTOMATIONS = 500
 FINISHED = ("succeeded", "failed", "stopped", "refused")
@@ -246,6 +257,11 @@ class Context:
         if writer is None:
             raise StepError("Pages cannot be changed here.")
         await writer.write(doc_id, update_data, self.acting, item)
+
+    async def mark(self, mark: str) -> None:
+        """Marks the run, before it writes: what it writes may trigger others at once."""
+        self.variables[mark] = True
+        await self.service.mark_run(self.run_id, mark)
 
     async def notify(self, events: Sequence[Event]) -> int:
         return await self.service.emit(events)
@@ -865,6 +881,9 @@ class AutomationService:
         elif depth > self.limits.max_depth:
             state, reason = "stopped", "depth"
 
+        # What a run wrote, and what it starts, keep its marks.
+        marks = await self._marks(source.run_id) if source is not None else {}
+
         def run_row(state: str, reason: str | None) -> Any:
             return (
                 insert(AutomationRun)
@@ -882,7 +901,7 @@ class AutomationService:
                     # Never run, it keeps no definition (as for a device's run, #743).
                     definition=automation.steps if state == "queued" else [],
                     cursor=[{"path": [], "i": 0, "attempts": 0}],
-                    variables={"trigger": kept(trigger_data or {}), "steps": {}},
+                    variables={"trigger": kept(trigger_data or {}), "steps": {}, **marks},
                     due_at=now if state == "queued" else None,
                     finished_at=None if state == "queued" else now,
                     created_at=now,
@@ -1553,6 +1572,22 @@ class AutomationService:
         )
         await self._failed(automation, run)
         return run
+
+    async def mark_run(self, run_id: UUID, mark: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                update(AutomationRun)
+                .where(AutomationRun.id == run_id)
+                .values(variables=AutomationRun.variables.op("||")(cast({mark: True}, JSONB)))
+            )
+
+    async def _marks(self, run_id: UUID) -> dict[str, bool]:
+        async with self._engine.connect() as conn:
+            found = await conn.execute(
+                select(AutomationRun.variables).where(AutomationRun.id == run_id)
+            )
+            variables = found.scalar_one_or_none() or {}
+        return {mark: True for mark in MARKS if carries(variables, mark)}
 
     async def _save(self, progress: _Progress, state: str, **values: Any) -> RunInfo:
         async with self._engine.begin() as conn:

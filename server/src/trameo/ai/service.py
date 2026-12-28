@@ -4,6 +4,8 @@ This module knows nothing of workspaces, roles or pages: the API layer gives it 
 of the person and the content to send.
 """
 
+import base64
+import hashlib
 import uuid
 from collections.abc import AsyncIterator, Collection, Iterable, Sequence
 from dataclasses import dataclass
@@ -239,6 +241,11 @@ class UsageLine:
 
 class AiUnavailable(Exception):
     """No master key: keys can be neither stored nor read."""
+
+
+def _proposal_context(user_id: UUID, proposal: str) -> str:
+    digest = hashlib.sha256(proposal.encode("utf-8", "surrogatepass")).hexdigest()
+    return f"proposal|{user_id}|{digest}"
 
 
 def _context(row: AiKey) -> str:
@@ -881,6 +888,26 @@ class AiService:
                 )
                 for r in rows
             ]
+
+    # --- Proposals sent back by the client ---
+
+    def prove_online(self, user_id: UUID, proposal: str) -> str | None:
+        """What shows that an online model wrote this proposal for this person: they send it
+        back with a remark, and only such a proposal goes to an online model again."""
+        if self._box is None:
+            return None
+        sealed = self._box.seal("online", _proposal_context(user_id, proposal))
+        return f"{sealed.master_id}.{base64.urlsafe_b64encode(sealed.data).decode()}"
+
+    def written_online(self, user_id: UUID, proposal: str, proof: str | None) -> bool:
+        if self._box is None or not proof:
+            return False
+        master_id, _, data = proof.rpartition(".")
+        try:
+            sealed = Sealed(master_id, base64.urlsafe_b64decode(data))
+            return self._box.open(sealed, _proposal_context(user_id, proposal)) == "online"
+        except Unreadable, ValueError:
+            return False
 
     async def keep_local(self, conversation_id: UUID) -> None:
         """From now on, only local models may continue the conversation."""

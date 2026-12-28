@@ -1,5 +1,6 @@
 /** The server-sent events of the assistant's answers and written pages (ADR 0032). */
 import type { Schemas } from "@trameo/api-client";
+import type { AiAccess } from "@trameo/workspace";
 
 export type ChatEvent =
   | {
@@ -32,6 +33,8 @@ export type ChatEvent =
       blocks?: unknown[];
       /** A page written as a database (#278): created on accepting, instead of blocks. */
       database?: Schemas["DatabaseSpec"] | null;
+      /** Shows that an online model wrote it: sent back with a remark on it. */
+      proof?: string | null;
       /** A generated cover (#650), in base64: stored only once accepted. */
       cover?: { data: string; media_type: string; name: string };
     }
@@ -113,4 +116,14 @@ export function applyEvent(
   } else if (event.kind === "done") {
     update((m) => ({ ...m, pending: false }));
   }
+}
+
+/** Whether the model of a key may read a page of this level. */
+export function mayRead(
+  level: AiAccess,
+  keyId: string,
+  keys: readonly Pick<Schemas["ChatKeyOut"], "id" | "local">[] | undefined,
+): boolean {
+  if (level === "all") return true;
+  return level === "local" && keys?.find((key) => key.id === keyId)?.local === true;
 }

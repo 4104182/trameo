@@ -1,6 +1,8 @@
 """AI access per folder or page (#112): off, local models only, or every model; the most
 restrictive of a page and its ancestors applies, and nothing excluded is sent."""
 
+import base64
+import json
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,6 +13,7 @@ from pycrdt import Doc, Map, Text
 
 from tests.conftest import Account
 from tests.test_ai import FakeProvider, _add, _chat, _team, fake  # noqa: F401
+from trameo.ai.service import AiService
 from trameo.api import ai_context
 from trameo.core.network import local_url
 from trameo.documents.tree import PAGES, ai_levels, effective_parents, read_tree
@@ -323,3 +326,74 @@ def test_titles_of_restricted_pages_are_not_shown() -> None:
     ]
     assert list(shown_titles(pages, local=False)) == ["all"]
     assert list(shown_titles(pages, local=True)) == ["all", "local"]
+
+
+async def test_an_online_model_goes_on_from_online_proposals_only(
+    client: httpx.AsyncClient,
+    fake: FakeProvider,  # noqa: F811
+    alice: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A proposal sent back with a remark may come from a local model, and quote pages
+    limited to local models: an online key takes only those an online model wrote."""
+    workspace, (_projet, tache, _autre) = await _team(client, alice)
+    await _add(client, alice)
+    page = {"workspace_id": workspace, "page_id": str(tache)}
+    write = {**page, "prompt": "Une recette"}
+    edit = {**page, "scope": "page", "markdown": "Texte", "action": "fix"}
+
+    async def ask(path: str, body: dict[str, Any], **turn: Any) -> httpx.Response:
+        turns = [{"remark": "Plus court", **turn}] if turn else []
+        return await client.post(
+            f"/api/v1/ai/{path}", headers=alice.headers, json={**body, "turns": turns}
+        )
+
+    def done(response: httpx.Response) -> dict[str, Any]:
+        assert response.status_code == 200, response.text
+        name, data = response.text.strip().split("\n\n")[-1].split("\n", 1)
+        assert name == "event: done"
+        return dict(json.loads(data.removeprefix("data: ")))
+
+    text = "".join(fake.answer)
+    for path, body in (("write", write), ("edit", edit)):
+        proof = done(await ask(path, body))["proof"]
+        assert (await ask(path, body, proposal=text, proof=proof)).status_code == 200
+        asked = len(fake.chats)
+        # No proof, the proof of another text, or a forged one: nothing is sent.
+        for turn in (
+            {"proposal": text},
+            {"proposal": f"{text} 42", "proof": proof},
+            {"proposal": text, "proof": "x.y"},
+        ):
+            refused = await ask(path, body, **turn)
+            assert refused.status_code == 409
+            assert refused.json()["code"] == "ai_proposal_local_only"
+        assert len(fake.chats) == asked
+
+    # What a local model writes has no proof, and a local model goes on from anything.
+    async def is_local(_key: Any) -> bool:
+        return True
+
+    monkeypatch.setattr("trameo.api.ai_context.key_is_local", is_local)
+    services = client._transport.app.state.services  # type: ignore[attr-defined]
+    stream = services.ai.stream
+
+    def anywhere(*args: Any, **kwargs: Any) -> Any:
+        return stream(*args, **{**kwargs, "local": False})
+
+    monkeypatch.setattr(services.ai, "stream", anywhere)
+    assert done(await ask("write", write))["proof"] is None
+    assert (await ask("write", write, proposal=text)).status_code == 200
+
+
+def test_a_proof_is_for_one_person_and_one_text() -> None:
+    from trameo.core.crypto import KeyBox
+
+    ai: Any = object.__new__(AiService)
+    ai._box = KeyBox.from_settings(base64.b64encode(b"k" * 32).decode(), None)
+    person, other = uuid4(), uuid4()
+    proof = ai.prove_online(person, "Text")
+    assert ai.written_online(person, "Text", proof)
+    assert not ai.written_online(other, "Text", proof)
+    assert not ai.written_online(person, "Text.", proof)
+    assert not ai.written_online(person, "Text", None)
