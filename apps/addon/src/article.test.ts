@@ -42,6 +42,27 @@ describe("toMarkdown", () => {
     expect(markdown("<p>From $5 to $10, a == b</p>")).toBe("From \\$5 to \\$10, a \\=\\= b");
   });
 
+  it("keeps the HTML and the entities that the text shows", () => {
+    expect(markdown("<p>&lt;script&gt; tags load code.</p><p>Next</p>")).toBe(
+      "\\<script> tags load code.\n\nNext",
+    );
+    expect(markdown("<p>&lt;!-- a &amp;lt; b &amp;#39; c</p>")).toBe("\\<!-- a \\&lt; b \\&#39; c");
+    expect(markdown("<p>https://example.org/?a=1&amp;b=2 AT&amp;T</p>")).toBe(
+      "https://example.org/?a=1&b=2 AT&T",
+    );
+    expect(markdown("<p><code>&lt;b&gt; &amp;lt;</code></p>")).toBe("`<b> &lt;`");
+    expect(
+      markdown(
+        "<table><tr><td>&lt;td&gt;</td><td>1</td></tr><tr><td>2</td><td>3</td></tr></table>",
+      ),
+    ).toContain("| \\<td> | 1 |");
+    const { markdown: image } = toMarkdown(
+      body('<img src="/a.png" alt="&lt;b&gt; &amp;lt;">'),
+      BASE,
+    );
+    expect(image).toBe("![\\<b> \\&lt;](images/pending-0)");
+  });
+
   it("numbers the images once each, and takes them out of their links", () => {
     const { markdown: text, images } = toMarkdown(
       body('<p><a href="/large.png"><img src="/a.png" alt="A [b]"></a></p><img src="/a.png">'),

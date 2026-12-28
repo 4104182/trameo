@@ -125,10 +125,13 @@ function converter(): TurndownService {
     hr: "---",
   });
   const escapeMarkdown = service.escape.bind(service);
-  // Signs that Trameo reads beside those of Markdown: formulas, highlighted text. Turndown has
-  // escaped the backslashes of the text.
+  // Signs that Trameo reads beside those Turndown knows: formulas, highlighted text, and the
+  // HTML and its entities that the text only shows (#961). Turndown has escaped the
+  // backslashes of the text. An `&` alone stays: it is common in the addresses.
   service.escape = (text) =>
-    escapeMarkdown(text).replace(/\$|==/g, (signs) => signs.replace(/./g, (sign) => `\\${sign}`));
+    escapeMarkdown(text).replace(/\$|==|<|&(?=#?\w+;)/g, (signs) =>
+      signs.replace(/./g, (sign) => `\\${sign}`),
+    );
   service.remove(["script", "style", "noscript", "button"]);
   service.addRule("image", {
     filter: "img",
