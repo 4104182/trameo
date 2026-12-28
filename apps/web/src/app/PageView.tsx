@@ -408,6 +408,7 @@ function PageContent({
       const item = tree.get(id);
       return item ? pageLabel(item.title) : null;
     },
+    aiAccess: (id) => tree.aiAccess(id),
   });
 
   const label = record ? pageLabel(record.title) : t("Page not found");

@@ -25,6 +25,7 @@ import {
   showProposal,
 } from "@trameo/editor";
 import { Button, Dialog } from "@trameo/ui";
+import type { AiAccess } from "@trameo/workspace";
 import { FileText, ImagePlus, Sparkles } from "lucide-react";
 import {
   type FormEvent,
@@ -38,6 +39,7 @@ import {
 import { createPortal } from "react-dom";
 import { registry } from "../modules.ts";
 import { KeyPicker, unavailableText, useKeyChoice } from "./ai.tsx";
+import { mayRead } from "./ai-stream.ts";
 import { ProposalView, useWriter } from "./ai-write.tsx";
 import { api } from "./api.ts";
 import { t } from "./i18n.ts";
@@ -107,12 +109,15 @@ export function useAssistantEdits({
   editor,
   editable,
   pageTitle,
+  aiAccess,
 }: {
   workspaceId: string | null;
   pageId: string;
   editor: Editor | null;
   editable: boolean;
   pageTitle: (id: string) => string | null;
+  /** Which models may read a page. */
+  aiAccess: (id: string) => AiAccess;
 }): { host: EditHost; dialog: ReactNode; proposal: ReactNode } {
   const connection = useConnectionStatus();
   const online = connection === "online" || connection === "connecting";
@@ -135,6 +140,8 @@ export function useAssistantEdits({
   allowedImage.current = editable && online && imageStatus.data?.available === true;
   const titleRef = useRef(pageTitle);
   titleRef.current = pageTitle;
+  const accessRef = useRef(aiAccess);
+  accessRef.current = aiAccess;
 
   // Stable: the editor is rebuilt when its hosts change.
   const host = useMemo<EditHost>(
@@ -177,7 +184,12 @@ export function useAssistantEdits({
     last.current = choice;
     const markdown = registry
       .toMarkdown({ type: "doc", content: target.blocks } as BlockNode, {
-        pageTitle: (id) => titleRef.current(id),
+        // As the server does for a page it reads: a link to a page this model may not read
+        // keeps the title it was made with, never the current one.
+        pageTitle: (id) =>
+          mayRead(accessRef.current(id), choice.key_id, status.data?.keys)
+            ? titleRef.current(id)
+            : null,
       })
       .trim();
     void writer.start({

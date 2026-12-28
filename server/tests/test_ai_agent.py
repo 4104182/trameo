@@ -12,6 +12,7 @@ from tests.conftest import Account, MakeAccount
 from tests.test_ai import FakeProvider, _add, _team, fake  # noqa: F401
 from trameo.ai import agent_prompt, fit_pages
 from trameo.ai.prompts import ContextPage
+from trameo.api.page_triggers import PageTriggers
 from trameo.blocks import fragment_to_json
 
 pytestmark = pytest.mark.db
@@ -365,3 +366,68 @@ async def test_agent_on_a_local_key_reaches_a_local_address_only(
     run = await _run(client, alice, agent)
     assert asked, (run.error, run.log)
     assert all(asked)
+
+
+async def test_agent_online_refuses_what_a_local_run_wrote(
+    client: httpx.AsyncClient,
+    fake: FakeProvider,  # noqa: F811
+    alice: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The page a local model writes triggers another automation, then a third one through a
+    step without AI: neither passes the text on to an online model."""
+    services = client._transport.app.state.services  # type: ignore[attr-defined]
+    workspace, (projet, _tache, _autre) = await _team(client, alice)
+    await _add(client, alice)
+    local = True
+
+    async def is_local(_key: Any) -> bool:
+        return local
+
+    stream = services.ai.stream
+
+    def anywhere(*args: Any, **kwargs: Any) -> Any:
+        return stream(*args, **{**kwargs, "local": False})
+
+    monkeypatch.setattr("trameo.api.ai_context.key_is_local", is_local)
+    monkeypatch.setattr(services.ai, "stream", anywhere)
+
+    async def automation(trigger: dict[str, Any], *steps: tuple[str, dict[str, Any]]) -> UUID:
+        created = await client.post(
+            f"/api/v1/workspaces/{workspace}/automations",
+            headers=alice.headers,
+            json={
+                "name": "Chain",
+                "trigger": trigger,
+                "steps": [
+                    {"id": f"s{i}", "type": "action", "action": action, "config": config}
+                    for i, (action, config) in enumerate(steps)
+                ],
+            },
+        )
+        assert created.status_code == 201, created.text
+        return UUID(created.json()["id"])
+
+    agent = ("core.ai_agent", {"prompt": "Budget", "mode": "new_page", "title": "Local"})
+    first = await automation({"type": "core.manual"}, agent)
+    copy = ("core.create_page", {"title": "{{trigger.title}}", "folder": str(projet)})
+    second = await automation({"type": "core.page_created", "config": {}}, copy)
+    asks = ("core.ai_agent", {"prompt": "{{trigger.title}}", "mode": "new_page", "title": "Out"})
+    third = await automation({"type": "core.page_created", "config": {}}, asks)
+    # The first pass only finds where to start from.
+    await PageTriggers(services).dispatch_due()
+
+    started = await client.post(f"/api/v1/automations/{first}/run", headers=alice.headers)
+    assert started.status_code == 202, started.text
+    await services.automations.run_due()
+    assert (await services.automations.get_run(UUID(started.json()["id"]))).state == "succeeded"
+    asked = len(fake.chats)
+    local = False
+    for _ in range(6):
+        await PageTriggers(services).dispatch_due()
+        await services.automations.run_due()
+    assert len(fake.chats) == asked
+    runs = [r for r in await services.automations.runs(third) if r.reason is None]
+    assert {1, 2} <= {r.depth for r in runs}
+    assert all(r.state == "failed" and "local model" in (r.error or "") for r in runs)
+    assert any(r.state == "succeeded" for r in await services.automations.runs(second))
