@@ -42,7 +42,15 @@ from trameo.automations.registry import (
     StepError,
     secret_paths,
 )
-from trameo.automations.variables import MAX_KEPT, MAX_VARIABLES, TooLong, kept, resolve, size
+from trameo.automations.variables import (
+    MAX_KEPT,
+    MAX_VARIABLES,
+    TooLong,
+    kept,
+    kept_part,
+    resolve,
+    size,
+)
 from trameo.core.actor import Acting
 from trameo.core.crypto import KeyBox, Sealed, Unreadable
 from trameo.core.errors import unexpected
@@ -1450,7 +1458,11 @@ class AutomationService:
                 continue
             room = MAX_VARIABLES - size(progress.variables)
             marks = {k: True for k in MARKS if (outputs or {}).get(k) is True}
-            outputs = {**kept(outputs or {}, min(MAX_KEPT, room)), **marks}
+            part, cut = kept_part(outputs or {}, min(MAX_KEPT, room))
+            outputs = {**part, **marks}
+            if cut:
+                # The steps after it do not get all of it: the history says so (#884).
+                entry["cut"] = True
             logged = action.logged if action is not None else ()
             progress.record(
                 entry,

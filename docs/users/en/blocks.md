@@ -183,6 +183,8 @@ Under each suggestion, the menu shows where the page is: its parent folders and 
 
 The link always shows the current title of the page or database. Click it to open it. A link to a page in the trash, or to a page you have no access to, says so.
 
+A right click on the link opens a menu: **Open**, **Open in a new tab** (a tab of Trameo) and **Copy link**. With the keyboard, select the link with the arrow keys, then press the <kbd>Menu</kbd> key or <kbd>Shift</kbd> + <kbd>F10</kbd>. <kbd>Shift</kbd> and a right click shows the menu of the browser instead. A link to a page that no longer exists only offers **Copy link**.
+
 ## Media and files
 
 | Block     | Command  | What it shows                                       |

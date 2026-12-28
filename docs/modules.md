@@ -1,6 +1,6 @@
 # Writing a block module
 
-A module adds blocks to the Trameo editor. The core blocks (`packages/blocks-core`) are a module themselves: anything they do, a third-party module can do. The full example is in [`extensions/progress`](../extensions/progress), a "progress bar" block. [ADR 0005](adr/0005-block-modules.md) explains the design choices.
+A module adds blocks to the Trameo editor. The core blocks (`packages/blocks-core`) are a module themselves: anything they do, a third-party module can do. The full example is in [`extensions/progress`](../extensions/progress), a "progress bar" block. [ADR 0005](../specs/adr/0005-block-modules.md) explains the design choices.
 
 A module has two parts:
 
@@ -11,7 +11,7 @@ A module has two parts:
 
 The server part is optional. Without it, the export of a page takes the text of the block, or its attributes in an HTML comment.
 
-A module imports only the module API, `@trameo/module-api` on the web side and `trameo_module_api` on the server side. It declares the range of versions it supports (`api: "^1.0"`) and a `trameo-module.json` manifest. See [the module API](module-api.md) and [ADR 0048](adr/0048-module-api.md).
+A module imports only the module API, `@trameo/module-api` on the web side and `trameo_module_api` on the server side. It declares the range of versions it supports (`api: "^1.0"`) and a `trameo-module.json` manifest. See [the module API](module-api.md) and [ADR 0048](../specs/adr/0048-module-api.md).
 
 ## 1. The block in the editor
 
@@ -58,7 +58,7 @@ export default defineModule({
 Rules to follow:
 
 - **The type is final.** It is stored in every page that contains the block. Prefix it with the module id, in camelCase, without a hyphen.
-- **So are the attributes.** To evolve a block, add attributes with a default value, and increase `version`. To rename or transform an attribute, declare a migration (`migrations`, on both sides): see [Block migrations](module-api.md#block-migrations) and [ADR 0049](adr/0049-block-migrations.md).
+- **So are the attributes.** To evolve a block, add attributes with a default value, and increase `version`. To rename or transform an attribute, declare a migration (`migrations`, on both sides): see [Block migrations](module-api.md#block-migrations) and [ADR 0049](../specs/adr/0049-block-migrations.md).
 - **The conversion works on the ProseMirror JSON** (`BlockNode`), not on the editor: it must stay pure. `ctx` provides `blocks`, `inline`, `text`, `indent` and `escape`, with the same rules as the server.
 - Two modules cannot declare the same type: the registry refuses to start and names both modules.
 - **Each "/" menu entry has an English command** (`command`), the same whatever the interface language: lowercase letters, digits and hyphens, unique across all modules (otherwise the registry refuses it). It ranks before the title in the search and is shown on the right of the entry. Prefix it with the module id.
@@ -67,7 +67,7 @@ Rules to follow:
 - **Colors by name** (`red`, `blue`…, see `COLORS` in `@trameo/blocks-core`), not by value: the theme chooses the shade.
 - **Notes and links in the export.** `ctx.footnote(text)` returns the note reference (`[^1]`) and adds its definition at the end of the page; `ctx.pageTitle(id)` gives the current title of a page of the workspace, or null. On the server side: `ctx.footnote` and `ctx.page_title`. `ctx.root` gives the whole document being converted, as the table of contents does (same name on both sides).
 - **A link to a page** goes through `pageHostOf(editor)` (search, opening) and `usePage(editor, id)` (current title), without knowing the tree or the routing.
-- **A block that attaches a file** stores it in an attribute named `fileId` ([ADR 0008](adr/0008-attached-files.md)). The server reads this attribute for read permissions, cleanup and the zip export, without knowing anything about the block. In the view, `fileHostOf(editor)` gives the file host (`add` to upload a `File`, `canUpload`), and `useFile(editor, fileId)` gives the address to display and the upload state. In the export, `exportPath(fileId, name)` gives the path of the file in the zip; `export_path` from `trameo_module_api` does the same on the server side.
+- **A block that attaches a file** stores it in an attribute named `fileId` ([ADR 0008](../specs/adr/0008-attached-files.md)). The server reads this attribute for read permissions, cleanup and the zip export, without knowing anything about the block. In the view, `fileHostOf(editor)` gives the file host (`add` to upload a `File`, `canUpload`), and `useFile(editor, fileId)` gives the address to display and the upload state. In the export, `exportPath(fileId, name)` gives the path of the file in the zip; `export_path` from `trameo_module_api` does the same on the server side.
 
 ## 2. The server-side conversion
 
@@ -100,7 +100,7 @@ Add a file in `fixtures/blocks/` with `"modules": ["ha"]`, a document, and the e
 
 ## 4. Installing the module
 
-A module is installed from the interface, without rebuilding the images ([ADR 0050](adr/0050-module-installer.md)):
+A module is installed from the interface, without rebuilding the images ([ADR 0050](../specs/adr/0050-module-installer.md)):
 
 1. build the client and the wheel (`pnpm --filter trameo-block-progress package` for the example module);
 2. make a package of them: `cd server && uv run trameo module pack ../extensions/progress`;

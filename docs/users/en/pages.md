@@ -162,17 +162,17 @@ With the keyboard, once a page of the tree has the focus:
 
 ### The menu of a page in the tree
 
-Hover a page and click its “⋯” button:
+Hover a page and click its “⋯” button, or right-click the page. With the keyboard, use the <kbd>Menu</kbd> key or <kbd>Shift</kbd> + <kbd>F10</kbd>. The menu offers:
 
 - **Add a subpage**, **Add a subfolder**, **Add a database**;
 - **Rename** (or double-click the page, or press <kbd>F2</kbd>), then <kbd>Enter</kbd> to confirm or <kbd>Esc</kbd> to cancel;
 - **Add an icon…** or **Change the icon…**;
 - **Tags…**;
-- **Copy link**;
+- **Copy link**, **Open in a new tab**;
 - **Duplicate**, and **Duplicate with subpages** (for a database, **Duplicate without rows** and **Duplicate with rows**);
 - **Move to the trash**.
 
-If your role only allows reading, the menu only offers **Copy link**.
+If your role only allows reading, the menu only offers **Copy link** and **Open in a new tab**.
 
 ![The menu of a page in the tree](images/tree-menu.png)
 

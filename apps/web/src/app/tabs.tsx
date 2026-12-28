@@ -5,7 +5,7 @@
  * active tab is on screen; the others keep their address, history and scroll position.
  * Tabs are saved per account on this device: the last window that changed them wins.
  */
-import { IconGlyph } from "@trameo/editor";
+import { IconGlyph, newUuid } from "@trameo/editor";
 import { Button, cn, Dialog } from "@trameo/ui";
 import { ArrowLeft, ArrowRight, FileText, Plus, X } from "lucide-react";
 import {
@@ -39,7 +39,6 @@ import {
   visit,
 } from "./tabs-model.ts";
 import { notify } from "./toasts.tsx";
-import { newUuid } from "./uuid.ts";
 import { pageLabel, useWorkspace } from "./workspace.tsx";
 
 // --- Store ------------------------------------------------------------------------

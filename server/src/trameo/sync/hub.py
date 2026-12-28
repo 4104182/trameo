@@ -156,6 +156,8 @@ class Room:
     users: int = 0
     # Its characters of two units (`core/pairs.py`); None: to be read from the document.
     pairs: Pairs | None = None
+    # It holds a change that could not be stored (#861): nobody uses it any more.
+    abandoned: bool = False
 
 
 class _TooSoon(Exception):
@@ -277,6 +279,30 @@ class SyncHub:
             if loaded is not None:
                 self._free_if_unused(loaded)
 
+    @contextlib.asynccontextmanager
+    async def _locked(self, doc_id: str) -> AsyncIterator[Room]:
+        """The room of a document, its lock held: loaded again if the one waited for was
+        abandoned meanwhile."""
+        while True:
+            room = await self._acquire(doc_id)
+            try:
+                async with room.lock:
+                    if not room.abandoned:
+                        yield room
+                        return
+            finally:
+                self._release(room)
+
+    def _abandon(self, room: Room) -> None:
+        """Forgets a room whose document holds a change that could not be stored (#861): the
+        next one to ask loads it again. Its devices are disconnected: they send what the
+        server lacks when they come back."""
+        room.abandoned = True
+        if self._rooms.get(room.doc_id) is room:
+            del self._rooms[room.doc_id]
+        for peer in list(room.peers):
+            peer.close()
+
     def _release(self, room: Room) -> None:
         room.users -= 1
         self._free_if_unused(room)
@@ -394,15 +420,11 @@ class SyncHub:
                 )
 
     async def _join(self, peer: Peer, doc_id: str, state_vector: bytes) -> None:
-        room = await self._acquire(doc_id)
-        try:
-            async with room.lock:
-                # Gone while the room was loading (a pending subscription retried, #548).
-                if peer not in self._peers:
-                    return
-                self._subscribe(peer, room, state_vector)
-        finally:
-            self._release(room)
+        async with self._locked(doc_id) as room:
+            # Gone while the room was loading (a pending subscription retried, #548).
+            if peer not in self._peers:
+                return
+            self._subscribe(peer, room, state_vector)
 
     def _subscribe(self, peer: Peer, room: Room, state_vector: bytes) -> None:
         try:
@@ -498,34 +520,27 @@ class SyncHub:
         `item`: the entry of the item map the update changes; `DocumentRemoved` when it is no
         longer there, as nothing would be kept.
         """
-        room = await self._acquire(doc_id)
-        try:
-            await self._apply(None, room, payload, principal, item)
-        finally:
-            self._release(room)
-
-    async def _apply(
-        self,
-        peer: Peer | None,
-        room: Room,
-        payload: bytes,
-        principal: object | None = None,
-        item: UUID | None = None,
-    ) -> bool:
-        """Applies, stores and broadcasts an update. False if a connection's update is
-        refused by the content check (nothing is applied)."""
-        if peer is not None:
-            principal = peer.principal
-        async with room.lock:
+        async with self._locked(doc_id) as room:
             if (
                 item is not None
                 and self._item_map is not None
                 and str(item) not in room.doc.get(self._item_map, type=Map)
             ):
                 raise DocumentRemoved(room.doc_id)
-            done, too_deep = await self._apply_held(peer, room, payload, principal)
-        if too_deep and self._roots is not None:
-            await self._prune(room, too_deep)
+            _, too_deep = await self._apply_held(None, room, payload, principal)
+        if too_deep:
+            await self._prune(doc_id, too_deep)
+
+    async def _apply(self, peer: Peer, room: Room, payload: bytes) -> bool:
+        """Applies, stores and broadcasts the update of a connection. False if it is refused
+        by the content check (nothing is applied)."""
+        async with room.lock:
+            if room.abandoned:
+                # The connection is being closed: the device sends it again.
+                return True
+            done, too_deep = await self._apply_held(peer, room, payload, peer.principal)
+        if too_deep:
+            await self._prune(room.doc_id, too_deep)
         return done
 
     @contextlib.asynccontextmanager
@@ -533,24 +548,21 @@ class SyncHub:
         """Keeps these documents as they are, but for what is written with what it gives:
         the updates of others wait. Within it, `apply_server_update` is for other documents
         only. Taken in the same order by everyone: two holders never wait for each other."""
-        rooms: dict[str, Room] = {}
-        locked: list[Room] = []
-        try:
-            for doc_id in sorted(set(doc_ids)):
-                room = rooms[doc_id] = await self._acquire(doc_id)
-                await room.lock.acquire()
-                locked.append(room)
-            yield Held(self, rooms)
-        finally:
-            for room in locked:
-                room.lock.release()
-            for room in rooms.values():
-                self._release(room)
+        async with contextlib.AsyncExitStack() as held:
+            yield Held(
+                self,
+                {
+                    doc_id: await held.enter_async_context(self._locked(doc_id))
+                    for doc_id in sorted(set(doc_ids))
+                },
+            )
 
     async def _apply_held(
         self, peer: Peer | None, room: Room, payload: bytes, principal: object | None
     ) -> tuple[bool, set[tuple[Any, ...]]]:
         """`_apply`, the lock of the room being held; also gives what is nested too deep."""
+        if room.abandoned:
+            raise RuntimeError(f"{room.doc_id}: an earlier change could not be stored")
         if room.doc_id in self._retired:
             if peer is None:
                 raise DocumentRemoved(room.doc_id)
@@ -587,15 +599,21 @@ class SyncHub:
         room.doc, room.pairs = doc, pairs
         author = self._author_of(principal) if self._author_of is not None else None
         acting = principal if isinstance(principal, Acting) else None
-        room.last_update_id = await self._store.append(
-            room.doc_id,
-            payload,
-            author,
-            tracked.record(),
-            acting.automation_id if acting else None,
-            acting.run_id if acting else None,
-            tracked.changes(),
-        )
+        try:
+            room.last_update_id = await self._store.append(
+                room.doc_id,
+                payload,
+                author,
+                tracked.record(),
+                acting.automation_id if acting else None,
+                acting.run_id if acting else None,
+                tracked.changes(),
+            )
+        except BaseException:
+            # Cancelled too: whether it was stored is then unknown.
+            logger.warning("sync: update of %s not stored, document closed", room.doc_id)
+            self._abandon(room)
+            raise
         room.updates_since_snapshot += 1
         message = encode_sync(room.doc_id, SyncStep.UPDATE, payload)
         for other in room.peers:
@@ -680,17 +698,18 @@ class SyncHub:
         pairs, payload = await away(len(payload), partial(pairs.settle, look, payload, vector))
         return doc, pairs, payload
 
-    async def _prune(self, room: Room, paths: set[tuple[Any, ...]]) -> None:
+    async def _prune(self, doc_id: str, paths: set[tuple[Any, ...]]) -> None:
         """Removes shared types put too deep one update after the other: past thousands of
         levels, removing them would take more than the stack of the process."""
         if self._roots is None:
             return
-        logger.warning("sync: content nested too deep removed from %s", room.doc_id)
-        copy: Doc[Any] = Doc()
-        copy.apply_update(room.doc.get_update())
-        before = copy.get_state()
-        prune(copy, self._roots, paths)
-        await self._apply(None, room, copy.get_update(before))
+        logger.warning("sync: content nested too deep removed from %s", doc_id)
+        async with self._locked(doc_id) as room:
+            copy: Doc[Any] = Doc()
+            copy.apply_update(room.doc.get_update())
+            before = copy.get_state()
+            prune(copy, self._roots, paths)
+            await self._apply_held(None, room, copy.get_update(before), None)
 
     async def retry_pending(self, accounts: Iterable[UUID] | None = None) -> None:
         """Evaluates the pending subscriptions again, once a tree was projected: only a tree
