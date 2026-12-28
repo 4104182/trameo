@@ -1,6 +1,6 @@
 # Assistant IA
 
-Interrogez un modèle d'IA sur la page que vous lisez et ses sous-pages, ou sur tout l'espace : les résumer, y retrouver une information, préparer la suite. L'assistant peut aussi écrire une nouvelle page, retravailler votre texte ou dessiner une image, que vous relisez avant de la garder. Il fonctionne avec une clé d'API d'un fournisseur (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) ou avec un modèle auto-hébergé.
+Interrogez un modèle d'IA sur la page que vous lisez et ses sous-pages, ou sur tout l'espace : les résumer, y retrouver une information, préparer la suite. L'assistant peut aussi écrire une nouvelle page, retravailler votre texte ou dessiner une image, que vous relisez avant de la garder. Il fonctionne avec une clé d'API d'un fournisseur (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) ou avec un modèle auto-hébergé. Pour utiliser plutôt Trameo depuis Claude, ChatGPT ou un autre assistant, voir [Connecter Claude, ChatGPT et d'autres outils d'IA](connect-ai-tools.md).
 
 ![L'assistant répond à une question sur une page](images/assistant.png)
 
