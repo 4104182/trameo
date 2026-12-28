@@ -47,6 +47,8 @@ Téléchargez l'installateur de la nouvelle version et ouvrez-le : il remplace l
 
 Utilisez l'application de la même version que votre serveur. Quand elles diffèrent, une barre en haut de la fenêtre l'indique, avec les deux versions ; fermez-la avec **Fermer** jusqu'au prochain lancement.
 
+La barre contient aussi un lien, **Télécharger Trameo … pour Windows**, vers l'installateur dans la version du serveur. Il s'ouvre dans votre navigateur ; ouvrez ensuite le fichier téléchargé. Il n'y a pas de lien quand le serveur a une version non publiée, comme une version en développement.
+
 ![L'application signale que le serveur a une autre version](images/desktop-version-warning.png)
 
 ## Limitations

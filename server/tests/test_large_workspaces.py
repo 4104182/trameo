@@ -26,7 +26,15 @@ from trameo.automations import (
     Setting,
 )
 from trameo.automations.service import LEASE, MAX_RESUMED
-from trameo.automations.variables import MAX_KEPT, MAX_RESOLVED, TooLong, kept, resolve, size
+from trameo.automations.variables import (
+    MAX_KEPT,
+    MAX_RESOLVED,
+    TooLong,
+    kept,
+    kept_part,
+    resolve,
+    size,
+)
 from trameo.blocks import BlockRegistry, Node, installed_modules
 from trameo.blocks.markdown import MAX_ADDED
 from trameo.comments.document import Comment, Thread
@@ -324,6 +332,24 @@ def test_what_a_run_keeps_has_a_limit() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("values", "limit", "cut"),
+    [
+        ({"a": "abc", "n": [1, {"b": None}]}, 100, False),
+        ({"a": "x\0y", "n": float("nan")}, 100, False),
+        ({"a": "x" * 101}, 100, True),
+        ({"a": [1] * 50}, 100, True),
+        ({"a": "x" * 90, "after": 1}, 100, True),
+        ({"a": 1}, 0, True),
+        ({}, 0, False),
+    ],
+)
+def test_what_is_left_out_of_a_result_is_known(
+    values: dict[str, Any], limit: int, cut: bool
+) -> None:
+    assert kept_part(values, limit)[1] is cut
+
+
 class _Clock:
     def __init__(self) -> None:
         self.now = datetime.now(UTC)
@@ -404,7 +430,10 @@ async def test_a_long_run_does_not_hold_back_other_workspaces(
     gate.set()
     assert await task == 3
     for run_id in (slow, behind):
-        assert (await service.get_run(run_id)).state == "succeeded"
+        run = await service.get_run(run_id)
+        assert run.state == "succeeded"
+        # Their results are longer than what a run keeps (#884).
+        assert [(entry["result"], entry.get("cut")) for entry in run.log] == [("ok", True)]
 
 
 @pytest.mark.db

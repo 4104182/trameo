@@ -353,6 +353,76 @@
       }
     },
     {
+      "formula": "dateAdd(prop(\"Due\"), -1.9, \"days\")",
+      "value": {
+        "date": "2026-12-24"
+      }
+    },
+    {
+      "formula": "dateAdd(prop(\"Due\"), 1.9, \"months\")",
+      "value": {
+        "date": "2027-01-25"
+      }
+    },
+    {
+      "formula": "dateAdd(prop(\"Due\"), -1.9, \"years\")",
+      "value": {
+        "date": "2025-12-25"
+      }
+    },
+    {
+      "formula": "dateAdd(date(\"9999-12-30\"), 1, \"days\")",
+      "value": {
+        "date": "9999-12-31"
+      }
+    },
+    {
+      "formula": "dateAdd(date(\"9999-12-31\"), 1, \"days\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(date(\"9999-12-31\"), 1, \"months\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(date(\"0001-01-02\"), -1, \"days\")",
+      "value": {
+        "date": "0001-01-01"
+      }
+    },
+    {
+      "formula": "dateAdd(date(\"0001-01-01\"), -1, \"minutes\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(date(\"0001-01-01\"), -1, \"years\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(date(\"0050-01-31\"), 1, \"months\")",
+      "value": {
+        "date": "0050-02-28"
+      }
+    },
+    {
+      "formula": "dateAdd(date(\"0050-01-31\"), 1, \"days\")",
+      "value": {
+        "date": "0050-02-01"
+      }
+    },
+    {
+      "formula": "dateAdd(today(), 10 ^ 300, \"years\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(today(), 10 ^ 300, \"minutes\")",
+      "error": "number"
+    },
+    {
+      "formula": "dateAdd(today(), 10 ^ 15, \"minutes\")",
+      "error": "number"
+    },
+    {
       "formula": "dateAdd(prop(\"Due\"), 1, \"fortnights\")",
       "error": "unit"
     },
@@ -395,6 +465,10 @@
     },
     {
       "formula": "date(\"2026-02-30\")",
+      "error": "date"
+    },
+    {
+      "formula": "date(\"0000-01-01\")",
       "error": "date"
     },
     {

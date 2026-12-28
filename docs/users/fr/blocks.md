@@ -183,6 +183,8 @@ Sous chaque suggestion, le menu indique où se trouve la page : ses dossiers et 
 
 Le lien affiche toujours le titre actuel de la page ou de la base. Cliquez dessus pour l'ouvrir. Un lien vers une page à la corbeille, ou vers une page à laquelle vous n'avez pas accès, le signale.
 
+Un clic droit sur le lien ouvre un menu : **Ouvrir**, **Ouvrir dans un nouvel onglet** (un onglet de Trameo) et **Copier le lien**. Au clavier, sélectionnez le lien avec les flèches, puis appuyez sur la touche <kbd>Menu</kbd> ou sur <kbd>Maj</kbd> + <kbd>F10</kbd>. <kbd>Maj</kbd> et un clic droit affiche plutôt le menu du navigateur. Un lien vers une page qui n'existe plus ne propose que **Copier le lien**.
+
 ## Médias et fichiers
 
 | Bloc        | Commande | Ce qu'il affiche                                                    |

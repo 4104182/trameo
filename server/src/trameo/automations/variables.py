@@ -48,11 +48,18 @@ def size(value: Any) -> int:
 def kept(values: Mapping[str, Any], limit: int = MAX_KEPT) -> dict[str, Any]:
     """`values` as the variables of a run keep them: long texts cut, what goes past `limit`
     characters or is nested too deep left out, and nothing PostgreSQL cannot store."""
+    return kept_part(values, limit)[0]
+
+
+def kept_part(values: Mapping[str, Any], limit: int = MAX_KEPT) -> tuple[dict[str, Any], bool]:
+    """`kept`, and whether something was cut or left out."""
     left = max(0, limit)
+    cut = False
 
     def keep(value: Any, depth: int) -> Any:
-        nonlocal left
+        nonlocal left, cut
         if isinstance(value, str):
+            cut = cut or len(value) > left
             value = value[:left].replace("\0", "")
             left -= len(value) + 2
             return value
@@ -61,11 +68,13 @@ def kept(values: Mapping[str, Any], limit: int = MAX_KEPT) -> dict[str, Any]:
         if isinstance(value, Mapping | list | tuple):
             left -= 2
             if depth >= MAX_NESTING:
+                cut = True
                 return None
             if not isinstance(value, Mapping):
                 items = []
                 for item in value:
                     if left <= 0:
+                        cut = True
                         break
                     left -= 1
                     items.append(keep(item, depth + 1))
@@ -74,6 +83,7 @@ def kept(values: Mapping[str, Any], limit: int = MAX_KEPT) -> dict[str, Any]:
             for key, item in value.items():
                 name = str(key)[:MAX_KEPT].replace("\0", "")
                 if left <= len(name):
+                    cut = True
                     break
                 left -= len(name) + 4
                 found[name] = keep(item, depth + 1)
@@ -81,7 +91,7 @@ def kept(values: Mapping[str, Any], limit: int = MAX_KEPT) -> dict[str, Any]:
         left -= 8
         return value
 
-    return {str(k): v for k, v in keep(values, 0).items()}
+    return {str(k): v for k, v in keep(values, 0).items()}, cut
 
 
 def lookup(variables: Mapping[str, Any], path: str) -> Any:

@@ -4,6 +4,7 @@
  * name, a value that would be lost or a required column with no value is asked in a window
  * before the page moves. Several pages move together with one question (#17).
  */
+import type { OpenDocument } from "@trameo/sync";
 import { Button, Dialog, Select } from "@trameo/ui";
 import {
   type BatchPlan,
@@ -79,6 +80,21 @@ function ask(q: Omit<Question, "answer">): Promise<MoveDecisions | null> {
   });
 }
 
+/** How long a database never seen on this device is waited for. */
+const FIRST_SYNC_WAIT = 8000;
+
+/**
+ * Whether the columns and values of a database can be read here. Nothing stored and nothing
+ * confirmed by the server: the database was never opened on this device, and a move would
+ * leave the values behind (#867).
+ */
+async function isKnown(id: string, document: OpenDocument): Promise<boolean> {
+  const known = () => document.synced || document.doc.store.clients.size > 0;
+  if (known()) return true;
+  (await holdDocument(id, FIRST_SYNC_WAIT)).release();
+  return known();
+}
+
 /**
  * Moves pages to one place, one after the other, carrying their custom values when their
  * source changes, with one question for all. `target.index` counts the siblings without
@@ -115,9 +131,20 @@ export async function movePagesWithValues(
   }
 
   const wanted = [...new Set([...sources.values(), to].filter((id): id is string => id !== null))];
-  const held = new Map<string, Awaited<ReturnType<typeof holdDocument>>>();
+  const held = new Map<string, OpenDocument>();
   try {
-    for (const id of wanted) held.set(id, await holdDocument(id));
+    for (const id of wanted) {
+      const document = await holdDocument(id);
+      held.set(id, document);
+      if (await isKnown(id, document)) continue;
+      notify(
+        t("“{{title}}” is not on this device yet. Try again once it has been synced.", {
+          title: pageLabel(tree.get(id)?.title ?? ""),
+        }),
+        "error",
+      );
+      return 0;
+    }
     const docOf = (id: string | null) => (id === null ? root : (held.get(id)?.doc ?? root));
     const destination = docOf(to);
     const properties = readProperties(destination);

@@ -560,14 +560,20 @@ function finite(value: number): number {
   return value === 0 ? 0 : value; // no -0
 }
 
+/** `Date.UTC`, which takes the years 0 to 99 for 1900 to 1999. */
+function utc(year: number, month: number, day: number, hours = 0, minutes = 0): number {
+  return new Date(Date.UTC(2000, 0, 1, hours, minutes)).setUTCFullYear(year, month, day);
+}
+
 /** Milliseconds since 1970 of a date value, UTC. */
 function epoch(value: FormulaDate): number {
   const m = DATE.exec(value.date);
   if (!m) throw new FormulaError("date", value.date);
   const [y, mo, d, h, mi] = m.slice(1).map((part) => Number(part ?? 0)) as number[];
-  const ms = Date.UTC(y as number, (mo as number) - 1, d, h, mi);
+  const ms = utc(y as number, (mo as number) - 1, d as number, h, mi);
   const back = new Date(ms);
   if (
+    y === 0 ||
     back.getUTCFullYear() !== y ||
     back.getUTCMonth() !== (mo as number) - 1 ||
     back.getUTCDate() !== d ||
@@ -583,6 +589,8 @@ const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 
 function fromEpoch(ms: number, withTime: boolean): FormulaDate {
   const d = new Date(ms);
+  // The years a date value can hold, as on the server; also refuses what `Date` cannot (NaN).
+  if (!(d.getUTCFullYear() >= 1 && d.getUTCFullYear() <= 9999)) throw new FormulaError("number");
   const day = `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   return { date: withTime ? `${day}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}Z` : day };
 }
@@ -594,15 +602,10 @@ function addMonths(value: FormulaDate, months: number): FormulaDate {
   const d = new Date(ms);
   const total = d.getUTCFullYear() * 12 + d.getUTCMonth() + months;
   const year = Math.floor(total / 12);
+  if (!(year >= 1 && year <= 9999)) throw new FormulaError("number");
   const month = total - year * 12;
-  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const out = Date.UTC(
-    year,
-    month,
-    Math.min(d.getUTCDate(), last),
-    d.getUTCHours(),
-    d.getUTCMinutes(),
-  );
+  const last = new Date(utc(year, month + 1, 0)).getUTCDate();
+  const out = utc(year, month, Math.min(d.getUTCDate(), last), d.getUTCHours(), d.getUTCMinutes());
   return fromEpoch(out, hasTime(value));
 }
 

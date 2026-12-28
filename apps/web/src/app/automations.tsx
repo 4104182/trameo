@@ -1551,6 +1551,11 @@ function RunRow({
                 {typeof entry.error === "string" && (
                   <span className="block text-danger">{entry.error}</span>
                 )}
+                {entry.cut === true && (
+                  <span className="block text-warning">
+                    {t("The result is too long: the next steps do not get all of it.")}
+                  </span>
+                )}
               </li>
             );
           })}

@@ -11,6 +11,7 @@ import {
   databaseHostOf,
   ensureBlockId,
   IconGlyph,
+  newUuid,
   nodeView,
   pageDocOf,
   useEditable,
@@ -329,7 +330,7 @@ export const databaseView: BlockDefinition = {
             attrs: {
               databaseId: null,
               ownViews: true,
-              views: { [crypto.randomUUID()]: { type: "chart", name: t("Chart"), order: "a0" } },
+              views: { [newUuid()]: { type: "chart", name: t("Chart"), order: "a0" } },
             },
           })
           .run(),
