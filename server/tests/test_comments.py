@@ -287,6 +287,24 @@ def test_a_resolution_past_the_limit_brings_nothing_hidden(
     assert refusal(doc, update, ME, may_manage=False) == "too many comments"
 
 
+def test_resolutions_have_a_limit_together(monkeypatch: pytest.MonkeyPatch) -> None:
+    doc, thread_id, _ = _with_thread()
+    size = len(doc.get_update())
+    monkeypatch.setattr("trameo.comments.document.MAX_DOCUMENT_BYTES", size)
+    monkeypatch.setattr("trameo.comments.document.MAX_RESOLUTIONS_BYTES", 400)
+
+    def resolve(d: Doc[Any], extra: int = 0) -> None:
+        threads = d.get("threads", type=Map)
+        if extra:
+            threads["x" * extra] = {"createdAt": 1.0, "createdBy": ME}
+            del threads["x" * extra]
+        threads[thread_id] = threads[thread_id] | {"resolvedAt": 4.0, "resolvedBy": ME}
+
+    assert refusal(doc, _change(doc, resolve), ME, may_manage=False) is None
+    padded = _change(doc, lambda d: resolve(d, 500))
+    assert refusal(doc, padded, ME, may_manage=False) == "too many comments"
+
+
 # --- Sync ---------------------------------------------------------------------
 
 

@@ -30,6 +30,7 @@ from trameo.api.security import (
     RateLimiter,
     ServicesDep,
     SessionOnlyUser,
+    client_ip,
 )
 from trameo.api.storage import ensure_free_space, ensure_quota, quota_exceeded, storage_full
 from trameo.api.v1.workspaces import require
@@ -317,7 +318,7 @@ async def start_connection(
 ) -> ConnectionStartedOut:
     """Asks to connect a client that saves to the reading list. Without an account: the
     person opens `path`, signs in and allows it; the client then collects its token."""
-    if start_limiter.attempt(f"ip:{_address(request)}") is None:
+    if start_limiter.attempt(f"ip:{client_ip(request)}") is None:
         raise _too_many()
     name = " ".join("".join(c if c.isprintable() else " " for c in body.name).split())
     if not name:
@@ -336,17 +337,13 @@ async def start_connection(
     )
 
 
-def _address(request: Request) -> str:
-    return request.client.host if request.client else ""
-
-
 @router.post("/reading-list/connections/collect", operation_id="collectReadingConnection")
 async def collect_connection(
     body: CollectIn, request: Request, services: ServicesDep
 ) -> CollectOut:
     """Whether the person has answered, and the token once they have allowed the client.
     It is given once; asked again, the request is `expired`."""
-    if collect_limiter.attempt(f"ip:{_address(request)}") is None:
+    if collect_limiter.attempt(f"ip:{client_ip(request)}") is None:
         raise _too_many()
     connection = services.reading.by_secret(body.secret)
     if connection is None:

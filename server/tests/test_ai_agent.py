@@ -2,7 +2,7 @@
 its failures."""
 
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -185,6 +185,16 @@ async def test_agent_refuses_a_restricted_trigger_page(
     assert done.state == "failed"
     assert "AI is turned off" in (done.error or "")
     # The provider was never asked.
+    assert fake.chats == []
+
+    # Nor for a page nobody knows the setting of.
+    run = await services.automations.start(
+        UUID(automation), {"page_id": str(uuid4()), "title": "?"}, triggered_by=UUID(alice.user_id)
+    )
+    await services.automations.run_due()
+    done = await services.automations.get_run(run.id)
+    assert done.state == "failed"
+    assert "cannot be found" in (done.error or "")
     assert fake.chats == []
 
 

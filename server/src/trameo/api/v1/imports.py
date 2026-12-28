@@ -109,9 +109,20 @@ async def start_import(
     await require(services, user, workspace_id, "write")
     async with import_slots.hold(services, user.user.id):
         path = await _receive(request, services, user.user.id)
-        job = await services.imports.create(workspace_id, user.user.id, source, name, parent_id)
+        try:
+            job = await services.imports.create(
+                workspace_id, user.user.id, source, _name(name), parent_id
+            )
+        except BaseException:
+            await asyncio.to_thread(path.unlink, missing_ok=True)
+            raise
     services.importer.submit(job.id, path)
     return ImportOut.of(job)
+
+
+def _name(name: str) -> str:
+    """The name of an archive, without what PostgreSQL does not store."""
+    return name.replace("\x00", "")
 
 
 # Size of the file as the client sent it (see apps/web/src/app/upload.ts).
@@ -196,10 +207,16 @@ async def _workspace_import(
         await asyncio.to_thread(path.unlink, missing_ok=True)
         raise
     try:
-        workspace = await create_workspace(services, manifest.name, user.user, personal=False)
-    except InvalidWorkspaceName:
-        workspace = await create_workspace(services, "Trameo", user.user, personal=False)
-    return await services.imports.create(workspace.id, user.user.id, "trameo", name, None)
+        try:
+            workspace = await create_workspace(services, manifest.name, user.user, personal=False)
+        except InvalidWorkspaceName:
+            workspace = await create_workspace(services, "Trameo", user.user, personal=False)
+        return await services.imports.create(
+            workspace.id, user.user.id, "trameo", _name(name), None
+        )
+    except BaseException:
+        await asyncio.to_thread(path.unlink, missing_ok=True)
+        raise
 
 
 class NotionImportIn(BaseModel):

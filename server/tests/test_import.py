@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from pycrdt import Map, XmlFragment
 
 from tests.conftest import Account
@@ -996,3 +997,26 @@ def test_native_icon_names_are_those_of_the_client() -> None:
     body = body[: body.index("};")]
     client = set(re.findall(r'^\s+"?([a-z0-9-]+)"?:\s', body, re.MULTILINE))
     assert client == NATIVE_ICON_NAMES
+
+
+@pytest.mark.db
+async def test_an_archive_that_starts_no_import_is_removed(
+    app: FastAPI, client: httpx.AsyncClient, alice: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    services = app.state.services
+    imports = f"/api/v1/workspaces/{alice.workspace_id}/imports?source=markdown"
+    named = await client.post(
+        f"{imports}&name=a%00b.zip", headers=alice.headers, content=zip_bytes({"a.md": "x"})
+    )
+    assert named.status_code == 202, named.text
+    assert named.json()["archive_name"] == "ab.zip"
+    assert (await _wait(client, alice, named.json()["id"]))["status"] == "done"
+
+    async def fails(*_args: object) -> None:
+        raise RuntimeError("no database")
+
+    monkeypatch.setattr(services.imports, "create", fails)
+    before = set(services.settings.imports_dir.glob("*.part"))
+    with pytest.raises(RuntimeError):
+        await client.post(imports, headers=alice.headers, content=zip_bytes({"a.md": "x"}))
+    assert set(services.settings.imports_dir.glob("*.part")) == before

@@ -272,6 +272,8 @@ class AiAgent:
         trigger_page = (context.variables.get("trigger") or {}).get("page_id")
         if trigger_page:
             triggered = await self.services.documents.get_page(_uuid(trigger_page, "trigger page"))
+            if triggered is None and not local:
+                raise StepError("The page that started the automation cannot be found.")
             if triggered is not None and not ai_context.allowed(triggered, local):
                 raise StepError(_restricted(triggered.ai_access))
         # What a local model wrote earlier, in this run or in the one whose change started it,
