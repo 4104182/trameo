@@ -44,6 +44,7 @@ class FakeService:
     outcome: str = "ok"
     restored: list[str] = field(default_factory=list)
     allowed: list[bool] = field(default_factory=list)
+    unsigned: list[bool] = field(default_factory=list)
     layout: FakeLayout = field(
         default_factory=lambda: FakeLayout({"b1": _info("b1"), "b2": _info("b2", "failed")})
     )
@@ -59,11 +60,16 @@ class FakeService:
     def backups(self) -> list[BackupInfo]:
         return list(self.layout.infos.values())
 
-    async def verify(self, name: str, *, allow_clear: bool = False) -> BackupInfo:
+    async def verify(
+        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    ) -> BackupInfo:
         return self.layout.infos[name]
 
-    async def restore(self, name: str, *, allow_clear: bool = False) -> dict[str, int]:
+    async def restore(
+        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    ) -> dict[str, int]:
         self.allowed.append(allow_clear)
+        self.unsigned.append(allow_unsigned)
         if name == "b2":
             raise BackupError("the dump is unreadable")
         self.restored.append(name)
@@ -89,7 +95,8 @@ def test_backup_keys(
         age_module, "new_identity", lambda keygen: ("AGE-SECRET-KEY-PQ-1ABC", "age1pq1abc")
     )
     cli.main(["backup", "keys"])
-    out = capsys.readouterr().out.splitlines()
+    *out, signing = capsys.readouterr().out.splitlines()
+    assert signing.startswith("TRAMEO_BACKUP_SIGNING_KEY=tbk-sign-")
     assert out == [
         "TRAMEO_BACKUP_RECIPIENTS=age1pq1abc",
         "TRAMEO_BACKUP_IDENTITY=AGE-SECRET-KEY-PQ-1ABC",
@@ -136,7 +143,9 @@ def test_backup_restore_asks_for_yes(
     cli.main(["backup", "restore", "b1", "--yes"])
     assert service.restored == ["b1"]
     cli.main(["backup", "restore", "b1", "--yes", "--allow-clear"])
-    assert service.allowed == [False, True]
+    cli.main(["backup", "restore", "b1", "--yes", "--allow-unsigned"])
+    assert service.allowed == [False, True, False]
+    assert service.unsigned == [False, False, True]
     assert "2 attached files copied back out of 3" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="restore failed: the dump is unreadable"):
         cli.main(["backup", "restore", "b2", "--yes"])

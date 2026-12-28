@@ -131,10 +131,13 @@ def _with_identity(action: str, email: str | None = None) -> None:
     asyncio.run(run())
 
 
-def _backup(action: str, name: str | None, *, yes: bool, allow_clear: bool) -> None:
+def _backup(
+    action: str, name: str | None, *, yes: bool, allow_clear: bool, allow_unsigned: bool
+) -> None:
     from trameo.backup import BackupBusy, BackupError, BackupInfo, BackupService, settings_from_env
     from trameo.backup.age import new_identity
     from trameo.backup.crypto import CryptoError
+    from trameo.backup.signature import new_signing_key
 
     if action == "keys":
         # A post-quantum age identity and its recipient (#590): the recipient for the
@@ -145,6 +148,8 @@ def _backup(action: str, name: str | None, *, yes: bool, allow_clear: bool) -> N
             sys.exit(str(exc))
         print(f"TRAMEO_BACKUP_RECIPIENTS={recipient}")
         print(f"TRAMEO_BACKUP_IDENTITY={identity}")
+        # Another key, for the server (ADR 0062): it tells the backups of this instance.
+        print(f"TRAMEO_BACKUP_SIGNING_KEY={new_signing_key()}")
         return
     try:
         service = BackupService(settings_from_env())
@@ -175,7 +180,9 @@ def _backup(action: str, name: str | None, *, yes: bool, allow_clear: bool) -> N
                     show(info)
             case "verify":
                 try:
-                    info = await service.verify(name or "", allow_clear=allow_clear)
+                    info = await service.verify(
+                        name or "", allow_clear=allow_clear, allow_unsigned=allow_unsigned
+                    )
                 except BackupError as exc:
                     sys.exit(f"proof refused: {exc}")
                 show(info)
@@ -196,7 +203,9 @@ def _backup(action: str, name: str | None, *, yes: bool, allow_clear: bool) -> N
                 if info.status != "ok":
                     logger.warning("the proof of this backup did not pass: %s", info.error)
                 try:
-                    result = await service.restore(info.name, allow_clear=allow_clear)
+                    result = await service.restore(
+                        info.name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+                    )
                 except BackupError as exc:
                     sys.exit(f"restore failed: {exc}")
                 print(
@@ -297,7 +306,15 @@ def main(argv: list[str] | None = None) -> None:
             action="store_true",
             help="accept a backup that is not encrypted, on an instance that encrypts its own",
         )
-    backup_sub.add_parser("keys", help="print a new post-quantum age identity and its recipient")
+        command.add_argument(
+            "--allow-unsigned",
+            action="store_true",
+            help="accept a backup that the signing key of this instance did not sign",
+        )
+    backup_sub.add_parser(
+        "keys",
+        help="print a new post-quantum age identity, its recipient, and a new signing key",
+    )
     sub.add_parser(
         "generate-secrets-key",
         help="print a new master key for TRAMEO_SECRETS_KEY",
@@ -341,6 +358,7 @@ def main(argv: list[str] | None = None) -> None:
                 getattr(args, "name", None),
                 yes=getattr(args, "yes", False),
                 allow_clear=getattr(args, "allow_clear", False),
+                allow_unsigned=getattr(args, "allow_unsigned", False),
             )
         case "module":
             _module(args)

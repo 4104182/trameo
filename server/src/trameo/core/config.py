@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     backup_key: SecretStr | None = None
     backup_public_key: str | None = None
     backup_private_key: SecretStr | None = None
+    # Signs the backups (ADR 0062): with it, only a backup it signed is proved or restored
+    # without `--allow-unsigned`. See `backup/signature.py`.
+    backup_signing_key: SecretStr | None = None
 
     # Extension modules installed from the interface (#108, ADR 0050): their packages, on a
     # persistent volume; safe mode starts without any of them; Ed25519 public keys whose
