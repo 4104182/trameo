@@ -90,6 +90,17 @@ def known_ip(request: Request) -> str | None:
         return None
 
 
+# What a token that only saves to the reading list may do (ADR 0060): save, and give itself
+# up.
+SAVING_ROUTES: Final = frozenset(
+    {
+        ("POST", "/api/v1/reading-list"),
+        ("POST", "/api/v1/reading-list/images"),
+        ("DELETE", "/api/v1/auth/device"),
+    }
+)
+
+
 async def _ticket_user(services: Services, ticket: str) -> SessionUser | None:
     """The account behind a print ticket (ADR 0038), if it may still act."""
     scope = services.print_tickets.resolve(ticket)
@@ -112,7 +123,7 @@ async def _token_user(request: Request, token: str) -> SessionUser:
     if is_print_ticket(token):
         user = await _ticket_user(services, token)
     else:
-        user = await services.tokens.resolve(token, known_ip(request))
+        user = await services.tokens.resolve(token, known_ip(request), saving=True)
     if user is None or user.token is None:
         raise ApiError(
             status.HTTP_401_UNAUTHORIZED,
@@ -127,6 +138,13 @@ async def _token_user(request: Request, token: str) -> SessionUser:
             "too_many_requests",
             "Too many requests with this token",
             headers={"Retry-After": str(token_limiter.retry_after(key))},
+        )
+    # A token that only saves (ADR 0060): nothing else, whatever the route asks.
+    if user.token.saving_only and (request.method, request.url.path) not in SAVING_ROUTES:
+        raise ApiError(
+            status.HTTP_403_FORBIDDEN,
+            "token_for_saving",
+            "This token only saves to the reading list",
         )
     if user.token.read_only and request.method in UNSAFE_METHODS:
         raise ApiError(status.HTTP_403_FORBIDDEN, "token_read_only", "This token is read-only")
@@ -251,6 +269,16 @@ def bearer_without_cookie(headers: dict[str, str]) -> bool:
     return authorization.startswith("bearer ") and f"{COOKIE}=" not in headers.get("cookie", "")
 
 
+# Asked by a browser add-on before it has a token (ADR 0060): they act for no account.
+CONNECTION_ROUTES: Final = frozenset(
+    {"/api/v1/reading-list/connections", "/api/v1/reading-list/connections/collect"}
+)
+
+
+def connection_without_cookie(scope: Scope, headers: dict[str, str]) -> bool:
+    return scope.get("path") in CONNECTION_ROUTES and f"{COOKIE}=" not in headers.get("cookie", "")
+
+
 def ticket_without_cookie(scope: Scope, headers: dict[str, str]) -> bool:
     """A sync WebSocket opened with a ticket alone (ADR 0041): a native client, whose page
     is served from the application itself, not from the server. The ticket is a secret a
@@ -282,8 +310,10 @@ class SameOriginMiddleware:
             if kind == "websocket":
                 unsafe = not ticket_without_cookie(scope, headers)
             else:
-                unsafe = scope.get("method") in UNSAFE_METHODS and not bearer_without_cookie(
-                    headers
+                unsafe = (
+                    scope.get("method") in UNSAFE_METHODS
+                    and not bearer_without_cookie(headers)
+                    and not connection_without_cookie(scope, headers)
                 )
             if unsafe and not same_origin(headers.get("origin"), headers.get("host")):
                 if kind == "websocket":

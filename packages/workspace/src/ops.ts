@@ -193,7 +193,10 @@ export function movePages(
     (target.parent === null || !tree.isInTrash(target.parent)) &&
     !tree.isInTrash(id) &&
     !tree.get(id)?.isTemplate &&
-    !(target.parent === null && (tree.get(id)?.scratchpad ?? null) !== null);
+    !(
+      target.parent === null &&
+      ((tree.get(id)?.scratchpad ?? null) !== null || (tree.get(id)?.saved ?? null) !== null)
+    );
   let siblings: PageRecord[] = [...tree.children(target.parent)];
   const others = siblings.filter((page) => !moving.has(page.id));
   // The page the batch follows (null: first among the siblings).

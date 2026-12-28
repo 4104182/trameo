@@ -42,6 +42,9 @@ const NOT_COPIED = new Set([
   "reviewOwner",
   "journal",
   "journalHome",
+  "savedUrl",
+  "savedAt",
+  "readAt",
 ]);
 
 /** Items that can be duplicated. */

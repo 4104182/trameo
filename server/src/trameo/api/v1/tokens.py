@@ -26,7 +26,8 @@ class TokenOut(BaseModel):
     name: str
     # The last characters of the token, to tell it apart ("trm_…abcd").
     last_chars: str
-    access: Literal["read", "write"]
+    # "save": only to the reading list (ADR 0060), given by its own consent page.
+    access: Literal["read", "write", "save"]
     # None: every workspace of the owner.
     workspace_ids: list[UUID] | None
     created_at: datetime

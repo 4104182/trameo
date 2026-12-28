@@ -1181,6 +1181,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reading-list/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Image
+         * @description An image of a page about to be saved, raw body: PNG, JPEG, GIF, WebP or AVIF,
+         *     recognized by its content. One no saved page names is removed like any unused file.
+         */
+        post: operations["saveReadingImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reading-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Page
+         * @description Saves a web page to the reading list of the account. An address already in the list
+         *     makes no other item: the one there, content unchanged, is to read again. The server
+         *     never opens the address.
+         */
+        post: operations["saveToReadingList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reading-list/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Connection
+         * @description Asks to connect a client that saves to the reading list. Without an account: the
+         *     person opens `path`, signs in and allows it; the client then collects its token.
+         */
+        post: operations["startReadingConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reading-list/connections/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Connection
+         * @description Whether the person has answered, and the token once they have allowed the client.
+         *     It is given once; asked again, the request is `expired`.
+         */
+        post: operations["collectReadingConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reading-list/connections/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Connection
+         * @description What asks to be connected, for the page where the person answers.
+         */
+        get: operations["getReadingConnection"];
+        put?: never;
+        /**
+         * Answer Connection
+         * @description The person's answer. A browser session only: a token never gives another token.
+         */
+        post: operations["answerReadingConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/transfers": {
         parameters: {
             query?: never;
@@ -3670,6 +3779,21 @@ export interface components {
             /** Modules */
             modules: components["schemas"]["ClientModuleOut"][];
         };
+        /** CollectIn */
+        CollectIn: {
+            /** Secret */
+            secret: string;
+        };
+        /** CollectOut */
+        CollectOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "allowed" | "refused" | "expired";
+            /** Token */
+            token?: string | null;
+        };
         /** ColumnOut */
         ColumnOut: {
             /** Id */
@@ -3804,6 +3928,39 @@ export interface components {
             pending_id: string;
             /** Approve */
             approve: boolean;
+        };
+        /** ConnectionAnswerIn */
+        ConnectionAnswerIn: {
+            /** Allow */
+            allow: boolean;
+        };
+        /** ConnectionIn */
+        ConnectionIn: {
+            /**
+             * Name
+             * @description How the account settings will call it.
+             */
+            name: string;
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+        };
+        /** ConnectionStartedOut */
+        ConnectionStartedOut: {
+            /** Secret */
+            secret: string;
+            /** Code */
+            code: string;
+            /** Path */
+            path: string;
+            /** Expires In */
+            expires_in: number;
+            /** Interval */
+            interval: number;
         };
         /** ContentIn */
         ContentIn: {
@@ -5006,7 +5163,7 @@ export interface components {
              * Access
              * @enum {string}
              */
-            access: "read" | "write";
+            access: "read" | "write" | "save";
             /** Workspace Ids */
             workspace_ids: string[] | null;
             /**
@@ -5386,7 +5543,7 @@ export interface components {
              * Access
              * @enum {string}
              */
-            access: "read" | "write";
+            access: "read" | "write" | "save";
             /** Workspace Ids */
             workspace_ids: string[] | null;
             /**
@@ -6009,6 +6166,43 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** SavedImageOut */
+        SavedImageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** SavedPageIn */
+        SavedPageIn: {
+            /**
+             * Url
+             * @description The address of the page, http or https.
+             */
+            url: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Markdown
+             * @description The main text, in Markdown. `![text](images/<id>)` shows an image sent with `saveReadingImage`. HTML is not interpreted.
+             * @default
+             */
+            markdown: string;
+        };
+        /** SavedPageOut */
+        SavedPageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Created */
+            created: boolean;
+        };
         /** SearchHitOut */
         SearchHitOut: {
             /**
@@ -6345,7 +6539,7 @@ export interface components {
              * Access
              * @enum {string}
              */
-            access: "read" | "write";
+            access: "read" | "write" | "save";
             /** Workspace Ids */
             workspace_ids: string[] | null;
             /**
@@ -9183,6 +9377,223 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OAuthSettingsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveReadingImage: {
+        parameters: {
+            query?: {
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedImageOut"];
+                };
+            };
+            /** @description image too large, or the account's storage quota used up */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not an image Trameo shows */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the server is running out of disk space */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveToReadingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedPageIn"];
+            };
+        };
+        responses: {
+            /** @description already in the list: to read again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPageOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPageOut"];
+                };
+            };
+            /** @description not a web address, or too many images */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startReadingConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collectReadingConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getReadingConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answerReadingConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

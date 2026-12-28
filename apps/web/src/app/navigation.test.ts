@@ -11,6 +11,9 @@ describe("navigation", () => {
     expect(parse("/properties")).toEqual({ kind: "properties" });
     expect(parse("/templates")).toEqual({ kind: "templates" });
     expect(parse("/graph")).toEqual({ kind: "graph", centre: null });
+    expect(parse("/reading-list")).toEqual({ kind: "reading", read: false });
+    expect(parse("/reading-list/read")).toEqual({ kind: "reading", read: true });
+    expect(parse("/connect")).toEqual({ kind: "connect" });
     expect(parse(graphPath(ID))).toEqual({ kind: "graph", centre: ID });
   });
 

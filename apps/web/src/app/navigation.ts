@@ -6,13 +6,15 @@ type Route =
   | { kind: "page"; id: string }
   | { kind: "trash" }
   | { kind: "scratchpad" }
+  | { kind: "reading"; read: boolean }
   | { kind: "properties" }
   | { kind: "templates" }
   | { kind: "graph"; centre: string | null }
   | { kind: "tag"; id: string }
   | { kind: "collection"; id: string }
   | { kind: "invitation"; token: string }
-  | { kind: "oauth" };
+  | { kind: "oauth" }
+  | { kind: "connect" };
 
 const PAGE_PATH = /^\/p\/([0-9a-f-]{36})\/?$/;
 const TAG_PATH = /^\/tag\/([0-9a-f-]{36})\/?$/;
@@ -22,6 +24,9 @@ const GRAPH_PATH = /^\/graph(?:\/([0-9a-f-]{36}))?\/?$/;
 export const TRASH_PATH = "/trash";
 export const PROPERTIES_PATH = "/properties";
 export const TEMPLATES_PATH = "/templates";
+/** The reading list (ADR 0060): what is to read, then what was read. */
+export const READING_PATH = "/reading-list";
+export const READ_PATH = "/reading-list/read";
 
 /** The French addresses of Trameo before 0.3.5 (#574), still opened: links and tabs kept them. */
 const FORMER_PATHS: readonly [RegExp, string][] = [
@@ -53,8 +58,11 @@ export function parse(path: string): Route {
   const graph = GRAPH_PATH.exec(pathname);
   if (graph) return { kind: "graph", centre: graph[1] ?? null };
   if (pathname === "/oauth/authorize") return { kind: "oauth" };
+  if (pathname === "/connect") return { kind: "connect" };
   if (pathname === TRASH_PATH) return { kind: "trash" };
   if (pathname === "/scratchpad") return { kind: "scratchpad" };
+  if (pathname === READING_PATH) return { kind: "reading", read: false };
+  if (pathname === READ_PATH) return { kind: "reading", read: true };
   if (pathname === PROPERTIES_PATH) return { kind: "properties" };
   if (pathname === TEMPLATES_PATH) return { kind: "templates" };
   return { kind: "home" };

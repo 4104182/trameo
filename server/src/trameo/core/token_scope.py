@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from typing import Final, Literal
 from uuid import UUID
 
-TokenAccess = Literal["read", "write"]
-TOKEN_ACCESS: Final[tuple[TokenAccess, ...]] = ("read", "write")
+# "save" (ADR 0060): only saves to the reading list of its owner.
+TokenAccess = Literal["read", "write", "save"]
+TOKEN_ACCESS: Final[tuple[TokenAccess, ...]] = ("read", "write", "save")
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +32,10 @@ class TokenScope:
     @property
     def read_only(self) -> bool:
         return self.access == "read"
+
+    @property
+    def saving_only(self) -> bool:
+        return self.access == "save"
 
 
 _current: ContextVar[TokenScope | None] = ContextVar("token_scope", default=None)
