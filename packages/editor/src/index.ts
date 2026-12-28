@@ -37,6 +37,7 @@ export {
   type PassageAnchor,
   selectionAnchor,
 } from "./comments.ts";
+export { contextMenuPoint } from "./context-menu.ts";
 export {
   type AutomationAction,
   type AutomationCondition,

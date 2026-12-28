@@ -1,6 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
-import type { ComponentProps, ComponentType, ReactNode } from "react";
+import { type ComponentProps, type ComponentType, type ReactNode, useState } from "react";
 import { cn } from "../cn.ts";
 
 /** Accessible drop-down menu (Radix): keyboard, focus and screen readers handled. */
@@ -26,6 +26,50 @@ export function MenuContent({
         {...props}
       />
     </DropdownMenu.Portal>
+  );
+}
+
+/**
+ * A menu at a point of the window (right click), instead of under a button; closed when `at`
+ * is null. It stays mounted, to know whether a key opened it: the first item then has the
+ * focus. Once closed, the focus goes back where it was.
+ */
+export function MenuAt({
+  at,
+  label,
+  onClose,
+  children,
+}: {
+  at: { x: number; y: number } | null;
+  /** Its name for screen readers: there is no button to name it. */
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [opened, setOpened] = useState<{ at: typeof at; before: Element | null } | null>(null);
+  if (at && opened?.at !== at) setOpened({ at, before: document.activeElement });
+  return (
+    <Menu open={at !== null} onOpenChange={(open) => !open && onClose()}>
+      <MenuTrigger asChild>
+        <span aria-hidden className="fixed size-0" style={{ left: at?.x ?? 0, top: at?.y ?? 0 }} />
+      </MenuTrigger>
+      <MenuContent
+        aria-label={label}
+        aria-labelledby={undefined}
+        sideOffset={0}
+        // A second right click would show the browser's menu over this one.
+        onContextMenu={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const before = opened?.before;
+          if (before instanceof HTMLElement && before.isConnected) {
+            before.focus({ preventScroll: true });
+          }
+        }}
+      >
+        {children}
+      </MenuContent>
+    </Menu>
   );
 }
 

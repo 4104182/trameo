@@ -1,3 +1,4 @@
+import { contextMenuPoint } from "@trameo/editor";
 import {
   cn,
   Menu,
@@ -177,6 +178,8 @@ export function PageTree({
   const meta = useAiMeta();
   const aiOn = !readOnly && meta.data?.available === true && meta.data.enabled;
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  /** The item whose "…" menu is open. */
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   // Pages being dragged: the selection when the dragged row is in it, else that row.
   const [dragIds, setDragIds] = useState<readonly string[] | null>(null);
@@ -287,6 +290,15 @@ export function PageTree({
     event.preventDefault();
   };
 
+  /** A right click, the Menu key or Shift+F10 opens the "…" menu of the item (#783). */
+  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>("[data-page-id]");
+    const id = item?.dataset.pageId;
+    if (!item || !id || renamingId || !contextMenuPoint(event.nativeEvent, item)) return;
+    event.preventDefault();
+    setMenuFor(id);
+  };
+
   // --- Drag and drop ------------------------------------------------------
 
   const canDropOn = (target: string) =>
@@ -365,6 +377,8 @@ export function PageTree({
               open={open}
               active={page.id === currentPageId}
               renaming={renamingId === page.id}
+              menuOpen={menuFor === page.id}
+              onMenuOpenChange={(next) => setMenuFor(next ? page.id : null)}
               dragging={dragIds?.includes(page.id) ?? false}
               selected={selected.has(page.id)}
               drop={drop?.id === page.id ? drop.position : null}
@@ -489,6 +503,7 @@ export function PageTree({
         aria-label={t("Pages")}
         className="flex flex-col gap-px"
         onKeyDown={onKeyDown}
+        onContextMenu={onContextMenu}
       >
         {renderLevel(tree.children(null), 0)}
       </div>
@@ -518,6 +533,8 @@ function TreeRow({
   open,
   active,
   renaming,
+  menuOpen,
+  onMenuOpenChange,
   dragging,
   selected,
   drop,
@@ -546,6 +563,9 @@ function TreeRow({
   open: boolean;
   active: boolean;
   renaming: boolean;
+  /** Its "…" menu, which a right click on the row opens too. */
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
   dragging: boolean;
   /** Part of a selection of several items. */
   selected: boolean;
@@ -573,7 +593,6 @@ function TreeRow({
   onDrop: (event: DragEvent) => void;
   onDragEnd: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   // Tags or icon picker, opened from the menu once it has closed (so that the menu
   // does not take the focus back).
   const [panel, setPanel] = useState<"tags" | "icon" | null>(null);
@@ -656,7 +675,7 @@ function TreeRow({
                 menuOpen && "opacity-100",
               )}
             >
-              <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+              <Menu open={menuOpen} onOpenChange={onMenuOpenChange}>
                 <MenuTrigger asChild>
                   <button
                     type="button"
