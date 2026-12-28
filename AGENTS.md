@@ -11,6 +11,7 @@ Trameo is a local-first, self-hosted application for notes and knowledge: a serv
 | `server/`       | Python package `trameo`: API, sync, background jobs, migrations                                 |
 | `apps/web/`     | The web app                                                                                     |
 | `apps/desktop/` | The Windows and Android clients                                                                 |
+| `apps/addon/`   | The browser add-on for Firefox and Chromium                                                     |
 | `packages/`     | Shared TypeScript: editor, tree of pages, sync, interface kit, generated API client, module API |
 | `extensions/`   | Extension modules; `progress` is the reference one                                              |
 | `fixtures/`     | Cases checked by both the server and the web app                                                |
@@ -160,7 +161,7 @@ Only on the maintainer's decision, once every issue of `X.Y.Z` is done. Each ste
    git tag -a vX.Y.Z -m "Trameo X.Y.Z" <commit> && git push origin vX.Y.Z
    ```
 
-7. `.github/workflows/release.yml` checks the tag, `VERSION` and the CI of the commit, then publishes the Docker images and the native clients, and creates the GitHub release with the notes of `docs/releases/`. Check that it ends well.
+7. `.github/workflows/release.yml` checks the tag, `VERSION` and the CI of the commit, then publishes the Docker images, the native clients and the browser add-on, and creates the GitHub release with the notes of `docs/releases/`. Check that it ends well.
 8. Check that the user documentation is published in the wiki.
 9. Publish the private advisories fixed by the release.
 

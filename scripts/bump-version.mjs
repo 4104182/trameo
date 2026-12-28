@@ -28,6 +28,7 @@ export function pep440(version) {
 }
 
 const PACKAGES = [
+  "apps/addon/package.json",
   "apps/desktop/package.json",
   "apps/web/package.json",
   "packages/api-client/package.json",

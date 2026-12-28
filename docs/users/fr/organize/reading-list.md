@@ -1,6 +1,6 @@
 # Liste « À lire »
 
-La liste « À lire » contient des pages web enregistrées pour plus tard : leur texte et leurs images sont conservés dans Trameo, et restent lisibles quand le site d'origine ne l'est plus. Elle est personnelle : ses pages vivent dans votre espace personnel, et vous seul les voyez.
+La liste « À lire » contient des pages web enregistrées pour plus tard : leur texte et leurs images sont conservés dans Trameo, et restent lisibles quand le site d'origine ne l'est plus. Elle est personnelle : ses pages vivent dans votre espace personnel, et vous seul les voyez. L'[extension de navigateur](../browser-add-on.md) enregistre la page que vous regardez.
 
 ## La liste
 
