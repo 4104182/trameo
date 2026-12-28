@@ -36,6 +36,9 @@ MAX_THREADS: Final = 10_000
 # Size of all the comments of a page, as their document is stored: each change is checked
 # against the whole of it.
 MAX_DOCUMENT_BYTES: Final = 8 * 2**20
+# What resolving or reopening a thread may add past this size: its new state, and the trace
+# of the former ones.
+RESOLUTION_BYTES: Final = 2_000
 # Instants, in milliseconds: those a date can hold.
 MAX_TIME_MS: Final = 253_402_300_799_000.0  # the end of 9999
 
@@ -455,17 +458,15 @@ def review_stored(
     copy: Doc[Any] = Doc()
     copy.apply_update(stored)
     before = copy.get_state()
-    reason = _refusal(copy, update, actor, may_manage)
-    if reason is None and _outgrown(copy, len(stored)):
-        reason = "too many comments"
+    reason = _refusal(copy, update, actor, may_manage, len(stored))
     return reason, b"" if reason is not None else copy.get_update(before)
 
 
-def _outgrown(doc: Doc[Any], size_before: int) -> bool:
+def _outgrown(doc: Doc[Any], size_before: int, resolutions: int = 0) -> bool:
     """Whether the comments take more than a page may hold, and more than they did: what
-    makes room is always accepted."""
+    makes room is always accepted, and so are `resolutions`, threads resolved or reopened."""
     size = len(doc.get_update())
-    return size > MAX_DOCUMENT_BYTES and size > size_before
+    return size > MAX_DOCUMENT_BYTES and size > size_before + resolutions * RESOLUTION_BYTES
 
 
 def whole(doc: Doc[Any]) -> Doc[Any]:
@@ -475,7 +476,9 @@ def whole(doc: Doc[Any]) -> Doc[Any]:
     return copy
 
 
-def _refusal(copy: Doc[Any], update: bytes, actor: str, may_manage: bool) -> str | None:
+def _refusal(
+    copy: Doc[Any], update: bytes, actor: str, may_manage: bool, size_before: int
+) -> str | None:
     threads_before, comments_before = _entries(copy, THREADS), _entries(copy, COMMENTS)
     try:
         copy.apply_update(update)
@@ -485,21 +488,28 @@ def _refusal(copy: Doc[Any], update: bytes, actor: str, may_manage: bool) -> str
     if roots is None:
         return "unknown top-level type"
     threads_after, comments_after = roots
-    if len(comments_after) > MAX_COMMENTS or len(threads_after) > MAX_THREADS:
+    if len(comments_after) > max(MAX_COMMENTS, len(comments_before)) or (
+        len(threads_after) > max(MAX_THREADS, len(threads_before))
+    ):
         return "too many comments"
     for old, value in _changes(comments_before, comments_after):
         if reason := _comment_refusal(old, value, actor, threads_after):
             return reason
     if reason := _removal_refusal(comments_before, comments_after, actor, may_manage):
         return reason
+    resolutions = 0
     for old, value in _changes(threads_before, threads_after):
         if reason := _thread_refusal(old, value, actor):
             return reason
+        resolutions += old is not None
     if not may_manage:
         left = {v.get("thread") for v in comments_after.values() if isinstance(v, dict)}
         if any(t not in threads_after and t in left for t in threads_before):
             return "thread removed with its comments"
-    return None
+    # With a new or changed comment, the whole update has to fit.
+    if comments_before != comments_after or threads_after.keys() - threads_before.keys():
+        resolutions = 0
+    return "too many comments" if _outgrown(copy, size_before, resolutions) else None
 
 
 # --- Writing (API) ------------------------------------------------------------
