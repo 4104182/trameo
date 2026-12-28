@@ -90,7 +90,7 @@ Le webhook reçoit :
   docker compose exec worker trameo backup verify 2026-12-01T033000Z
   ```
 
-  `run` fait une sauvegarde et la prouve, en affichant chaque contrôle. `verify` prouve de nouveau une sauvegarde existante.
+  `run` fait une sauvegarde et la prouve, en affichant chaque contrôle. `verify` prouve de nouveau une sauvegarde existante, et recalcule l'empreinte de tous ses fichiers joints.
 
 ### Ce que contrôle la preuve
 
@@ -228,7 +228,10 @@ La restauration _remplace toute la base_ de l'instance par celle de la sauvegard
 
 Quand l'instance chiffre ses sauvegardes, une sauvegarde en clair est refusée, sauf avec `--allow-clear`. Quand elle les signe, une sauvegarde qu'elle n'a pas signée est refusée, sauf avec `--allow-unsigned` (§ 5).
 
-Avant de restaurer, la commande vérifie l'empreinte du dump et la présence de tous les fichiers joints attendus. Si l'un manque, elle s'arrête sans rien toucher.
+Avant de restaurer, la commande vérifie l'empreinte du dump et de chaque fichier joint ; cela prend un moment quand il y en a beaucoup. Si un fichier manque ou est abîmé, elle s'arrête sans rien toucher, ni dans l'instance ni dans la sauvegarde :
+
+- cherchez ces fichiers dans une autre copie des sauvegardes, et remettez-les dans `blobs/` ; le journal donne leurs empreintes, qui sont aussi leurs noms ;
+- sinon, ajoutez `--skip-faulty-files` : tout le reste est restauré, et ces fichiers manqueront dans les pages.
 
 ### Ce que voient les appareils après une restauration
 
@@ -276,7 +279,7 @@ La preuve automatique restaure chaque sauvegarde, mais pas sur une machine neuve
 | `pg_dump a échoué : … server version mismatch`  | client et serveur PostgreSQL de versions majeures différentes ; garder `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) avec cette image                                           |
 | `permission denied to create database`          | le compte PostgreSQL ne peut pas créer la base jetable : lui donner `CREATEDB`                                                                                                          |
 | `… fichier(s) joint(s) absent(s) de l'instance` | le volume `files` a perdu des fichiers : restaurer ceux-ci depuis une sauvegarde précédente                                                                                             |
-| `fichiers joints : … abîmé(s)` (preuve)         | le disque des sauvegardes a corrompu un fichier : il est retiré, et la sauvegarde suivante le recopie depuis l'instance (lancer **Sauvegarder maintenant**) ; vérifier l'état du disque |
+| `fichiers joints : … abîmé(s)` (preuve)         | le disque des sauvegardes a corrompu un fichier : il est retiré si l'instance l'a encore, et la sauvegarde suivante le recopie (lancer **Sauvegarder maintenant**) ; vérifier l'état du disque |
 | `une sauvegarde est déjà en cours`              | attendre la fin ; un verrou de plus de 6 heures est ignoré (worker arrêté en pleine sauvegarde)                                                                                         |
 | `sealed with the key … this instance …`         | la sauvegarde a été chiffrée pour d'autres destinataires ou avec une ancienne clé : les remettre pour la relire                                                                         |
 | `… is needed: TRAMEO_BACKUP_IDENTITY …`         | sauvegarde chiffrée : donner `TRAMEO_BACKUP_IDENTITY` (ou `TRAMEO_BACKUP_PRIVATE_KEY` pour l'ancien format) à la commande de restauration                                               |

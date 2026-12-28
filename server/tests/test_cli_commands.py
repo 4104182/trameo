@@ -66,14 +66,19 @@ class FakeService:
         return self.layout.infos[name]
 
     async def restore(
-        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+        self,
+        name: str,
+        *,
+        allow_clear: bool = False,
+        allow_unsigned: bool = False,
+        skip_faulty_files: bool = False,
     ) -> dict[str, int]:
         self.allowed.append(allow_clear)
         self.unsigned.append(allow_unsigned)
         if name == "b2":
             raise BackupError("the dump is unreadable")
         self.restored.append(name)
-        return {"files_restored": 2, "files": 3}
+        return {"files_restored": 2, "files": 3, "files_skipped": 1 if skip_faulty_files else 0}
 
 
 @pytest.fixture
@@ -146,7 +151,11 @@ def test_backup_restore_asks_for_yes(
     cli.main(["backup", "restore", "b1", "--yes", "--allow-unsigned"])
     assert service.allowed == [False, True, False]
     assert service.unsigned == [False, False, True]
-    assert "2 attached files copied back out of 3" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "2 attached files copied back out of 3" in out
+    assert "are missing" not in out
+    cli.main(["backup", "restore", "b1", "--yes", "--skip-faulty-files"])
+    assert "1 attached files are missing" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="restore failed: the dump is unreadable"):
         cli.main(["backup", "restore", "b2", "--yes"])
 
