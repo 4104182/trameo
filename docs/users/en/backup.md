@@ -35,6 +35,7 @@ In the `.env` file, next to `docker-compose.yml`:
 | `TRAMEO_BACKUP_MAX_AGE_HOURS`    | `36`               | age beyond which an alert goes out                    |
 | `TRAMEO_BACKUP_RECIPIENTS`       | —                  | age recipients encrypting the backups (section 5)     |
 | `TRAMEO_BACKUP_IDENTITY`         | —                  | age identity reading the backups back (section 5)     |
+| `TRAMEO_BACKUP_SIGNING_KEY`      | —                  | key signing the backups (section 5)                   |
 | `TRAMEO_ALERT_WEBHOOK_URL`       | —                  | address receiving the alerts (JSON POST)              |
 | `TRAMEO_ALERT_EMAIL`             | —                  | address receiving the alerts by email                 |
 | `TRAMEO_SMTP_HOST`, `…_PORT`     | —, `587`           | mail server                                           |
@@ -89,7 +90,7 @@ The webhook receives:
   docker compose exec worker trameo backup verify 2026-12-01T033000Z
   ```
 
-  `run` makes a backup and proves it, showing each check. `verify` proves an existing backup again.
+  `run` makes a backup and proves it, showing each check. `verify` proves an existing backup again, and computes the digest of all its attached files.
 
 ### What the proof checks
 
@@ -141,7 +142,7 @@ Creating a key:
 docker compose run --rm --no-deps worker trameo backup keys
 ```
 
-prints a recipient (`TRAMEO_BACKUP_RECIPIENTS=…`) and its identity (`TRAMEO_BACKUP_IDENTITY=…`). Put the recipient in `.env`, then `docker compose up -d`. Only post-quantum recipients are accepted (`age1pq1…`, or `age1tagpq1…` for a hardware key). The worker refuses to start if a key is copied wrongly, or if the identity is not one of the recipients.
+prints a recipient (`TRAMEO_BACKUP_RECIPIENTS=…`), its identity (`TRAMEO_BACKUP_IDENTITY=…`) and a signing key (see _Signing the backups_ below). Put the recipient in `.env`, then `docker compose up -d`. Only post-quantum recipients are accepted (`age1pq1…`, or `age1tagpq1…` for a hardware key). The worker refuses to start if a key is copied wrongly, or if the identity is not one of the recipients.
 
 > _Losing the identity loses the backups encrypted for it._ Keep it _away from the server and from the copy of the backups_, in at least two places. Nobody can read a backup back without it.
 
@@ -152,9 +153,18 @@ What changes:
 - `trameo backup verify` on an older backup decrypts and restores it with the identity. Without it, it checks the digest of the encrypted file and the presence of the attached files, but does not restore: give the identity for a full proof;
 - backups made before the recipients stay in clear until they are removed. `verify` and `restore` refuse them: check that the backup is yours, then add `--allow-clear`. Changing the recipients: new backups copy the attached files again for the new recipients; older ones need their own identity to be read back.
 
-### Who can write the backups
+### Signing the backups
 
-Encryption hides the content of a backup; it does not prove who made it. Someone who can write where the backups are kept can replace one, and a restore or a proof runs what it contains:
+Encryption hides the content of a backup; it does not prove who made it. A restore or a proof runs what a backup contains, so someone who can write where the backups are kept could slip one of their own there. With a signing key, Trameo recognizes its own backups and refuses the others.
+
+`trameo backup keys` also prints this key (`TRAMEO_BACKUP_SIGNING_KEY=…`). Put it in `.env`, then `docker compose up -d`. It works with or without encryption, and can be used alone.
+
+- every new backup is signed. `verify` and `restore` refuse a backup that is not signed with this key, or that was changed since;
+- backups made before the key are not signed. Check that the backup is yours, then add `--allow-unsigned`;
+- _keep a copy of the key with the identity_, away from the server and from the copy of the backups. A new server needs it to recognize the backups. Losing it loses nothing: `--allow-unsigned` still restores them;
+- whoever holds the key can sign a backup: create a new one if it may have leaked.
+
+Without a signing key, or before `--allow-unsigned`:
 
 - let only the server write in the `backups` volume and in its copy; prefer a destination that refuses to change or delete what is already there;
 - restore only a copy that nobody else could change.
@@ -216,9 +226,12 @@ A restore _replaces the whole database_ of the instance with the backup's, and c
    docker compose up -d
    ```
 
-When the instance encrypts its backups, a backup in clear is refused unless you add `--allow-clear`.
+When the instance encrypts its backups, a backup in clear is refused unless you add `--allow-clear`. When it signs them, a backup it did not sign is refused unless you add `--allow-unsigned` (section 5).
 
-Before restoring, the command checks the digest of the dump and the presence of every expected attached file. If one is missing, it stops without touching anything.
+Before restoring, the command checks the digest of the dump and of every attached file; this takes a while when there are many. If a file is missing or damaged, it stops without touching anything, neither the instance nor the backup:
+
+- look for these files in another copy of the backups, and put them back in `blobs/`; the log gives their digests, which are also their names;
+- otherwise, add `--skip-faulty-files`: everything else is restored, and these files stay missing from the pages.
 
 ### What devices see after a restore
 
@@ -231,8 +244,14 @@ Nothing is merged automatically: the restored state wins. A tab left open, an ol
 
 ### On a new machine
 
-1. Install Trameo as usual (`.env` with the _same_ `POSTGRES_PASSWORD` or a new one, it does not matter), without starting it. For encrypted backups, set the same `TRAMEO_BACKUP_RECIPIENTS` again, and give the identity to the restore (section 6, step 3).
-2. Copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`).
+1. Install Trameo as usual (`.env` with the _same_ `POSTGRES_PASSWORD` or a new one, it does not matter), without starting it. For encrypted backups, set the same `TRAMEO_BACKUP_RECIPIENTS` again, and give the identity to the restore (section 6, step 3). For signed backups, set the same `TRAMEO_BACKUP_SIGNING_KEY` again.
+2. Create the volumes, without starting anything:
+
+   ```bash
+   docker compose create
+   ```
+
+   Then copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`).
 3. Start only the database, then restore and start everything:
 
    ```bash
@@ -255,14 +274,15 @@ The automatic proof restores each backup, but not on a new machine. At least onc
 
 ## 7. Common problems
 
-| Message                                        | Cause and solution                                                                                                                                       |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                     |
-| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                          |
-| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                       |
-| `attached files: … damaged` (proof)            | the backups disk damaged a file: it is removed, and the next backup copies it again from the instance (run **Back up now**); check the state of the disk |
-| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                  |
-| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                       |
-| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                            |
-| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                   |
-| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                   |
+| Message                                        | Cause and solution                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                                |
+| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                                     |
+| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                                  |
+| `attached files: … damaged` (proof)            | the backups disk damaged a file: it is removed if the instance still has it, and the next backup copies it again (run **Back up now**); check the state of the disk |
+| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                             |
+| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                                  |
+| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                                       |
+| `… signed …`, with `--allow-unsigned`          | the backup was not signed with the key of this instance: set the right `TRAMEO_BACKUP_SIGNING_KEY`, or see section 5                                                |
+| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                              |
+| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                              |

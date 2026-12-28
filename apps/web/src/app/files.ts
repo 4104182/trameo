@@ -6,14 +6,13 @@
  * comes back and on reload. Uploads can be replayed on the server: two tabs uploading the
  * same file make no duplicate.
  */
-import type { FileHost, FileRecord, FileStatus } from "@trameo/editor";
+import { type FileHost, type FileRecord, type FileStatus, newUuid } from "@trameo/editor";
 import { useMemo, useRef } from "react";
 import { serverMessage } from "./errors.ts";
 import { t } from "./i18n.ts";
 import { ShownError } from "./shown-error.ts";
 import { notify } from "./toasts.tsx";
 import { type Uploaded, uploadFile } from "./upload.ts";
-import { newUuid } from "./uuid.ts";
 
 interface Pending {
   id: string;

@@ -15,6 +15,7 @@
  *   value       string     number column summed, averaged… (all but count)
  */
 import type * as Y from "yjs";
+import { isDay } from "./day.ts";
 import {
   columnValueType,
   type OptionRecord,
@@ -174,12 +175,18 @@ function nextBucket(start: string, bucket: DateBucket): string {
 /** At most this many periods between the first and the last: the empty ones are shown. */
 const MAX_PERIODS = 400;
 
-/** Keys of a row in a grouping column: none (empty), one, or several (multi-select, people). */
+/** Whether a date value is a day the calendar has: an import or a formula may give another. */
+const onCalendar = (day: string) => isDay(day) && day >= "0001";
+
+/**
+ * Keys of a row in a grouping column: none (empty), one, or several (multi-select, people);
+ * null when its date does not exist, which leaves the row out.
+ */
 function keysOf(
   kind: GroupKind,
   value: PropertyValue | undefined,
   bucket: DateBucket,
-): readonly string[] {
+): readonly string[] | null {
   switch (kind) {
     case "option":
       return typeof value === "string" && value ? [value] : [];
@@ -190,7 +197,8 @@ function keysOf(
       return [value === true ? "true" : "false"];
     case "date": {
       const day = dayOf(value);
-      return day ? [bucketOf(day, bucket)] : [];
+      if (!day) return [];
+      return onCalendar(day) ? [bucketOf(day, bucket)] : null;
     }
   }
 }
@@ -217,10 +225,10 @@ const EMPTY = "";
  * The data of a chart: the rows of the view grouped, split into series and measured. A row
  * with several options or people counts in each; a row without a value goes in the empty
  * group. Groups of a select column follow its options; dates follow the calendar, the
- * empty periods in between included.
+ * empty periods in between included, and a row whose date does not exist is left out.
  */
 export function chartData(
-  rows: readonly PageRecord[],
+  viewRows: readonly PageRecord[],
   values: (rowId: string) => ReadonlyMap<string, PropertyValue>,
   columns: PropertySnapshot,
   settings: ChartSettings,
@@ -230,8 +238,6 @@ export function chartData(
     const v = cell(row, values(row.id), settings.value, columns);
     return typeof v === "number" && Number.isFinite(v) ? v : null;
   };
-  const all = rows.map(number).filter((n): n is number => n !== null);
-  const total = measureOf(settings.measure, rows.length, all);
   const groupColumn =
     settings.kind === "number" || !settings.group ? undefined : columns.get(settings.group);
   const groupBy = groupColumn ? groupKind(groupColumn) : null;
@@ -242,7 +248,7 @@ export function chartData(
   const seriesKind = seriesColumn ? groupKind(seriesColumn) : null;
   const splitBy = seriesKind === "date" ? null : seriesKind;
 
-  const keyed = rows.map((row) => {
+  const keyed = viewRows.flatMap((row) => {
     const v = values(row.id);
     const groups =
       groupColumn && groupBy
@@ -252,12 +258,15 @@ export function chartData(
       seriesColumn && splitBy
         ? keysOf(splitBy, cell(row, v, seriesColumn.id, columns), settings.bucket)
         : ["all"];
+    if (groups === null || series === null) return [];
     return {
       groups: groups.length > 0 ? groups : [EMPTY],
       series: series.length > 0 ? series : [EMPTY],
       number: number(row),
     };
   });
+  const all = keyed.map((row) => row.number).filter((n): n is number => n !== null);
+  const total = measureOf(settings.measure, keyed.length, all);
 
   const order = (
     kind: GroupKind | null,
@@ -279,9 +288,11 @@ export function chartData(
       const last = days.at(-1);
       if (first && last) {
         let at = first;
-        for (let i = 0; at <= last && i < MAX_PERIODS; i++) {
-          keys.push({ key: at, kind, option: null });
+        keys.push({ key: at, kind, option: null });
+        // Never past the last one: the year 9999 has no next period.
+        for (let i = 1; at < last && i < MAX_PERIODS; i++) {
           at = nextBucket(at, settings.bucket);
+          keys.push({ key: at, kind, option: null });
         }
         const listed = new Set(keys.map((k) => k.key));
         for (const day of days) {
@@ -335,6 +346,6 @@ export function chartData(
       ),
     ),
     total,
-    rows: rows.length,
+    rows: keyed.length,
   };
 }

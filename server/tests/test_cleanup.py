@@ -1,17 +1,19 @@
 """Cleanup of a workspace (#114): duplicates, dead links, orphan pages, dismissing, and
 merging two pages."""
 
+import asyncio
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from fastapi import FastAPI
-from pycrdt import Doc, Map, XmlFragment
+from pycrdt import Doc, Map, XmlElement, XmlFragment, XmlText
 from sqlalchemy import text
 
 from tests.conftest import Account, MakeAccount
 from tests.test_page_links import _page_doc, _page_link, _paragraph, _settle, _text, _write
+from trameo.api import page_merge
 from trameo.blocks import fragment_to_json
 from trameo.core.planned import PlannedValue
 from trameo.documents.tree import CONTENT, NewItem, add_items
@@ -220,3 +222,89 @@ async def test_cleanup_answer_and_dismissals_are_bounded(
             )
         ).scalar_one()
     assert count == 1
+
+
+async def _two_pages(
+    app: FastAPI, client: httpx.AsyncClient, admin: Account
+) -> tuple[str, UUID, UUID, UUID]:
+    """A workspace with two pages of one line, and a third one: its root, and their ids."""
+    app.state.services.link_projector.delay = 0.05
+    shared = await client.post("/api/v1/workspaces", headers=admin.headers, json={"name": "Deux"})
+    workspace_id, root_id = shared.json()["id"], shared.json()["root_doc_id"]
+    kept, merged, third = uuid4(), uuid4(), uuid4()
+    root: Doc[Any] = Doc()
+    items = [NewItem(kept, "page", "A"), NewItem(merged, "page", "B"), NewItem(third, "page", "C")]
+    add_items(root, items, None)
+    await _write(app, root_id, root)
+    await _write(app, str(kept), _page_doc(_paragraph(_text("first line"))))
+    await _write(app, str(merged), _page_doc(_paragraph(_text("second line"))))
+    await _settle(app, workspace_id)
+    return root_id, kept, merged, third
+
+
+async def _content(app: FastAPI, page: UUID) -> str:
+    doc = await app.state.services.load_doc(str(page))
+    return repr(fragment_to_json(doc.get(CONTENT, type=XmlFragment)))
+
+
+async def test_two_merges_at_once_add_the_content_once(
+    app: FastAPI, client: httpx.AsyncClient, admin: Account
+) -> None:
+    root_id, kept, merged, third = await _two_pages(app, client, admin)
+
+    async def merge(into: UUID) -> httpx.Response:
+        return await client.post(
+            f"/api/v1/pages/{into}/merge", headers=admin.headers, json={"page_id": str(merged)}
+        )
+
+    answers = await asyncio.gather(merge(kept), merge(kept), merge(third))
+    assert sorted(a.status_code for a in answers) == [204, 422, 422]
+    assert {a.json()["code"] for a in answers if a.status_code == 422} == {"merge_not_a_page"}
+    both = await _content(app, kept) + await _content(app, third)
+    assert both.count("second line") == 1
+    tree = (await app.state.services.load_doc(root_id)).get("pages", type=Map)
+    assert tree[str(merged)].get("trashedAt") is not None
+
+
+async def test_what_is_written_during_a_merge_is_kept(
+    app: FastAPI, client: httpx.AsyncClient, admin: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A line of the merged page and a relation to it, written while the merge is prepared."""
+    root_id, kept, merged, third = await _two_pages(app, client, admin)
+    services = app.state.services
+    prepare, loop = page_merge.merged_update, asyncio.get_running_loop()
+    calls = 0
+
+    async def meanwhile() -> None:
+        page = await services.load_doc(str(merged))
+        copy: Doc[Any] = Doc()
+        copy.apply_update(page.get_update())
+        before = copy.get_state()
+        copy.get(CONTENT, type=XmlFragment).children.append(
+            XmlElement("paragraph", None, [XmlText("late line")])
+        )
+        await services.hub.apply_server_update(str(merged), copy.get_update(before), None)
+        root: Doc[Any] = Doc()
+        root.apply_update((await services.load_doc(root_id)).get_update())
+        before = root.get_state()
+        root.get("pages", type=Map)[str(third)]["prop:see"] = [str(merged)]
+        await services.hub.apply_server_update(root_id, root.get_update(before), None)
+
+    def slow(*args: Any) -> bytes:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            asyncio.run_coroutine_threadsafe(meanwhile(), loop).result(10)
+        return prepare(*args)
+
+    monkeypatch.setattr(page_merge, "merged_update", slow)
+    done = await client.post(
+        f"/api/v1/pages/{kept}/merge", headers=admin.headers, json={"page_id": str(merged)}
+    )
+    assert done.status_code == 204, done.text
+    assert calls == 2
+    content = await _content(app, kept)
+    assert content.count("second line") == 1
+    assert content.count("late line") == 1
+    tree = (await services.load_doc(root_id)).get("pages", type=Map)
+    assert list(tree[str(third)]["prop:see"]) == [str(kept)]

@@ -39,7 +39,7 @@ from trameo.core.planned import (
     is_cover_url,
 )
 from trameo.transfer import affine
-from trameo.transfer.archive import MAX_NOTE, Archive, Entry
+from trameo.transfer.archive import MAX_ENTRIES, MAX_NOTE, Archive, Entry, too_many
 from trameo.transfer.common import FileRegistry, folders_then_pages, natural_key, table_cell
 from trameo.transfer.markdown_in import (
     FileTarget,
@@ -63,6 +63,8 @@ SOURCES: dict[str, Source] = {
 NOTE_SUFFIXES = (".md", ".markdown", ".mdown", ".txt")
 # Longest icon of the tree (`MAX_ICON` of the documents).
 MAX_ICON = 64
+# Folders one in another, at most.
+MAX_LEVELS = 100
 IGNORED_DIRS = {".obsidian", ".trash", ".git", ".github", "node_modules", ".space", ".makemd"}
 # Front matter keys used elsewhere (title, tags, date) or of no interest outside the tool.
 FRONT_USED = {
@@ -400,6 +402,7 @@ class _FileTree:
         page: the layout of Notion and of Trameo's own export (#12), and an Obsidian
         "folder note" kept outside its folder."""
         folders: dict[str, PlannedItem] = {}
+        most = MAX_ENTRIES - len(self.notes)
         owner_of_dir: dict[str, _Note] = {}
         if self.source in ("notion", "markdown", "obsidian"):
             for note in self.notes.values():
@@ -419,11 +422,15 @@ class _FileTree:
                 name = self.clean_name(posixpath.basename(directory)) or tr("Folder")
                 folder = PlannedItem(uuid.uuid4(), "folder", name)
                 folders[directory] = folder
+                if len(folders) > most:
+                    raise too_many()
                 folder.parent_id = parent_for(posixpath.dirname(directory))
             return folder.id
 
         for note in self.notes.values():
-            note.item.parent_id = parent_for(posixpath.dirname(note.path))
+            levels = posixpath.dirname(note.path).split("/", MAX_LEVELS)
+            # Folders deeper than anyone makes them: their notes go in the last one kept.
+            note.item.parent_id = parent_for("/".join(levels[:MAX_LEVELS]))
         # Order: folders then pages, by name, at each level.
         items = [*folders.values(), *(n.item for n in self.notes.values())]
         items.sort(key=folders_then_pages)

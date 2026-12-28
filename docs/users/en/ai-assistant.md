@@ -1,6 +1,6 @@
 # AI assistant
 
-Ask an AI model about the page you are reading and its subpages, or about the whole workspace: summarize them, find a piece of information, prepare what comes next. The assistant can also write a new page, rework your text or draw an image, which you review before keeping it. It works with an API key from a provider (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) or with a self-hosted model.
+Ask an AI model about the page you are reading and its subpages, or about the whole workspace: summarize them, find a piece of information, prepare what comes next. The assistant can also write a new page, rework your text or draw an image, which you review before keeping it. It works with an API key from a provider (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) or with a self-hosted model. To use Trameo from Claude, ChatGPT or another assistant instead, see [Connecting Claude, ChatGPT and other AI tools](connect-ai-tools.md).
 
 ![The assistant answering a question about a page](images/assistant.png)
 
@@ -240,7 +240,7 @@ An owner of the workspace can tick **Turn AI off in this workspace, whatever the
 Anyone who may edit a folder, a page or a database can choose which models may read it: open its **Folder actions**, **Page actions** or **Database actions** menu, then the AI submenu:
 
 - **All models**: the default.
-- **Local models only**: only a self-hosted model whose server is on the same machine as Trameo or on your local network may read it. The assistant only offers such keys there. A conversation in which a local model has answered can then only be continued with a local model. In the same way, once a local model has run in an automation, the steps that follow can only use local models.
+- **Local models only**: only a self-hosted model whose server is on the same machine as Trameo or on your local network may read it. The assistant only offers such keys there. A conversation in which a local model has answered can then only be continued with a local model. In the same way, once a local model has run in an automation, the steps that follow, and the automations that its changes trigger, can only use local models. A proposal written by a local model can also only be refined with a local model.
 - **Off**: no model reads it, and the assistant cannot be used in it.
 
 ![Choosing which models may read a folder](images/ai-access.png)

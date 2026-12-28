@@ -190,8 +190,7 @@ export class SyncClient {
           this.#setStatus("unauthorized");
           return;
         }
-        const url = withGeneration(this.#options.url, this.#generation);
-        this.#open(`${url}${url.includes("?") ? "&" : "?"}ticket=${encodeURIComponent(value)}`);
+        this.#open(withTicket(withGeneration(this.#options.url, this.#generation), value));
       },
       () => {
         if (this.#pending !== pending) return;
@@ -532,4 +531,9 @@ export class SyncClient {
 export function withGeneration(url: string, generation: string | null | undefined): string {
   if (!generation) return url;
   return `${url}${url.includes("?") ? "&" : "?"}generation=${encodeURIComponent(generation)}`;
+}
+
+/** `/sync` address with the single-use ticket of a native client (ADR 0041). */
+export function withTicket(url: string, ticket: string): string {
+  return `${url}${url.includes("?") ? "&" : "?"}ticket=${encodeURIComponent(ticket)}`;
 }

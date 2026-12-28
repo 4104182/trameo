@@ -1,0 +1,160 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f1f1f, #ececec);
+  --muted: light-dark(#66645f, #a5a39e);
+  --ground: light-dark(#fff, #1f1f1e);
+  --edge: light-dark(#dcdad5, #3c3b39);
+  --accent: light-dark(#3b5bdb, #6d8bff);
+  --on-accent: light-dark(#fff, #10131f);
+  --error: light-dark(#c0362c, #ff8a80);
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font:
+    14px / 1.45 system-ui,
+    sans-serif;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.popup main {
+  min-width: 260px;
+  max-width: 340px;
+}
+
+.settings main {
+  max-width: 440px;
+  margin: 8vh auto;
+  gap: 14px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.done {
+  font-weight: 600;
+}
+
+.error {
+  color: var(--error);
+}
+
+.code {
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font:
+    22px ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+form,
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+input,
+button {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+input[type="checkbox"] {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+button {
+  cursor: pointer;
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A phone: the window of the button takes its width, and everything is within reach of a
+   finger. */
+@media (pointer: coarse) {
+  body {
+    font-size: 16px;
+  }
+
+  .popup main {
+    max-width: none;
+  }
+
+  .settings main {
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  label,
+  .choice {
+    font-size: 16px;
+  }
+
+  .choice {
+    min-height: 44px;
+  }
+
+  /* Under 16 px, a phone zooms on the field being typed. */
+  input,
+  button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  input[type="checkbox"] {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

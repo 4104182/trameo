@@ -233,6 +233,78 @@ def test_refusal_bounds_the_document(monkeypatch: pytest.MonkeyPatch) -> None:
     assert refusal(doc, _change(doc, reply), ME, may_manage=False) == "too many comments"
 
 
+@pytest.mark.parametrize("limit", ["MAX_DOCUMENT_BYTES", "MAX_COMMENTS", "MAX_THREADS"])
+def test_a_thread_is_resolved_and_reopened_past_the_limits(
+    monkeypatch: pytest.MonkeyPatch, limit: str
+) -> None:
+    """As with the API (#883); nothing else comes with it."""
+    doc, thread_id, _ = _with_thread()
+    monkeypatch.setattr(f"trameo.comments.document.{limit}", 0)
+
+    def resolve(d: Doc[Any], by: str = ME) -> None:
+        old = d.get("threads", type=Map)[thread_id]
+        d.get("threads", type=Map)[thread_id] = old | {"resolvedAt": 4.0, "resolvedBy": by}
+
+    def reopen(d: Doc[Any]) -> None:
+        old = d.get("threads", type=Map)[thread_id]
+        d.get("threads", type=Map)[thread_id] = {
+            k: v for k, v in old.items() if not k.startswith("resolved")
+        }
+
+    def reply(d: Doc[Any]) -> None:
+        d.get("comments", type=Map)[str(uuid4())] = _comment(thread_id, ME)
+
+    def resolve_and_reply(d: Doc[Any]) -> None:
+        resolve(d)
+        reply(d)
+
+    for _ in range(3):
+        for change in (resolve, reopen):
+            update = _change(doc, change)
+            assert refusal(doc, update, ME, may_manage=False) is None
+            doc.apply_update(update)
+    if limit != "MAX_THREADS":
+        for change in (reply, resolve_and_reply):
+            assert refusal(doc, _change(doc, change), ME, False) == "too many comments"
+    assert refusal(doc, _change(doc, lambda d: resolve(d, OTHER)), ME, False) is not None
+
+
+def test_a_resolution_past_the_limit_brings_nothing_hidden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Changes replaced within the same update take room too."""
+    doc, thread_id, _ = _with_thread()
+    monkeypatch.setattr("trameo.comments.document.MAX_DOCUMENT_BYTES", 0)
+
+    def resolve_among_many(d: Doc[Any]) -> None:
+        threads = d.get("threads", type=Map)
+        for i in range(3_000):
+            threads[str(i)] = {"createdAt": 1.0, "createdBy": ME}
+            del threads[str(i)]
+        threads[thread_id] = threads[thread_id] | {"resolvedAt": 4.0, "resolvedBy": ME}
+
+    update = _change(doc, resolve_among_many)
+    assert refusal(doc, update, ME, may_manage=False) == "too many comments"
+
+
+def test_resolutions_have_a_limit_together(monkeypatch: pytest.MonkeyPatch) -> None:
+    doc, thread_id, _ = _with_thread()
+    size = len(doc.get_update())
+    monkeypatch.setattr("trameo.comments.document.MAX_DOCUMENT_BYTES", size)
+    monkeypatch.setattr("trameo.comments.document.MAX_RESOLUTIONS_BYTES", 400)
+
+    def resolve(d: Doc[Any], extra: int = 0) -> None:
+        threads = d.get("threads", type=Map)
+        if extra:
+            threads["x" * extra] = {"createdAt": 1.0, "createdBy": ME}
+            del threads["x" * extra]
+        threads[thread_id] = threads[thread_id] | {"resolvedAt": 4.0, "resolvedBy": ME}
+
+    assert refusal(doc, _change(doc, resolve), ME, may_manage=False) is None
+    padded = _change(doc, lambda d: resolve(d, 500))
+    assert refusal(doc, padded, ME, may_manage=False) == "too many comments"
+
+
 # --- Sync ---------------------------------------------------------------------
 
 

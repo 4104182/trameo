@@ -14,7 +14,7 @@ L'interface et ce guide existent en anglais et en français. Pour changer la lan
 - [Pages](pages.md) : création, icônes et couvertures, l'arbre, les déplacements, le ménage, la corbeille.
 - [L'éditeur](editor.md) : le menu « / », la mise en forme, les liens, les raccourcis Markdown.
 - [Blocs](blocks.md) : chaque type de bloc, des listes aux blocs synchronisés.
-- Organiser : [dossiers](organize/folders.md), [tags](organize/tags.md), [propriétés](organize/properties.md), [collections](organize/collections.md), [journal](organize/journal.md) et [scratchpad](organize/scratchpad.md).
+- Organiser : [dossiers](organize/folders.md), [tags](organize/tags.md), [propriétés](organize/properties.md), [collections](organize/collections.md), [journal](organize/journal.md), [scratchpad](organize/scratchpad.md) et [liste « À lire »](organize/reading-list.md).
 - [Modèles](templates.md) : pages créées depuis un modèle, variables, héritage.
 - [Bases de données](databases.md) : lignes, colonnes, vues (tableau, liste, kanban, galerie, calendrier), filtres et tris, modèles de lignes.
 - [Recherche](search.md).
@@ -23,12 +23,14 @@ L'interface et ce guide existent en anglais et en français. Pour changer la lan
 - [Notifications](notifications.md) : la cloche, le courriel, ce que vous recevez et les heures calmes.
 - [Automatisations](automations.md) : du travail fait pour vous quand des pages sont créées ou des propriétés changent.
 - [Assistant IA](ai-assistant.md) : questions à un modèle d'IA sur une page et ses sous-pages, pages écrites ou modifiées par l'assistant, images générées, clés d'API.
+- [Connecter Claude, ChatGPT et d'autres outils d'IA](connect-ai-tools.md) : des assistants d'IA qui lisent et écrivent vos pages, pas à pas.
 - [API](api.md) : des scripts et autres applications qui lisent et écrivent des pages avec un jeton d'API.
 - [Espaces et partage](workspaces-and-sharing.md) : espaces, membres et rôles.
 - [Importer des notes](import.md) depuis d'autres applications, et [exporter](export.md) en Markdown, PDF et CSV, ou en archive Trameo pour déplacer un espace vers un autre serveur.
 - [Hors ligne et synchronisation](offline-and-sync.md).
 - [Application de bureau (Windows)](desktop-app.md) : installation, connexion à votre serveur, travail hors ligne.
 - [Application Android](android-app.md) : installation, connexion, Trameo sur un écran de téléphone.
+- [Extension de navigateur](browser-add-on.md) : des pages web enregistrées dans la liste « À lire » depuis Firefox (aussi sur Android), Chrome, Edge et Brave.
 - [Administration](administration.md) : invitations, comptes, sauvegardes et IA, pour l'administrateur du serveur.
 - [Installer et mettre à jour un serveur](installation.md) : Docker, le premier compte, HTTPS, les mises à jour, un mot de passe oublié.
 - [Sauvegarder et restaurer](backup.md) : réglages et alertes, copies, chiffrement, restauration.

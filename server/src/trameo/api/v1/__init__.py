@@ -30,6 +30,7 @@ from trameo.api.v1 import (
     oauth,
     page_writes,
     pages,
+    reading_list,
     search,
     sessions,
     tasks,
@@ -57,6 +58,7 @@ router.include_router(tasks.router)
 router.include_router(page_writes.router)
 router.include_router(guidelines.router)
 router.include_router(oauth.router)
+router.include_router(reading_list.router)
 router.include_router(transfers.router)
 router.include_router(history.router)
 router.include_router(activity.router)

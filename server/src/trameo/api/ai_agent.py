@@ -27,7 +27,7 @@ from trameo.ai import (
 )
 from trameo.ai.providers import estimate_tokens
 from trameo.api import ai_context
-from trameo.automations import Action, Context, Setting, StepError
+from trameo.automations import Action, Context, Setting, StepError, carries
 from trameo.core.i18n import current_language, language_of
 from trameo.documents.automation_ops import (
     OperationError,
@@ -272,12 +272,13 @@ class AiAgent:
         trigger_page = (context.variables.get("trigger") or {}).get("page_id")
         if trigger_page:
             triggered = await self.services.documents.get_page(_uuid(trigger_page, "trigger page"))
+            if triggered is None and not local:
+                raise StepError("The page that started the automation cannot be found.")
             if triggered is not None and not ai_context.allowed(triggered, local):
                 raise StepError(_restricted(triggered.ai_access))
-        # What a local model wrote earlier in this run may quote pages limited to local models,
-        # and reach the prompt through its variables.
-        earlier = (context.variables.get("steps") or {}).values()
-        if not local and any(isinstance(s, dict) and s.get("local_only") for s in earlier):
+        # What a local model wrote earlier, in this run or in the one whose change started it,
+        # may quote pages limited to local models, and reach the prompt through its variables.
+        if not local and carries(context.variables, "local_only"):
             raise StepError("Only local models may continue after a step made by a local model.")
         sources = await self._sources(context, config.get("sources"), model.context, local)
         workspace = await self.services.workspaces.get(context.workspace_id)
@@ -298,6 +299,8 @@ class AiAgent:
         text, in_tokens, out_tokens = await self._ask(
             context, settings, key, model, system, prompt, local=local
         )
+        if local:
+            await context.mark("local_only")
         every = await self.services.documents.list_pages(context.workspace_id)
         blocks = [dict(block) for block in await asyncio.to_thread(answer_blocks, text, every)]
         if mode == "new_page":

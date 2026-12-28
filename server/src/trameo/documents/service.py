@@ -152,6 +152,14 @@ class DocumentService:
                 "review_owner": node.review_owner,
                 # Only a note at the root (of a personal workspace) is a scratchpad note.
                 "scratchpad_at": node.scratchpad_at if parents[node.id] is None else None,
+                # In the reading list (ADR 0060), at the root too.
+                "saved_at": (
+                    datetime.fromtimestamp(node.saved_at_ms / 1000, UTC)
+                    if node.saved_at_ms is not None
+                    and node.saved_url is not None
+                    and parents[node.id] is None
+                    else None
+                ),
                 "projected_at": datetime.now(UTC),
             }
             for node in nodes
@@ -186,6 +194,7 @@ class DocumentService:
                             "review_at",
                             "review_owner",
                             "scratchpad_at",
+                            "saved_at",
                             "projected_at",
                         )
                     },
@@ -441,6 +450,10 @@ class TreeProjector:
 
     def pending(self, workspace_id: UUID) -> bool:
         return self._debouncer.scheduled(workspace_id)
+
+    async def settle(self, workspace_id: UUID) -> None:
+        """Waits until the changes of this tree known so far are projected."""
+        await self._debouncer.settle(workspace_id)
 
     async def flush(self) -> None:
         """Waits for the pending projections (process shutdown, tests)."""

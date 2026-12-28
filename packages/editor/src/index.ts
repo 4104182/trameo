@@ -37,6 +37,7 @@ export {
   type PassageAnchor,
   selectionAnchor,
 } from "./comments.ts";
+export { contextMenuPoint } from "./context-menu.ts";
 export {
   type AutomationAction,
   type AutomationCondition,
@@ -200,6 +201,7 @@ export {
   showProposal,
 } from "./proposals.ts";
 export { BlockRegistry } from "./registry.ts";
+export { hidesContent, repairFragment, restoreContent } from "./repair.ts";
 export {
   type RowTemplateEmbedProps,
   type RowTemplateHost,
@@ -223,3 +225,4 @@ export {
   turnIntoSynced,
 } from "./synced.ts";
 export { type TemplateHost, type TemplateRef, templateSlashItems } from "./templates.ts";
+export { newUuid } from "./uuid.ts";

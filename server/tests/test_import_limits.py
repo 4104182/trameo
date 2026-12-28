@@ -18,7 +18,7 @@ from trameo.api import page_merge
 from trameo.api.page_merge import MergeError, merged_update
 from trameo.core.network import ACCEPT_ENCODING, AddressPolicy, body_pieces, client_for
 from trameo.transfer import archive as archive_module
-from trameo.transfer import workspace_archive
+from trameo.transfer import build_plan, workspace_archive
 from trameo.transfer.archive import Archive, ArchiveError
 from trameo.transfer.workspace_archive import (
     MAX_ARRAY,
@@ -247,3 +247,30 @@ def test_a_document_of_empty_lists_is_refused(
         assert read_document(archive, "a") == {"pages": {"map": {}}}
         with pytest.raises(ArchiveError):
             read_document(archive, "b")
+
+
+def test_the_folders_of_an_archive_are_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("trameo.transfer.sources.MAX_ENTRIES", 50)
+    few = _written(tmp_path, _zip({f"{i}/a/b/n.md": b"x" for i in range(12)}))
+    with Archive(few) as archive:
+        plan, _ = build_plan("markdown", archive, 10**6)
+    assert len(plan.items) == 48
+    many = _written(tmp_path, _zip({f"{i}/a/b/n.md": b"x" for i in range(13)}))
+    with Archive(many) as archive, pytest.raises(ArchiveError):
+        build_plan("markdown", archive, 10**6)
+
+
+def test_notes_of_very_deep_folders_are_kept(tmp_path: Path) -> None:
+    path = _written(tmp_path, _zip({"a.md": b"x", "/".join(["d"] * 1_500) + "/n.md": b"x"}))
+    with Archive(path) as archive:
+        plan, _ = build_plan("markdown", archive, 10**6)
+    assert len([i for i in plan.items if i.kind == "folder"]) == 100
+    assert {i.title for i in plan.items if i.kind == "page"} == {"a", "n"}
+
+
+def test_a_path_too_long_is_refused(tmp_path: Path) -> None:
+    path = _written(tmp_path, _zip({"a" * 5_000 + "/n.md": b"x"}))
+    with pytest.raises(ArchiveError, match="too long"):
+        Archive(path)

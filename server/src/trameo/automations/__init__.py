@@ -38,6 +38,7 @@ from trameo.automations.service import (
     Rights,
     RunInfo,
     Writer,
+    carries,
     purge_runs,
     without_secrets,
 )
@@ -72,6 +73,7 @@ __all__ = [
     "Trigger",
     "Writer",
     "add_modules",
+    "carries",
     "compare",
     "core_registry",
     "full_registry",

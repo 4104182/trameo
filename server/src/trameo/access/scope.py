@@ -2,7 +2,8 @@
 
 A token never grants more than its owner's rights: while a request runs with a token, the
 roles read for its owner are capped here. `read` tokens hold at most `viewer`, and a token
-limited to some workspaces sees no role at all elsewhere.
+limited to some workspaces sees no role at all elsewhere. A token that only saves to the
+reading list (ADR 0060) holds no role anywhere.
 """
 
 from enum import Enum
@@ -36,6 +37,8 @@ def cap_role(
         scope = current_token_scope()
     if role is None or scope is None or scope.user_id != user_id:
         return role
+    if scope.saving_only:
+        return None
     if scope.workspaces is not None and workspace_id not in scope.workspaces:
         return None
     if scope.read_only and ROLE_ACTIONS[role] > ROLE_ACTIONS["viewer"]:

@@ -117,7 +117,10 @@ class Cover:
 def is_cover_url(value: object) -> bool:
     if not isinstance(value, str) or len(value) > MAX_COVER_URL:
         return False
-    parts = urlsplit(value)
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return False
     return parts.scheme == "https" and bool(parts.netloc)
 
 

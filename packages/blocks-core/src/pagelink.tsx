@@ -4,11 +4,12 @@
  */
 import { type Editor, mergeAttributes, Node, type Range } from "@tiptap/core";
 import { Fragment, type Node as PMNode, type Schema, Slice } from "@tiptap/pm/model";
-import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
+import { type EditorState, NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import {
   type BlockDefinition,
+  contextMenuPoint,
   IconGlyph,
   instancePageTarget,
   linkText,
@@ -49,6 +50,16 @@ function KindIcon({ page, size }: { page: PageRef | null; size: number }) {
     return <IconGlyph icon={page.icon} size={size} strokeWidth={size > 14 ? 1.75 : 2} />;
   const Icon = page?.kind === "database" ? Table2 : FileText;
   return <Icon size={size} strokeWidth={size > 14 ? 1.75 : 2} />;
+}
+
+/** Shows the menu of a page link (#783); false when the browser's menu is to be shown. */
+function showMenu(editor: Editor, node: PMNode, event: MouseEvent, link: Element): boolean {
+  const pageId = textOf(node.attrs.pageId);
+  const host = pageHostOf(editor);
+  const at = contextMenuPoint(event, link);
+  if (!pageId || !host?.menu || !at) return false;
+  host.menu(pageId, textOf(node.attrs.anchor) || null, at);
+  return true;
 }
 
 function PageLinkView({ node, editor, selected }: NodeViewProps) {
@@ -99,6 +110,11 @@ function PageLinkView({ node, editor, selected }: NodeViewProps) {
           if (event.button !== 1) return;
           event.preventDefault();
           open(true);
+        }}
+        onContextMenu={(event) => {
+          if (showMenu(editor, node, event.nativeEvent, event.currentTarget)) {
+            event.preventDefault();
+          }
         }}
       >
         <span className="trameo-page-link-icon" aria-hidden>
@@ -414,6 +430,21 @@ const PageLink = Node.create({
               slice.openStart,
               slice.openEnd,
             ),
+          handleDOMEvents: {
+            // The Menu key or Shift+F10 on a selected link: the event comes from the editor,
+            // which has the focus, not from the link (#783).
+            contextmenu: (view, event) => {
+              const { selection } = view.state;
+              if (event.defaultPrevented || event.button === 2 || event.ctrlKey) return false;
+              if (!(selection instanceof NodeSelection)) return false;
+              if (selection.node.type.name !== "pageLink") return false;
+              const link = view.nodeDOM(selection.from);
+              if (!(link instanceof Element)) return false;
+              if (!showMenu(editor, selection.node, event, link)) return false;
+              event.preventDefault();
+              return true;
+            },
+          },
         },
       }),
       Suggestion<Item, Item>({

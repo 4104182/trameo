@@ -5,7 +5,16 @@
  * it sets the instance up and fills it with demo content.
  *   TRAMEO_URL=http://127.0.0.1:18090 TRAMEO_SETUP_CODE=XXXX-… node shoot.mjs
  */
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -50,6 +59,54 @@ function translator(lang) {
     return text.replace(/\{\{(\w+)\}\}/g, (_, name) => vars[name] ?? "");
   };
 }
+
+// Pages of the reading list (#889), the last one saved first in the list.
+const READING = {
+  en: {
+    client: "Save to Trameo (Firefox)",
+    pages: [
+      {
+        url: "https://food.example.org/pasteis-de-nata",
+        title: "Pastéis de nata: the recipe, step by step",
+        markdown: "A crisp crust, a cream just set.",
+      },
+      {
+        url: "https://www.example.com/trams/line-28",
+        title: "Line 28, the tram that climbs the hills",
+        markdown: "It crosses the oldest districts of the city.",
+      },
+      {
+        url: "https://travel.example.net/lisbon/viewpoints",
+        title: "Five viewpoints to watch the sunset over Lisbon",
+        markdown:
+          "The city is built on hills, and each has its *miradouro*. Come an hour before sunset: the light changes quickly.\n\n## Senhora do Monte\n\nThe highest of all, above the Graça district. The view takes in the castle, the river and the bridge.",
+        picture: true,
+      },
+    ],
+  },
+  fr: {
+    client: "Enregistrer dans Trameo (Firefox)",
+    pages: [
+      {
+        url: "https://food.example.org/fr/pasteis-de-nata",
+        title: "Pastéis de nata : la recette pas à pas",
+        markdown: "Une pâte croustillante, une crème à peine prise.",
+      },
+      {
+        url: "https://www.example.com/fr/trams/ligne-28",
+        title: "La ligne 28, le tram qui grimpe les collines",
+        markdown: "Elle traverse les plus vieux quartiers de la ville.",
+      },
+      {
+        url: "https://travel.example.net/fr/lisbonne/belvederes",
+        title: "Cinq belvédères pour le coucher de soleil à Lisbonne",
+        markdown:
+          "La ville est bâtie sur des collines, et chacune a son *miradouro*. Venez une heure avant le coucher du soleil : la lumière change vite.\n\n## Senhora do Monte\n\nLe plus haut de tous, au-dessus du quartier de Graça. La vue embrasse le château, le fleuve et le pont.",
+        picture: true,
+      },
+    ],
+  },
+};
 
 // --- Helpers ----------------------------------------------------------------------
 
@@ -532,6 +589,8 @@ async function shoot(page, lang, t, data) {
     .filter({ hasText: t("Scratchpad note") })
     .waitFor();
   await save("scratchpad-note");
+  await readingListScene(lang, t, data, page, save);
+  await addonScene(lang, t);
   await page.goto(`${BASE}/p/${trip}`);
   await page.locator(".ProseMirror").first().waitFor();
   await page.getByRole("tab", { name: tripTitle, selected: true }).waitFor();
@@ -652,7 +711,8 @@ async function shoot(page, lang, t, data) {
   await desktopConnectScene(lang, t, data, out);
   await phoneConnectScene(lang, t, data, out);
   await desktopBrowserOnlyScene(lang, t, data, out);
-  await versionWarningScene(lang, t, data, out);
+  await versionWarningScene(lang, data, out, "windows");
+  await versionWarningScene(lang, data, out, "android");
   await modulesChangedScene(lang, t, data, out);
   await phoneScene(lang, t, data, out);
 
@@ -805,6 +865,153 @@ async function shoot(page, lang, t, data) {
       }),
       "scratchpad notes",
     );
+  }
+}
+
+/** The reading list (#889): the consent of a client, the list, then an open item. */
+async function readingListScene(lang, t, data, page, save) {
+  const text = READING[lang];
+  const asked = await ok(
+    await data.api.post("/api/v1/reading-list/connections", { data: { name: text.client } }),
+    "request to connect",
+  );
+  await page.goto(asked.path);
+  // The code changes every time: always the same one in the screenshot.
+  await page.getByText(asked.code, { exact: true }).evaluate((element) => {
+    element.textContent = "KTRB-4MXQ";
+  });
+  await save("reading-list-connect");
+  for (const { url, title, markdown, picture } of text.pages) {
+    let content = markdown;
+    if (picture) {
+      const image = await ok(
+        await data.api.post("/api/v1/reading-list/images", {
+          headers: { "Content-Type": "image/png" },
+          data: await pictureOf(page),
+        }),
+        "image",
+      );
+      content = `![${title}](images/${image.id})\n\n${markdown}`;
+    }
+    await ok(
+      await data.api.post("/api/v1/reading-list", { data: { url, title, markdown: content } }),
+      "saved page",
+    );
+  }
+  await page.goto("/reading-list");
+  const first = text.pages.at(-1).title;
+  await page
+    .getByRole("list", { name: t("Saved pages") })
+    .getByText(first)
+    .waitFor();
+  await settle(page);
+  await save("reading-list");
+  await page
+    .getByRole("list", { name: t("Saved pages") })
+    .getByText(first)
+    .click();
+  await page.locator(".ProseMirror img").first().waitFor();
+  await settle(page);
+  await save("reading-list-item");
+  // The list of the personal workspace is shared by every language.
+  await page.goto("/reading-list");
+  const list = page.getByRole("list", { name: t("Saved pages") });
+  for (const { title } of text.pages) {
+    await list.getByRole("button", { name: `${t("Delete")} ${title}` }).click();
+    await list.getByText(title).waitFor({ state: "detached" });
+  }
+}
+
+/** A picture drawn in the browser: a sunset over the sea. */
+async function pictureOf(page) {
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 360;
+    const draw = canvas.getContext("2d");
+    const sky = draw.createLinearGradient(0, 0, 0, 240);
+    sky.addColorStop(0, "#3d5a80");
+    sky.addColorStop(1, "#f4a261");
+    draw.fillStyle = sky;
+    draw.fillRect(0, 0, 1000, 240);
+    draw.fillStyle = "#ffe8b6";
+    draw.beginPath();
+    draw.arc(680, 225, 44, 0, 2 * Math.PI);
+    draw.fill();
+    draw.fillStyle = "#1d3557";
+    draw.fillRect(0, 240, 1000, 120);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  return Buffer.from(data, "base64");
+}
+
+/** The browser add-on (#890), alone: it talks to no server, its answers are made up. */
+async function addonScene(lang, t) {
+  await addonShots(lang, t, "addon", {
+    viewport: { width: 620, height: 330 },
+    deviceScaleFactor: 2,
+  });
+  await addonShots(lang, t, "addon-phone", {
+    viewport: { width: 360, height: 420 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+}
+
+async function addonShots(lang, t, prefix, screen) {
+  const folder = mkdtempSync(join(tmpdir(), "trameo-addon-"));
+  cpSync(join(ROOT, "apps/addon/dist/chromium"), folder, { recursive: true });
+  const path = join(folder, "manifest.json");
+  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  writeFileSync(path, JSON.stringify({ ...manifest, host_permissions: ["*://*/*"] }));
+  const context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    locale: LOCALES[lang],
+    // The language of the browser itself, which an add-on follows.
+    env: { ...process.env, LANGUAGE: lang },
+    ...screen,
+    args: [
+      `--lang=${LOCALES[lang]}`,
+      `--disable-extensions-except=${folder}`,
+      `--load-extension=${folder}`,
+    ],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    const { url, title, markdown } = READING[lang].pages.at(-1);
+    const out = (name) => join(ROOT, "docs/users", lang, "images", `${prefix}-${name}.png`);
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${new URL(worker.url()).host}/settings.html`);
+    await page.getByLabel(t("Address of your Trameo server")).fill("https://notes.example.org");
+    await page.evaluate(() => document.activeElement?.blur());
+    if (!screen.isMobile) await page.screenshot({ path: out("connect") });
+    await worker.evaluate(() => {
+      globalThis.fetch = async () => new Response(JSON.stringify({ id: "x", created: true }));
+      return chrome.storage.local.set({
+        connection: { server: "https://notes.example.org", token: "x" },
+      });
+    });
+    await page.reload();
+    await page.getByRole("button", { name: t("Disconnect") }).waitFor();
+    await page.screenshot({ path: out("settings") });
+    await context.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>${title}</title><article><h1>${title}</h1><p>${markdown.repeat(3)}</p></article>`,
+      }),
+    );
+    await page.goto(url);
+    await page.bringToFront();
+    const opened = context.waitForEvent("page");
+    await worker.evaluate(() => chrome.tabs.create({ url: "popup.html", active: false }));
+    const popup = await opened;
+    if (!screen.isMobile) await popup.setViewportSize({ width: 340, height: 300 });
+    await popup.getByText(t("Saved to your reading list.")).waitFor();
+    await popup.locator("main").screenshot({ path: out("saved") });
+  } finally {
+    await context.close();
+    rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -3773,20 +3980,23 @@ async function desktopBrowserOnlyScene(lang, t, data, out) {
   }
 }
 
-// The application warns when its server runs another version (#353).
-async function versionWarningScene(lang, _t, data, out) {
+// The application warns when its server runs another version (#353), with a link to the
+// matching download (#928): on Windows, and on Android for an older server.
+async function versionWarningScene(lang, data, out, platform) {
+  const phone = platform === "android";
   const context = await data.browser.newContext({
     baseURL: BASE,
-    viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    viewport: phone ? { width: 390, height: 844 } : VIEWPORT,
+    deviceScaleFactor: phone ? 2 : 1,
+    ...(phone && { isMobile: true, hasTouch: true, userAgent: PHONE_AGENT }),
     colorScheme: "light",
     reducedMotion: "reduce",
     locale: LOCALES[lang],
   });
   try {
-    await context.addInitScript(() => {
-      window.__TRAMEO_NATIVE__ = { platform: "windows", version: "0.3.0" };
-    });
+    await context.addInitScript((name) => {
+      window.__TRAMEO_NATIVE__ = { platform: name, version: "0.5.0" };
+    }, platform);
     await context.route("**/native/state", (route) =>
       route.fulfill({ json: { server: "https://notes.example.org" } }),
     );
@@ -3794,7 +4004,7 @@ async function versionWarningScene(lang, _t, data, out) {
     await context.route("**/api/v1/instance", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      await route.fulfill({ response, json: json.version ? { ...json, version: "0.2.0" } : json });
+      await route.fulfill({ response, json: json.version ? { ...json, version: "0.4.3" } : json });
     });
     await ok(
       await context.request.post("/api/v1/auth/login", {
@@ -3804,8 +4014,8 @@ async function versionWarningScene(lang, _t, data, out) {
     );
     const own = await context.newPage();
     await own.goto(BASE);
-    await own.getByRole("alert").filter({ hasText: "0.3.0" }).waitFor();
-    await saveShot(own, out, lang, "desktop-version-warning");
+    await own.getByRole("alert").filter({ hasText: "0.5.0" }).getByRole("link").waitFor();
+    await saveShot(own, out, lang, phone ? "phone-version-warning" : "desktop-version-warning");
   } finally {
     await context.close();
   }

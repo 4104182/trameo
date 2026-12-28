@@ -341,6 +341,9 @@ class ChatKeyOut(BaseModel):
         default=None, description="Where the person stands with the quota of the key."
     )
     exhausted: bool = Field(default=False, description="The quota is used up for now.")
+    local: bool = Field(
+        default=False, description="A local model: it may read pages limited to local models."
+    )
 
 
 class ContextPageOut(BaseModel):
@@ -390,6 +393,12 @@ class TurnIn(BaseModel):
 
     proposal: str = Field(min_length=1, max_length=MAX_PROPOSAL, description="As Markdown.")
     remark: str = Field(min_length=1, max_length=MAX_QUESTION)
+    proof: str | None = Field(
+        default=None,
+        max_length=500,
+        description="As given with the proposal (`done`): without it, only a local model may "
+        "go on from the proposal.",
+    )
 
 
 TURNS_DESCRIPTION = (
@@ -572,6 +581,7 @@ async def _keys_out(
             model=(chosen.id if (chosen := k.pick_model(settings, None, feature)) else None),
             quota=_quota_out(states.get(k.id), settings.currency),
             exhausted=(state := states.get(k.id)) is not None and state.exhausted,
+            local=await ai_context.key_is_local(k),
         )
         for k in keys
     ]
@@ -1895,6 +1905,7 @@ async def _write(
     settings, key, model = await _proposal_key(services, user, body, "write", slot)
     page = await _write_target(services, body.workspace_id, body.page_id)
     local = await ai_context.key_is_local(key)
+    _online_turns(services, user, body.turns, local)
     pages = _readable(await _write_context(services, page), local) if body.context else []
     context = fit_pages(
         await _markdown(services, page, pages, local) if pages else [], model.context
@@ -1937,6 +1948,18 @@ async def _write(
         },
         local=local,
     )
+
+
+def _online_turns(services: Services, user: SessionUser, turns: list[TurnIn], local: bool) -> None:
+    """Refuses to send an online model a proposal that a local one may have written: it may
+    quote pages limited to local models (as for a conversation, #683)."""
+    online = services.ai.written_online
+    if not local and not all(online(user.user.id, t.proposal, t.proof) for t in turns):
+        raise ApiError(
+            status.HTTP_409_CONFLICT,
+            "ai_proposal_local_only",
+            "These proposals can only be continued with a local model",
+        )
 
 
 def _turns(request: str, turns: list[TurnIn], model: ModelInfo) -> list[Message]:
@@ -1995,7 +2018,7 @@ async def _blocks_stream(
     local: bool = False,
 ) -> StreamingResponse:
     """Streams a proposal as Markdown, then its blocks: `meta`, `delta`… then `done` with
-    the tokens and the blocks, or `error`."""
+    the tokens, the blocks and the proof an online model wrote them, or `error`."""
     every = await services.documents.list_pages(workspace_id)
 
     async def events() -> AsyncIterator[bytes]:
@@ -2044,6 +2067,7 @@ async def _blocks_stream(
         if not text.strip():
             yield _event("error", {"reason": "bad_answer"})
             return
+        proof = None if local else services.ai.prove_online(user.user.id, text)
         # A page written as a database (#278): created by the application on accepting.
         try:
             database = database_of(text, _formula_columns) if feature == "write" else None
@@ -2058,6 +2082,7 @@ async def _blocks_stream(
                     "output_tokens": out_tokens,
                     "blocks": [],
                     "database": database.model_dump(),
+                    "proof": proof,
                 },
             )
             return
@@ -2067,6 +2092,7 @@ async def _blocks_stream(
                 "input_tokens": in_tokens,
                 "output_tokens": out_tokens,
                 "blocks": await asyncio.to_thread(answer_blocks, text, every),
+                "proof": proof,
             },
         )
 
@@ -2125,6 +2151,8 @@ async def _edit(
         raise ApiError(422, "ai_instruction_required", "An instruction is required")
     if estimate_tokens(body.markdown) > model.context // 3:
         raise ApiError(422, "ai_text_too_long", "Text too long for this model")
+    local = await ai_context.key_is_local(key)
+    _online_turns(services, user, body.turns, local)
     system = edit_prompt(page.title, body.scope)
     request = f"{instruction}\n\n<text>\n{body.markdown}\n</text>"
     return await _blocks_stream(
@@ -2138,7 +2166,7 @@ async def _edit(
         system=system,
         messages=_turns(request, body.turns, model),
         meta={"pages": [], "truncated": False},
-        local=await ai_context.key_is_local(key),
+        local=local,
     )
 
 

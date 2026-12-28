@@ -59,6 +59,8 @@ interface RawPage {
   templateParent: string | null;
   /** Reminder day of a scratchpad note (#413), null for any other page. */
   scratchpad: string | null;
+  /** An item of the reading list (ADR 0060), null for any other page. */
+  saved: Saved | null;
   aiAccess: AiAccess;
 }
 
@@ -69,6 +71,29 @@ export const SCRATCHPAD = "scratchpad";
 export function readScratchpad(entry: Y.Map<unknown>): string | null {
   const day = entry.get(SCRATCHPAD);
   return isDay(day) ? day : null;
+}
+
+/** Root entry keys of an item of the reading list (ADR 0060, `reading.ts`). */
+export const SAVED_URL = "savedUrl";
+export const SAVED_AT = "savedAt";
+export const READ_AT = "readAt";
+
+export interface Saved {
+  /** Address of the web page: http or https. */
+  readonly url: string;
+  readonly at: number;
+  /** When it was marked as read; null: to read. */
+  readonly readAt: number | null;
+}
+
+/** What an entry says of the web page it was saved from, or null for any other page. */
+export function readSaved(entry: Y.Map<unknown>): Saved | null {
+  const url = entry.get(SAVED_URL);
+  const at = entry.get(SAVED_AT);
+  const readAt = entry.get(READ_AT);
+  if (typeof url !== "string" || !/^https?:\/\//.test(url)) return null;
+  if (typeof at !== "number" || !Number.isFinite(at)) return null;
+  return { url, at, readAt: typeof readAt === "number" ? readAt : null };
 }
 
 export const MAX_ALIASES = 20;
@@ -161,6 +186,7 @@ function readRaw(doc: Y.Doc): RawPage[] {
           ? (entry.get(TEMPLATE_PARENT) as string)
           : null,
       scratchpad: readScratchpad(entry as Y.Map<unknown>),
+      saved: readSaved(entry as Y.Map<unknown>),
       aiAccess:
         entry.get(AI_ACCESS) === "local" || entry.get(AI_ACCESS) === "off"
           ? (entry.get(AI_ACCESS) as AiAccess)
@@ -225,6 +251,9 @@ export class TreeSnapshot {
   readonly #rowTemplates = new Map<string, PageRecord[]>();
   /** Scratchpad notes outside the trash (#413), the most recent first: never in the tree. */
   readonly scratchpad: readonly PageRecord[];
+  /** Items of the reading list outside the trash (ADR 0060), the last saved first: never in
+   * the tree. */
+  readonly reading: readonly PageRecord[];
 
   constructor(records: PageRecord[]) {
     this.pages = new Map(records.map((r) => [r.id, r]));
@@ -244,6 +273,7 @@ export class TreeSnapshot {
     const trash: PageRecord[] = [];
     const templates: PageRecord[] = [];
     const notes: PageRecord[] = [];
+    const reading: PageRecord[] = [];
     for (const record of records) {
       if (record.isTemplate && !this.#inTrash.has(record.id)) {
         const parent = record.parent === null ? undefined : this.pages.get(record.parent);
@@ -265,6 +295,10 @@ export class TreeSnapshot {
         notes.push(record);
         continue;
       }
+      if (record.saved !== null && record.parent === null) {
+        reading.push(record);
+        continue;
+      }
       const siblings = this.#children.get(record.parent) ?? [];
       siblings.push(record);
       this.#children.set(record.parent, siblings);
@@ -272,6 +306,9 @@ export class TreeSnapshot {
     for (const siblings of this.#children.values()) siblings.sort(compareSiblings);
     this.trash = trash.sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
     this.scratchpad = notes.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
+    this.reading = reading.sort(
+      (a, b) => (b.saved?.at ?? 0) - (a.saved?.at ?? 0) || (a.id < b.id ? -1 : 1),
+    );
     this.templates = templates.sort(
       (a, b) => byName().compare(a.title, b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );

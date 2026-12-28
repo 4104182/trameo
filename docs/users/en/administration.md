@@ -47,7 +47,7 @@ Disabling an account revokes its tokens: once re-enabled, the person creates new
 
 ## Connected applications
 
-AI assistants that add Trameo as a connector (Claude, ChatGPT…) connect through OAuth. In **Connected applications**, choose which **Applications allowed to connect**:
+AI assistants that add Trameo as a connector (Claude, ChatGPT…) connect through OAuth ([steps and hosts for each assistant](connect-ai-tools.md)). In **Connected applications**, choose which **Applications allowed to connect**:
 
 - **Off: no application can connect** (the default);
 - **Any application**;

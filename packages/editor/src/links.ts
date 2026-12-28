@@ -6,12 +6,20 @@
  *   button release rather than on `click`: a script that touches the link on mousedown
  *   (a browser extension) makes ProseMirror redraw it, the pressed element is detached
  *   and Chromium then fires no `click` at all;
+ * - `Alt+Enter` opens the link the cursor is in, or the selected page link (#866). On a
+ *   read-only page, links are reached with `Tab` and opened with `Enter`, as on any page;
  * - hovering a link for a second shows its address;
  * - a right click (editable page) opens the link toolbox: address, edit, remove
  *   (`LinkBubble`). On a read-only page the browser menu stays (copy the address…).
  */
 import { type Editor, Extension } from "@tiptap/core";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import {
+  type EditorState,
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  TextSelection,
+} from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { instancePageTarget, pageHostOf } from "./pages.ts";
 
@@ -93,6 +101,36 @@ function hrefAt(view: EditorView, event: MouseEvent): string | null {
   const marks = [...$pos.marks(), ...($pos.nodeAfter?.marks ?? [])];
   const mark = marks.find((m) => m.type.name === "link");
   return mark ? String(mark.attrs.href ?? "") : null;
+}
+
+/** Address of the link mark the cursor (or the start of the selection) is in or next to. */
+export function hrefAtCursor(state: EditorState): string | null {
+  const { $from, empty } = state.selection;
+  const around = [$from.nodeAfter, empty ? $from.nodeBefore : null];
+  for (const node of around) {
+    const mark = node?.marks.find((m) => m.type.name === "link");
+    if (mark) return String(mark.attrs.href ?? "");
+  }
+  return null;
+}
+
+/** Opens a link of the page; `newTab`: even when it would open in place. */
+function follow(editor: Editor, href: string, newTab: boolean): void {
+  // A heading of the page: scrolled to in place.
+  const anchor = sameDocumentAnchor(href);
+  if (anchor !== null && !newTab) {
+    editor.commands.revealAnchor(anchor);
+    return;
+  }
+  // A web link to a page of this instance opens inside Trameo, not the browser (#782), or
+  // in a new application tab (#186).
+  const page = instancePageTarget(href);
+  const host = page && pageHostOf(editor);
+  if (page && host) {
+    host.open(page.id, page.anchor, { newTab });
+    return;
+  }
+  openHref(href);
 }
 
 /** Pointer movement beyond which a press on a link is no longer a click. */
@@ -183,6 +221,25 @@ export const LinkClick = Extension.create<object, { menu: boolean }>({
   addStorage() {
     return { menu: false };
   },
+  addKeyboardShortcuts() {
+    return {
+      "Alt-Enter": ({ editor }) => {
+        const { selection } = editor.state;
+        // A page link is a node, which opens on its own click.
+        if (selection instanceof NodeSelection && selection.node.isInline) {
+          const node = editor.view.nodeDOM(selection.from);
+          const link = node instanceof Element ? node.querySelector("a[href]") : null;
+          if (!(link instanceof HTMLAnchorElement)) return false;
+          link.click();
+          return true;
+        }
+        const href = hrefAtCursor(editor.state);
+        if (href === null) return false;
+        follow(editor, href, false);
+        return true;
+      },
+    };
+  },
   addProseMirrorPlugins() {
     const storage = this.storage;
     const editor = this.editor;
@@ -239,28 +296,20 @@ export const LinkClick = Extension.create<object, { menu: boolean }>({
               const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
               if (moved > CLICK_SLOP) return false;
               event.preventDefault();
-              const anchor = sameDocumentAnchor(press.href);
-              // A heading of the page: scrolled to in place (a middle or modified click
-              // still opens a new tab).
-              if (anchor !== null && press.button === 0 && !press.modified) {
-                editor.commands.revealAnchor(anchor);
-                return true;
-              }
-              // A web link to a page of this instance opens inside Trameo, not the browser
-              // (#782); a middle or modified click opens it in a new application tab (#186).
-              const page = instancePageTarget(press.href);
-              const host = page && pageHostOf(editor);
-              if (page && host) {
-                host.open(page.id, page.anchor, { newTab: press.button === 1 || press.modified });
-                return true;
-              }
-              openHref(press.href);
+              // A middle or modified click opens a new tab.
+              follow(editor, press.href, press.button === 1 || press.modified);
               return true;
             },
-            // Already opened on release: the browser does not follow the link itself.
+            // Already opened on release: the browser does not follow the link itself. A
+            // click without a pointer (`detail` 0) comes from the keyboard or a screen reader.
             click: (view, event) => {
-              if (!linkAt(view.dom, event.target)) return false;
+              const link = linkAt(view.dom, event.target);
+              if (!link) return false;
               event.preventDefault();
+              if (event.detail === 0) {
+                const newTab = event.ctrlKey || event.metaKey || event.shiftKey;
+                follow(editor, link.getAttribute("href") ?? "", newTab);
+              }
               return true;
             },
             auxclick: (view, event) => {

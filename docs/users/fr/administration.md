@@ -47,7 +47,7 @@ Désactiver un compte révoque ses jetons : une fois le compte réactivé, la pe
 
 ## Applications connectées
 
-Les assistants d'IA qui ajoutent Trameo comme connecteur (Claude, ChatGPT…) se connectent par OAuth. Dans **Applications connectées**, choisissez les **Applications autorisées à se connecter** :
+Les assistants d'IA qui ajoutent Trameo comme connecteur (Claude, ChatGPT…) se connectent par OAuth ([étapes et hôtes de chaque assistant](connect-ai-tools.md)). Dans **Applications connectées**, choisissez les **Applications autorisées à se connecter** :
 
 - **Désactivé : aucune application ne peut se connecter** (par défaut) ;
 - **Toute application** ;

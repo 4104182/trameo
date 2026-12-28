@@ -41,6 +41,8 @@ class Page(Base):
     review_owner: Mapped[UUID | None] = mapped_column(Uuid)
     # Reminder day of a scratchpad note (#413); null for any other page.
     scratchpad_at: Mapped[date | None] = mapped_column(Date)
+    # When an item of the reading list was saved (ADR 0060); null for any other page.
+    saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     projected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

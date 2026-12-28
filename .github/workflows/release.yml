@@ -1,7 +1,7 @@
 # A release (#153): a vX.Y.Z tag on a commit of master (#309), the branch that follows the
 # releases (a PR from dev, merged once its CI passed), publishes the Docker images on GHCR
 # (ghcr.io/<owner>/trameo-server and trameo-web), builds the Windows installer and the
-# Android APK (ADR 0041), then creates the GitHub release with them, and the notes of
+# Android APK (ADR 0041) and the browser add-on (ADR 0061), then creates the GitHub release with them, and the notes of
 # docs/releases/<tag>.md when they exist. The user guide then goes to the wiki (#825).
 # Actions are pinned to commit SHAs (#130): this workflow can write packages.
 name: Release
@@ -211,9 +211,57 @@ jobs:
         run: |
           echo "::warning::No ANDROID_KEYSTORE secret, so the release has no Android APK"
 
+  add-on:
+    name: Browser add-on
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          # No dependency cache in a release (#540): a cache written by another run could
+          # change what is built.
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: Archives, and the sources Mozilla asks for
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          pnpm --filter @trameo/addon build
+          mkdir -p out
+          (cd apps/addon/dist/chromium && zip -qr "$GITHUB_WORKSPACE/out/Trameo-${VERSION}-chromium.zip" .)
+          (cd apps/addon/dist/firefox && zip -qr "$RUNNER_TEMP/unsigned.zip" .)
+          git archive --format=zip --output "$RUNNER_TEMP/sources.zip" HEAD \
+            apps/addon package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs \
+            tsconfig.base.json i18next.base.ts LICENSE
+      # The keys of the Mozilla account, and only for this step, which runs no dependency.
+      - name: Signature of the Firefox add-on by Mozilla
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::warning::No AMO_JWT_ISSUER and AMO_JWT_SECRET secrets, so the release has no Firefox add-on"
+            exit 0
+          fi
+          node apps/addon/sign.mjs "$RUNNER_TEMP/unsigned.zip" "$RUNNER_TEMP/sources.zip" \
+            "out/Trameo-${VERSION}-firefox.xpi"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-add-on
+          path: out/*
+          if-no-files-found: error
+
   release:
     name: GitHub release
-    needs: [check, images, desktop, android]
+    needs: [check, images, desktop, android, add-on]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -244,6 +292,8 @@ jobs:
             "Update: \`TRAMEO_VERSION=${VERSION}\` in \`.env\`, then \`docker compose pull && docker compose up -d\`." "" \
             "## Applications" "" \
             "Windows (\`Trameo-${VERSION}-windows-x64-setup.exe\`) and Android (\`Trameo-${VERSION}-android-arm64.apk\`), below: see the user guide." "" \
+            "## Browser add-on" "" \
+            "Firefox (\`Trameo-${VERSION}-firefox.xpi\`), and Chrome, Edge and Brave (\`Trameo-${VERSION}-chromium.zip\`), below: see the user guide." "" \
             "## API" "" \
             "The reference of the public API: \`trameo-openapi.json\`, below.")
           flags=()

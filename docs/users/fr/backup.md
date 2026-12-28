@@ -35,6 +35,7 @@ Dans le fichier `.env`, à côté de `docker-compose.yml` :
 | `TRAMEO_BACKUP_MAX_AGE_HOURS`    | `36`               | âge au-delà duquel une alerte part                     |
 | `TRAMEO_BACKUP_RECIPIENTS`       | —                  | destinataires age qui chiffrent les sauvegardes (§ 5)  |
 | `TRAMEO_BACKUP_IDENTITY`         | —                  | identité age qui relit les sauvegardes (§ 5)           |
+| `TRAMEO_BACKUP_SIGNING_KEY`      | —                  | clé qui signe les sauvegardes (§ 5)                    |
 | `TRAMEO_ALERT_WEBHOOK_URL`       | —                  | adresse qui reçoit les alertes (POST JSON)             |
 | `TRAMEO_ALERT_EMAIL`             | —                  | adresse qui reçoit les alertes par courriel            |
 | `TRAMEO_SMTP_HOST`, `…_PORT`     | —, `587`           | serveur d'envoi de courriel                            |
@@ -89,7 +90,7 @@ Le webhook reçoit :
   docker compose exec worker trameo backup verify 2026-12-01T033000Z
   ```
 
-  `run` fait une sauvegarde et la prouve, en affichant chaque contrôle. `verify` prouve de nouveau une sauvegarde existante.
+  `run` fait une sauvegarde et la prouve, en affichant chaque contrôle. `verify` prouve de nouveau une sauvegarde existante, et recalcule l'empreinte de tous ses fichiers joints.
 
 ### Ce que contrôle la preuve
 
@@ -141,7 +142,7 @@ Créer une clé :
 docker compose run --rm --no-deps worker trameo backup keys
 ```
 
-affiche un destinataire (`TRAMEO_BACKUP_RECIPIENTS=…`) et son identité (`TRAMEO_BACKUP_IDENTITY=…`). Mettre le destinataire dans `.env`, puis `docker compose up -d`. Seuls les destinataires post-quantiques sont acceptés (`age1pq1…`, ou `age1tagpq1…` pour une clé matérielle). Le worker refuse de démarrer si une clé est mal recopiée, ou si l'identité n'est pas l'un des destinataires.
+affiche un destinataire (`TRAMEO_BACKUP_RECIPIENTS=…`), son identité (`TRAMEO_BACKUP_IDENTITY=…`) et une clé de signature (voir _Signer les sauvegardes_ plus bas). Mettre le destinataire dans `.env`, puis `docker compose up -d`. Seuls les destinataires post-quantiques sont acceptés (`age1pq1…`, ou `age1tagpq1…` pour une clé matérielle). Le worker refuse de démarrer si une clé est mal recopiée, ou si l'identité n'est pas l'un des destinataires.
 
 > _Perdre l'identité, c'est perdre les sauvegardes chiffrées pour elle._ Gardez-la _hors du serveur et de la copie des sauvegardes_, à au moins deux endroits. Personne ne peut relire une sauvegarde sans elle.
 
@@ -152,9 +153,18 @@ Ce qui change :
 - `trameo backup verify` sur une sauvegarde plus ancienne la déchiffre et la restaure avec l'identité. Sans elle, il contrôle l'empreinte du fichier chiffré et la présence des fichiers joints, mais ne restaure pas : donnez l'identité pour une preuve complète ;
 - les sauvegardes faites avant les destinataires restent en clair jusqu'à leur suppression. `verify` et `restore` les refusent : vérifiez que la sauvegarde est bien la vôtre, puis ajoutez `--allow-clear`. Changer de destinataires : les nouvelles sauvegardes copient à nouveau les fichiers joints pour les nouveaux destinataires ; les plus anciennes demandent leur propre identité pour être relues.
 
-### Qui peut écrire les sauvegardes
+### Signer les sauvegardes
 
-Le chiffrement cache le contenu d'une sauvegarde ; il ne prouve pas qui l'a faite. Une personne qui peut écrire là où sont gardées les sauvegardes peut en remplacer une, et une restauration ou une preuve exécute ce qu'elle contient :
+Le chiffrement cache le contenu d'une sauvegarde ; il ne prouve pas qui l'a faite. Une restauration ou une preuve exécute ce qu'une sauvegarde contient : une personne qui peut écrire là où elles sont gardées pourrait y glisser la sienne. Avec une clé de signature, Trameo reconnaît ses propres sauvegardes et refuse les autres.
+
+`trameo backup keys` affiche aussi cette clé (`TRAMEO_BACKUP_SIGNING_KEY=…`). Mettez-la dans `.env`, puis `docker compose up -d`. Elle fonctionne avec ou sans chiffrement, et peut s'utiliser seule.
+
+- chaque nouvelle sauvegarde est signée. `verify` et `restore` refusent une sauvegarde qui n'est pas signée avec cette clé, ou qui a été modifiée depuis ;
+- les sauvegardes faites avant la clé ne sont pas signées. Vérifiez que la sauvegarde est bien la vôtre, puis ajoutez `--allow-unsigned` ;
+- _gardez une copie de la clé avec l'identité_, hors du serveur et de la copie des sauvegardes. Un nouveau serveur en a besoin pour reconnaître les sauvegardes. La perdre ne fait rien perdre : `--allow-unsigned` permet toujours de les restaurer ;
+- qui détient la clé peut signer une sauvegarde : créez-en une nouvelle si elle a pu fuiter.
+
+Sans clé de signature, ou avant d'utiliser `--allow-unsigned` :
 
 - ne laissez que le serveur écrire dans le volume `backups` et dans sa copie ; préférez une destination qui refuse de modifier ou de supprimer ce qui s'y trouve déjà ;
 - ne restaurez qu'une copie que personne d'autre n'a pu modifier.
@@ -216,9 +226,12 @@ La restauration _remplace toute la base_ de l'instance par celle de la sauvegard
    docker compose up -d
    ```
 
-Quand l'instance chiffre ses sauvegardes, une sauvegarde en clair est refusée, sauf avec `--allow-clear`.
+Quand l'instance chiffre ses sauvegardes, une sauvegarde en clair est refusée, sauf avec `--allow-clear`. Quand elle les signe, une sauvegarde qu'elle n'a pas signée est refusée, sauf avec `--allow-unsigned` (§ 5).
 
-Avant de restaurer, la commande vérifie l'empreinte du dump et la présence de tous les fichiers joints attendus. Si l'un manque, elle s'arrête sans rien toucher.
+Avant de restaurer, la commande vérifie l'empreinte du dump et de chaque fichier joint ; cela prend un moment quand il y en a beaucoup. Si un fichier manque ou est abîmé, elle s'arrête sans rien toucher, ni dans l'instance ni dans la sauvegarde :
+
+- cherchez ces fichiers dans une autre copie des sauvegardes, et remettez-les dans `blobs/` ; le journal donne leurs empreintes, qui sont aussi leurs noms ;
+- sinon, ajoutez `--skip-faulty-files` : tout le reste est restauré, et ces fichiers manqueront dans les pages.
 
 ### Ce que voient les appareils après une restauration
 
@@ -231,8 +244,14 @@ Rien n'est fusionné automatiquement : l'état restauré l'emporte. Un onglet re
 
 ### Sur une nouvelle machine
 
-1. Installer Trameo comme d'habitude (`.env` avec le _même_ `POSTGRES_PASSWORD` ou un nouveau, peu importe), sans le démarrer. Pour des sauvegardes chiffrées, remettre les mêmes `TRAMEO_BACKUP_RECIPIENTS`, et donner l'identité à la restauration (§ 6, étape 3).
-2. Recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`).
+1. Installer Trameo comme d'habitude (`.env` avec le _même_ `POSTGRES_PASSWORD` ou un nouveau, peu importe), sans le démarrer. Pour des sauvegardes chiffrées, remettre les mêmes `TRAMEO_BACKUP_RECIPIENTS`, et donner l'identité à la restauration (§ 6, étape 3). Pour des sauvegardes signées, remettre la même `TRAMEO_BACKUP_SIGNING_KEY`.
+2. Créer les volumes, sans rien démarrer :
+
+   ```bash
+   docker compose create
+   ```
+
+   Puis recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`).
 3. Démarrer seulement la base, puis restaurer et tout démarrer :
 
    ```bash
@@ -255,14 +274,15 @@ La preuve automatique restaure chaque sauvegarde, mais pas sur une machine neuve
 
 ## 7. Problèmes courants
 
-| Message                                         | Cause et solution                                                                                                                                                                       |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pg_dump a échoué : … server version mismatch`  | client et serveur PostgreSQL de versions majeures différentes ; garder `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) avec cette image                                           |
-| `permission denied to create database`          | le compte PostgreSQL ne peut pas créer la base jetable : lui donner `CREATEDB`                                                                                                          |
-| `… fichier(s) joint(s) absent(s) de l'instance` | le volume `files` a perdu des fichiers : restaurer ceux-ci depuis une sauvegarde précédente                                                                                             |
-| `fichiers joints : … abîmé(s)` (preuve)         | le disque des sauvegardes a corrompu un fichier : il est retiré, et la sauvegarde suivante le recopie depuis l'instance (lancer **Sauvegarder maintenant**) ; vérifier l'état du disque |
-| `une sauvegarde est déjà en cours`              | attendre la fin ; un verrou de plus de 6 heures est ignoré (worker arrêté en pleine sauvegarde)                                                                                         |
-| `sealed with the key … this instance …`         | la sauvegarde a été chiffrée pour d'autres destinataires ou avec une ancienne clé : les remettre pour la relire                                                                         |
-| `… is needed: TRAMEO_BACKUP_IDENTITY …`         | sauvegarde chiffrée : donner `TRAMEO_BACKUP_IDENTITY` (ou `TRAMEO_BACKUP_PRIVATE_KEY` pour l'ancien format) à la commande de restauration                                               |
-| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…`  | un destinataire age classique (`age1…`) : créer une clé post-quantique avec `trameo backup keys`                                                                                        |
-| **Sauvegarde en retard**                        | le worker ne tourne pas, ou les sauvegardes échouent : `docker compose ps`, puis `docker compose logs worker`                                                                           |
+| Message                                         | Cause et solution                                                                                                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pg_dump a échoué : … server version mismatch`  | client et serveur PostgreSQL de versions majeures différentes ; garder `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) avec cette image                                                  |
+| `permission denied to create database`          | le compte PostgreSQL ne peut pas créer la base jetable : lui donner `CREATEDB`                                                                                                                 |
+| `… fichier(s) joint(s) absent(s) de l'instance` | le volume `files` a perdu des fichiers : restaurer ceux-ci depuis une sauvegarde précédente                                                                                                    |
+| `fichiers joints : … abîmé(s)` (preuve)         | le disque des sauvegardes a corrompu un fichier : il est retiré si l'instance l'a encore, et la sauvegarde suivante le recopie (lancer **Sauvegarder maintenant**) ; vérifier l'état du disque |
+| `une sauvegarde est déjà en cours`              | attendre la fin ; un verrou de plus de 6 heures est ignoré (worker arrêté en pleine sauvegarde)                                                                                                |
+| `sealed with the key … this instance …`         | la sauvegarde a été chiffrée pour d'autres destinataires ou avec une ancienne clé : les remettre pour la relire                                                                                |
+| `… is needed: TRAMEO_BACKUP_IDENTITY …`         | sauvegarde chiffrée : donner `TRAMEO_BACKUP_IDENTITY` (ou `TRAMEO_BACKUP_PRIVATE_KEY` pour l'ancien format) à la commande de restauration                                                      |
+| `… signed …`, avec `--allow-unsigned`           | la sauvegarde n'est pas signée avec la clé de cette instance : remettre la bonne `TRAMEO_BACKUP_SIGNING_KEY`, ou voir § 5                                                                      |
+| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…`  | un destinataire age classique (`age1…`) : créer une clé post-quantique avec `trameo backup keys`                                                                                               |
+| **Sauvegarde en retard**                        | le worker ne tourne pas, ou les sauvegardes échouent : `docker compose ps`, puis `docker compose logs worker`                                                                                  |

@@ -12,10 +12,14 @@ from tests.conftest import Account
 pytestmark = pytest.mark.db
 
 # The last revision; the tests below rewind a database past what it adds.
-HEAD = "0018_automation_buttons"
+HEAD = "0019_reading_list"
+# What 0019_reading_list adds, undone: as 0018_automation_buttons left it (`api_tokens` keeps
+# its wider check, which the migration replaces).
+AFTER_0018 = ("ALTER TABLE pages DROP COLUMN saved_at",)
 # What 0010_ai_guidelines to 0018_automation_buttons add, undone: as 0009_page_in_trash
 # left it.
 AFTER_0009 = (
+    *AFTER_0018,
     "DROP TABLE automation_buttons",
     "ALTER TABLE ai_conversations DROP COLUMN local_only",
     "DROP TABLE cleanup_dismissals",
@@ -159,7 +163,11 @@ RELEASED = {
     "0007_notifications_automations": AFTER_0007,  # 0.2.0, 0.2.1
     "0008_scratchpad_and_links": AFTER_0008,  # 0.3.0, 0.3.1
     "0009_page_in_trash": AFTER_0009,  # 0.3.5
-    "0017_conversation_local_only": ("DROP TABLE automation_buttons",),  # 0.4.1, 0.4.2
+    "0017_conversation_local_only": (  # 0.4.1, 0.4.2
+        *AFTER_0018,
+        "DROP TABLE automation_buttons",
+    ),
+    "0018_automation_buttons": AFTER_0018,  # 0.4.3
 }
 
 

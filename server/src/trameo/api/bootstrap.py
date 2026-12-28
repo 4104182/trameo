@@ -22,6 +22,7 @@ from trameo.access.scope import cap_role
 from trameo.ai import AiService, KeyBox
 from trameo.api.page_transfer import TransferSlots
 from trameo.api.print_tickets import PrintTickets
+from trameo.api.reading_list import ReadingConnections
 from trameo.api.sync_tickets import SyncTickets
 from trameo.automations import AutomationService, Limits, StepError, full_registry
 from trameo.automations.webhook import webhook_action
@@ -297,6 +298,8 @@ class Services:
     print_tickets: PrintTickets
     # How the native clients open the sync WebSocket (ADR 0041).
     sync_tickets: SyncTickets
+    # The clients waiting to be connected to the reading list (ADR 0060).
+    reading: ReadingConnections
     # Extension modules installed from the interface (#108).
     extensions: ExtensionService
     # Import runner (ADR 0010), created once the services are gathered.
@@ -537,6 +540,7 @@ def build_services(engine: AsyncEngine, settings: Settings) -> Services:
         pdf=PdfRenderer(settings.pdf_renderer_url, settings.pdf_page_url),
         print_tickets=PrintTickets(),
         sync_tickets=SyncTickets(),
+        reading=ReadingConnections(),
     )
     automations.module_allowed = services.extensions.allows
     # The core actions on pages need the services themselves (#249).

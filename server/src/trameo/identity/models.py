@@ -98,7 +98,7 @@ class OAuthCode(Base):
     redirect address and the PKCE challenge; carries what the person consented to."""
 
     __tablename__ = "oauth_codes"
-    __table_args__ = (CheckConstraint("access IN ('read', 'write')", name="access_known"),)
+    __table_args__ = (CheckConstraint("access IN ('read', 'write', 'save')", name="access_known"),)
 
     code_hash: Mapped[bytes] = mapped_column(LargeBinary(32), primary_key=True)
     client_id: Mapped[UUID] = mapped_column(
@@ -126,7 +126,7 @@ class ApiToken(Base):
     token_hash: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
     # The last characters of the token, to tell tokens apart in a list.
     last_chars: Mapped[str] = mapped_column(String(4))
-    # `read` or `write`.
+    # `read`, `write`, or `save`: only to the reading list (ADR 0060).
     access: Mapped[str] = mapped_column(String(8))
     # None: every workspace of the owner, now and later.
     workspace_ids: Mapped[list[UUID] | None] = mapped_column(ARRAY(Uuid))
