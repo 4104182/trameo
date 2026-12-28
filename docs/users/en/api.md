@@ -120,4 +120,3 @@ The connection is listed in **My account** › **API tokens** as a **Connected a
 - A token cannot manage tokens, the password, devices or the instance.
 - Creating folders, comments, automations and workspace members are not part of the API.
 - Requests made with one token are limited in number per minute.
-- AI tools get tools only from Trameo, neither resources nor prompts.
