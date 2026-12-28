@@ -6,18 +6,19 @@ For everyone who works on this repository, people and coding agents alike.
 
 Trameo is a local-first, self-hosted application for notes and knowledge: a server (Python, FastAPI, PostgreSQL), a web app (React) and native clients for Windows and Android (Tauri). Documents are Yjs documents, edited offline and synced through the server.
 
-| Path            | Content                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| `server/`       | Python package `trameo`: API, sync, background jobs, migrations                                      |
-| `apps/web/`     | The web app                                                                                          |
-| `apps/desktop/` | The Windows and Android clients                                                                      |
-| `packages/`     | Shared TypeScript: editor, tree of pages, sync, interface kit, generated API client, module API      |
-| `extensions/`   | Extension modules; `progress` is the reference one                                                   |
-| `fixtures/`     | Cases checked by both the server and the web app                                                     |
-| `deploy/`       | Caddy and the image of the web app                                                                   |
-| `scripts/`      | Version, documentation checks, screenshots, end-to-end scenarios                                     |
-| `docs/`         | [Architecture](docs/architecture.md), [decisions (ADRs)](docs/adr/), release notes, technical guides |
-| `docs/users/`   | User documentation, in English and French                                                            |
+| Path            | Content                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `server/`       | Python package `trameo`: API, sync, background jobs, migrations                                 |
+| `apps/web/`     | The web app                                                                                     |
+| `apps/desktop/` | The Windows and Android clients                                                                 |
+| `packages/`     | Shared TypeScript: editor, tree of pages, sync, interface kit, generated API client, module API |
+| `extensions/`   | Extension modules; `progress` is the reference one                                              |
+| `fixtures/`     | Cases checked by both the server and the web app                                                |
+| `deploy/`       | Caddy and the image of the web app                                                              |
+| `scripts/`      | Version, documentation checks, screenshots, end-to-end scenarios                                |
+| `docs/`         | [Architecture](docs/architecture.md), release notes, technical guides                           |
+| `docs/users/`   | User documentation, in English and French                                                       |
+| `specs/`        | [Decisions (ADRs)](specs/adr/), and the [layout of the repository](specs/README.md)             |
 
 The code stays in these directories: there is no `src/` at the root. Read the architecture before a change that crosses modules, and add an ADR (next number, same format) for a decision that is costly to go back on.
 
@@ -129,7 +130,7 @@ After three failures of the CI on the same issue, put it on hold, go on with the
 
 ## Documentation
 
-- **Development** documentation (this file, `docs/`, ADRs) is in English.
+- **Development** documentation (this file, `docs/`, `specs/`) is in English.
 - **User** documentation is in `docs/users/en/` and `docs/users/fr/`, kept aligned. A visible change updates both in the same pull request, screenshots included. Its conventions are in [docs/users/CONTRIBUTING.md](docs/users/CONTRIBUTING.md).
 
 ## Versions
