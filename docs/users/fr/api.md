@@ -120,4 +120,3 @@ La connexion figure dans **Mon compte** › **Jetons d'API** comme **Application
 - Un jeton ne peut pas gérer les jetons, le mot de passe, les appareils ni l'instance.
 - La création de dossiers, les commentaires, les automatisations et les membres d'un espace ne font pas partie de l'API.
 - Les requêtes faites avec un même jeton sont limitées en nombre par minute.
-- Les outils d'IA reçoivent de Trameo des outils seulement, ni ressources ni prompts.
