@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as Y from "yjs";
 
 const { get, post, queued } = vi.hoisted(() => ({
@@ -44,6 +44,19 @@ test("a click the server cannot receive runs on the device", async () => {
   await button.click("block", null);
   expect(post).not.toHaveBeenCalled();
   expect(queued).toHaveBeenCalledTimes(1);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("a click runs on the device over plain HTTP too (#868)", async () => {
+  const button = await host();
+  // Without HTTPS, the browser has no `crypto.randomUUID`.
+  const real = globalThis.crypto;
+  vi.stubGlobal("crypto", { getRandomValues: real.getRandomValues.bind(real) });
+  get.mockImplementation(dropped);
+  await button.click("block", null);
+  expect(queued).toHaveBeenCalledTimes(1);
+  expect(queued.mock.calls[0]?.[2].id).toMatch(/^[0-9a-f-]{36}$/);
 });
 
 test("a click whose answer is lost is not run again (#894)", async () => {

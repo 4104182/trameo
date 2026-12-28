@@ -223,3 +223,4 @@ export {
   turnIntoSynced,
 } from "./synced.ts";
 export { type TemplateHost, type TemplateRef, templateSlashItems } from "./templates.ts";
+export { newUuid } from "./uuid.ts";
