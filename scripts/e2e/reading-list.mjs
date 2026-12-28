@@ -93,7 +93,7 @@ try {
     .getByRole("listitem")
     .filter({ hasText: title });
   await row.waitFor();
-  check((await row.textContent()).includes("example.org"), "the list shows the site");
+  check((await row.getByText("example.org · Saved on").count()) === 1, "the list shows the site");
   check((await sidebar.getByText(title).count()) === 0, "it is not in the tree");
 
   // Open it: its text, its image, its address.
