@@ -41,6 +41,7 @@ Sur Mac, ces raccourcis utilisent <kbd>Option</kbd> au lieu de <kbd>Alt</kbd>, e
 | `[[`                                                                            | Lier une page                          |
 | `@`                                                                             | Mentionner une personne ou une date    |
 | <kbd>Maj</kbd> + <kbd>Entrée</kbd>                                              | Nouvelle ligne dans le même bloc       |
+| <kbd>Alt</kbd> + <kbd>Entrée</kbd> dans un lien                                 | Ouvrir le lien                         |
 | <kbd>Tab</kbd>, <kbd>Maj</kbd> + <kbd>Tab</kbd>                                 | Décaler ou ramener un élément de liste |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd>, <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Z</kbd> | Annuler, rétablir                      |
 
