@@ -8,7 +8,7 @@ import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { CLOSE_GENERATION, CLOSE_UNAUTHORIZED, withGeneration } from "./client.ts";
+import { CLOSE_GENERATION, CLOSE_UNAUTHORIZED, withGeneration, withTicket } from "./client.ts";
 import { DOC_ID_PATTERN, MESSAGE_AUTH, MESSAGE_SYNC, readFrame, startFrame } from "./frames.ts";
 import { loadLocalDocument, localDocumentIds } from "./indexeddb.ts";
 
@@ -25,6 +25,8 @@ export interface ProbeOptions {
   generation: string;
   account: string;
   WebSocket?: typeof WebSocket;
+  /** Native clients: the single-use ticket of the connection, null when it is refused. */
+  ticket?: () => Promise<string | null>;
   /** Time allowed for the server to answer, in milliseconds. */
   timeout?: number;
 }
@@ -48,7 +50,13 @@ export async function probeLocalDocuments(options: ProbeOptions): Promise<LocalD
     if (!hasNoNewItems(Y.encodeStateAsUpdate(doc))) docs.set(id, doc);
   }
   if (docs.size === 0) return [];
-  const answers = await askStateVectors(options, docs);
+  let url = withGeneration(options.url, options.generation);
+  if (options.ticket) {
+    const ticket = await options.ticket();
+    if (ticket === null) throw new Error("unauthorized");
+    url = withTicket(url, ticket);
+  }
+  const answers = await askStateVectors(options, url, docs);
   return [...docs].map(([id, doc]) => {
     const vector = answers.get(id);
     const missing =
@@ -63,12 +71,13 @@ export async function probeLocalDocuments(options: ProbeOptions): Promise<LocalD
  */
 function askStateVectors(
   options: ProbeOptions,
+  url: string,
   docs: ReadonlyMap<string, Y.Doc>,
 ): Promise<Map<string, Uint8Array | null>> {
   const Socket = options.WebSocket ?? globalThis.WebSocket;
   const answers = new Map<string, Uint8Array | null>();
   return new Promise((resolve, reject) => {
-    const ws = new Socket(withGeneration(options.url, options.generation));
+    const ws = new Socket(url);
     ws.binaryType = "arraybuffer";
     const finish = () => {
       clearTimeout(timer);

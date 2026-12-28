@@ -18,6 +18,7 @@ import { registry } from "../modules.ts";
 import { api } from "./api.ts";
 import { pendingFileNames, startFiles, stopFiles } from "./files.ts";
 import { t } from "./i18n.ts";
+import { native, syncTicket } from "./native.ts";
 import { connectSync, stopSync, syncUrl } from "./sync.ts";
 import { pageLabel } from "./workspace.tsx";
 
@@ -107,7 +108,13 @@ async function startOver(account: string, generation: string): Promise<void> {
   stopFiles();
   let docs: LocalDocument[] = [];
   try {
-    docs = await probeLocalDocuments({ url: syncUrl(), generation, account });
+    docs = await probeLocalDocuments({
+      url: syncUrl(),
+      generation,
+      account,
+      // As the sync does: without it, a native client was refused and reloaded forever (#960).
+      ...(native ? { ticket: syncTicket } : {}),
+    });
   } catch {
     // Session gone or another restore meanwhile: the next start checks again.
     location.reload();
