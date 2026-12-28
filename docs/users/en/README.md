@@ -30,7 +30,7 @@ The interface and this guide exist in English and in French. To change the langu
 - [Offline work and synchronization](offline-and-sync.md).
 - [Desktop application (Windows)](desktop-app.md): installing, connecting to your server, working offline.
 - [Android application](android-app.md): installing, connecting, Trameo on a phone screen.
-- [Browser add-on](browser-add-on.md): web pages saved to the reading list from Firefox, Chrome, Edge and Brave.
+- [Browser add-on](browser-add-on.md): web pages saved to the reading list from Firefox (also on Android), Chrome, Edge and Brave.
 - [Administration](administration.md): invitations, accounts, backups and AI, for the administrator of the server.
 - [Installing and updating a server](installation.md): Docker, the first account, HTTPS, updates, a forgotten password.
 - [Backing up and restoring](backup.md): settings and alerts, copies, encryption, restoring.

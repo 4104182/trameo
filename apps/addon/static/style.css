@@ -115,6 +115,45 @@ button {
   color: var(--on-accent);
 }
 
+/* A phone: the window of the button takes its width, and everything is within reach of a
+   finger. */
+@media (pointer: coarse) {
+  body {
+    font-size: 16px;
+  }
+
+  .popup main {
+    max-width: none;
+  }
+
+  .settings main {
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  label,
+  .choice {
+    font-size: 16px;
+  }
+
+  .choice {
+    min-height: 44px;
+  }
+
+  /* Under 16 px, a phone zooms on the field being typed. */
+  input,
+  button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  input[type="checkbox"] {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

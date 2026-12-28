@@ -5,7 +5,6 @@
 import { button, line, show } from "./dom.ts";
 import { t } from "./i18n.ts";
 import {
-  type Asked,
   askConnection,
   type Connection,
   collectConnection,
@@ -15,7 +14,17 @@ import {
   ServerError,
   serverAddress,
 } from "./server.ts";
-import { EVERY_SITE, forgetConnection, keepConnection, readConnection, siteOf } from "./storage.ts";
+import {
+  EVERY_SITE,
+  forgetConnection,
+  forgetPending,
+  keepConnection,
+  keepPending,
+  type Pending,
+  readConnection,
+  readPending,
+  siteOf,
+} from "./storage.ts";
 
 document.documentElement.lang = chrome.i18n.getUILanguage();
 document.title = t("Save to Trameo");
@@ -92,42 +101,51 @@ function problemText(problem: Problem, server: string): string {
 async function connect(server: string): Promise<void> {
   try {
     const asked = await askConnection(server, `${t("Save to Trameo")} (${browserName()})`);
-    showCode(server, asked);
+    const pending = { ...asked, server, end: Date.now() + asked.expiresIn * 1000 };
+    await keepPending(pending);
+    showCode(pending);
     await chrome.tabs.create({ url: asked.page });
-    await collect(server, asked);
+    await collect(pending);
   } catch (error) {
-    const problem: Problem = error instanceof ServerError ? error.problem : { kind: "unreachable" };
-    askServer(server, problemText(problem, server));
+    await failed(server, error);
   }
 }
 
-function showCode(server: string, asked: Asked): void {
-  const code = line(asked.code);
+async function failed(server: string, error: unknown): Promise<void> {
+  await forgetPending();
+  const problem: Problem = error instanceof ServerError ? error.problem : { kind: "unreachable" };
+  askServer(server, problemText(problem, server));
+}
+
+function showCode(pending: Pending): void {
+  const code = line(pending.code);
   code.className = "code";
   show(
     heading(t("Connect to Trameo")),
     line(t("Trameo opens in another tab. Check that it shows this code, then allow the add-on.")),
     code,
-    ...(isClear(server)
+    ...(isClear(pending.server)
       ? [line(t("This address is not encrypted: others on the network can read what is sent."))]
       : []),
-    button(t("Open Trameo again"), () => void chrome.tabs.create({ url: asked.page })),
+    button(t("Open Trameo again"), () => void chrome.tabs.create({ url: pending.page })),
   );
 }
 
-async function collect(server: string, asked: Asked): Promise<void> {
-  const end = Date.now() + asked.expiresIn * 1000;
+async function collect({ server, secret, interval, end }: Pending): Promise<void> {
   while (Date.now() < end) {
-    await wait(asked.interval);
     let answer: Awaited<ReturnType<typeof collectConnection>>;
     try {
-      answer = await collectConnection(server, asked.secret);
+      answer = await collectConnection(server, secret);
     } catch (error) {
+      if (!(error instanceof ServerError) || error.problem.kind !== "unreachable") throw error;
       // A cut of the network: asked again.
-      if (error instanceof ServerError && error.problem.kind === "unreachable") continue;
-      throw error;
+      answer = { state: "pending" };
     }
-    if (answer.state === "pending") continue;
+    if (answer.state === "pending") {
+      await wait(interval);
+      continue;
+    }
+    await forgetPending();
     if (answer.state === "allowed") {
       const connection = { server, token: answer.token };
       await keepConnection(connection);
@@ -140,6 +158,7 @@ async function collect(server: string, asked: Asked): Promise<void> {
     }
     break;
   }
+  await forgetPending();
   askServer(server, t("The request has expired. Start again."));
 }
 
@@ -204,5 +223,12 @@ async function leave(connection: Connection): Promise<void> {
 }
 
 const known = await readConnection();
-if (known?.token) await showConnected(known);
-else askServer(known?.server ?? "");
+const pending = known?.token ? null : await readPending();
+if (known?.token) {
+  await showConnected(known);
+} else if (pending) {
+  showCode(pending);
+  await collect(pending).catch((error) => failed(pending.server, error));
+} else {
+  askServer(known?.server ?? "");
+}

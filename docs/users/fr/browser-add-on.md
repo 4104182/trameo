@@ -1,6 +1,6 @@
 # Extension de navigateur
 
-L'extension **Enregistrer dans Trameo** enregistre la page affichée par votre navigateur dans votre [liste « À lire »](organize/reading-list.md) : son adresse, son titre, son texte sans les menus ni les publicités, et ses images. Elle fonctionne dans Firefox 140 ou plus récent, et dans Chrome, Edge et Brave 121 ou plus récents.
+L'extension **Enregistrer dans Trameo** enregistre la page affichée par votre navigateur dans votre [liste « À lire »](organize/reading-list.md) : son adresse, son titre, son texte sans les menus ni les publicités, et ses images. Elle fonctionne dans Firefox 140 ou plus récent, dans Firefox pour Android 142 ou plus récent, et dans Chrome, Edge et Brave 121 ou plus récents.
 
 ## Installer
 
@@ -19,6 +19,14 @@ Le bouton de l'extension apparaît à côté de la barre d'adresse.
 2. Ouvrez `chrome://extensions` (`edge://extensions` dans Edge, `brave://extensions` dans Brave).
 3. Activez le « Mode développeur », cliquez sur « Charger l'extension non empaquetée », puis choisissez le dossier.
 4. Épinglez l'extension, depuis le menu des extensions à côté de la barre d'adresse, pour garder son bouton sous les yeux.
+
+### Firefox pour Android
+
+1. Sur le téléphone, téléchargez `Trameo-<version>-firefox.xpi` depuis la page de la version. Si Firefox propose de l'installer, acceptez : les étapes suivantes sont inutiles.
+2. Dans le menu de Firefox, ouvrez « Paramètres », puis « À propos de Firefox », et touchez cinq fois le logo de Firefox.
+3. Revenez aux « Paramètres », touchez « Installer une extension depuis un fichier », choisissez le fichier, puis touchez « Ajouter ».
+
+L'extension se trouve dans le menu de Firefox, sous « Extensions ».
 
 ## Connecter l'extension à votre serveur
 
@@ -42,6 +50,16 @@ Ouvrez la page, puis cliquez sur le bouton de l'extension. Elle enregistre aussi
 
 L'extension ne lit une page que lorsque vous cliquez sur son bouton, et ne l'envoie qu'à votre serveur.
 
+## Sur un téléphone
+
+Dans Firefox pour Android, ouvrez la page, puis touchez **Enregistrer dans Trameo** dans le menu de Firefox, sous « Extensions ». L'extension fonctionne comme sur un ordinateur.
+
+![Une page enregistrée, sur un téléphone](images/addon-phone-saved.png)
+
+Pour la connecter, revenez à l'onglet de l'extension après l'avoir autorisée dans Trameo. Si Android a fermé cet onglet, rouvrez l'extension et touchez **Connecter** : elle reprend où elle en était.
+
+![Les paramètres de l'extension, sur un téléphone](images/addon-phone-settings.png)
+
 ## Images
 
 Les images que le site laisse lire à la page sont copiées dans Trameo. Beaucoup de sites gardent les leurs à une autre adresse, que le navigateur protège : celles-là restent des liens vers l'image d'origine.
@@ -56,7 +74,7 @@ Dans les paramètres de l'extension, cliquez sur **Déconnecter**. Vous pouvez a
 
 ## Mettre à jour
 
-- Firefox : installez le fichier de la nouvelle version de la même façon. Il remplace le précédent.
+- Firefox, sur un ordinateur ou un téléphone : installez le fichier de la nouvelle version de la même façon. Il remplace le précédent.
 - Chrome, Edge et Brave : remplacez le contenu du dossier par celui de la nouvelle archive, puis cliquez sur le bouton d'actualisation de l'extension dans `chrome://extensions`.
 
 L'extension reste connectée à votre serveur.
