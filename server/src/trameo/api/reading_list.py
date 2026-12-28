@@ -34,7 +34,6 @@ _ALPHABET: Final = "BCDFGHJKLMNPQRSTVWXZ23456789"
 _CODE_LENGTH: Final = 8
 # How the Markdown of a saved page names an image sent before it.
 _IMAGE: Final = re.compile(r"\bimages/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\b")
-_ONLINE_IMAGE: Final = re.compile(r"!\[(.*)\]\((\S+)\)", re.S)
 # Blocks that hold at least one other.
 _NEVER_EMPTY: Final = frozenset(
     {"blockquote", "callout", "listItem", "taskItem", "tableCell", "tableHeader", "detailsContent"}
@@ -115,16 +114,33 @@ def _link(href: str, label: str) -> dict[str, Any]:
     return {"type": "paragraph", "content": [{"type": "text", "text": label, "marks": [link]}]}
 
 
+def _text_block(text: str) -> dict[str, Any]:
+    return {
+        "type": "codeBlock",
+        "attrs": {"language": "markdown"},
+        "content": [{"type": "text", "text": text}],
+    }
+
+
 def without_sources(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The blocks without the "imported" ones, which keep a source Trameo does not
-    interpret: HTML goes, and an image that was not sent becomes a link to it."""
+    interpret: HTML goes, an image that was not sent becomes a link to it, and a text too
+    long to be laid out stays as it is written (#962)."""
     kept: list[dict[str, Any]] = []
     for block in blocks:
         if block.get("type") == "importedBlock":
-            online = _ONLINE_IMAGE.fullmatch(str(block["attrs"].get("source", "")))
-            href = clean_url(online[2]) if online else None
-            if online and href:
-                kept.append(_link(href, online[1] or href))
+            attrs = block["attrs"]
+            source = str(attrs.get("source", ""))
+            if attrs.get("format") != "markdown":
+                continue
+            # Only an online image has a label: `![text](address)`.
+            if "label" not in attrs:
+                kept.append(_text_block(source))
+                continue
+            text, _, address = source.rpartition("](")
+            href = clean_url(address.removesuffix(")"))
+            if href:
+                kept.append(_link(href, text.removeprefix("![") or href))
             continue
         if "content" in block:
             block = {**block, "content": without_sources(block["content"])}

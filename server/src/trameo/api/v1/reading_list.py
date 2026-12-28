@@ -175,7 +175,7 @@ async def _blocks(
         if f.workspace_id == workspace_id
     }
     outcome = await asyncio.to_thread(convert, markdown, SavedFiles(files), Options(origin="web"))
-    blocks = without_sources(outcome.doc.get("content", []))
+    blocks = await asyncio.to_thread(without_sources, outcome.doc.get("content", []))
     sizes = await asyncio.to_thread(_sizes, services, files)
     for block in blocks:
         _set_sizes(block, sizes)
