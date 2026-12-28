@@ -29,6 +29,7 @@ L'interface et ce guide existent en anglais et en français. Pour changer la lan
 - [Hors ligne et synchronisation](offline-and-sync.md).
 - [Application de bureau (Windows)](desktop-app.md) : installation, connexion à votre serveur, travail hors ligne.
 - [Application Android](android-app.md) : installation, connexion, Trameo sur un écran de téléphone.
+- [Extension de navigateur](browser-add-on.md) : des pages web enregistrées dans la liste « À lire » depuis Firefox, Chrome, Edge et Brave.
 - [Administration](administration.md) : invitations, comptes, sauvegardes et IA, pour l'administrateur du serveur.
 - [Installer et mettre à jour un serveur](installation.md) : Docker, le premier compte, HTTPS, les mises à jour, un mot de passe oublié.
 - [Sauvegarder et restaurer](backup.md) : réglages et alertes, copies, chiffrement, restauration.

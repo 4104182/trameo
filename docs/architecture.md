@@ -450,6 +450,7 @@ The `docker-compose.yml` file at the root describes everything needed to run Tra
 | Formula columns                  | `workspace/src/formula.ts`, `documents/formula.py`, shared cases `formula-cases.json` (ADR 0040)                  |
 | Windows and Android clients      | `apps/desktop` (Tauri 2: embedded `apps/web`, `/api/` relay with token), sync tickets (ADR 0041)                  |
 | Reading list                     | `api/v1/reading_list.py`, `workspace/src/reading.ts`, `web/src/app/reading-list.tsx` (ADR 0060)                   |
+| Browser add-on                   | `apps/addon`: Firefox and Chromium, client of the reading list (ADR 0061)                                         |
 | AI: assistant, writing, images   | `ai/`, `api/v1/ai.py`, `web/src/app/ai*.tsx` (ADR 0032, 0042)                                                     |
 | Semantic search                  | `search/semantic.py`, `jobs/semantic.py`, pgvector (ADR 0033)                                                     |
 

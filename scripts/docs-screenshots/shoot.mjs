@@ -5,7 +5,16 @@
  * it sets the instance up and fills it with demo content.
  *   TRAMEO_URL=http://127.0.0.1:18090 TRAMEO_SETUP_CODE=XXXX-… node shoot.mjs
  */
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -54,7 +63,7 @@ function translator(lang) {
 // Pages of the reading list (#889), the last one saved first in the list.
 const READING = {
   en: {
-    client: "Trameo add-on (Firefox)",
+    client: "Save to Trameo (Firefox)",
     pages: [
       {
         url: "https://food.example.org/pasteis-de-nata",
@@ -76,7 +85,7 @@ const READING = {
     ],
   },
   fr: {
-    client: "Module Trameo (Firefox)",
+    client: "Enregistrer dans Trameo (Firefox)",
     pages: [
       {
         url: "https://food.example.org/fr/pasteis-de-nata",
@@ -581,6 +590,7 @@ async function shoot(page, lang, t, data) {
     .waitFor();
   await save("scratchpad-note");
   await readingListScene(lang, t, data, page, save);
+  await addonScene(lang, t);
   await page.goto(`${BASE}/p/${trip}`);
   await page.locator(".ProseMirror").first().waitFor();
   await page.getByRole("tab", { name: tripTitle, selected: true }).waitFor();
@@ -933,6 +943,64 @@ async function pictureOf(page) {
     return canvas.toDataURL("image/png").split(",")[1];
   });
   return Buffer.from(data, "base64");
+}
+
+/** The browser add-on (#890), alone: it talks to no server, its answers are made up. */
+async function addonScene(lang, t) {
+  const folder = mkdtempSync(join(tmpdir(), "trameo-addon-"));
+  cpSync(join(ROOT, "apps/addon/dist/chromium"), folder, { recursive: true });
+  const path = join(folder, "manifest.json");
+  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  writeFileSync(path, JSON.stringify({ ...manifest, host_permissions: ["*://*/*"] }));
+  const context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    locale: LOCALES[lang],
+    // The language of the browser itself, which an add-on follows.
+    env: { ...process.env, LANGUAGE: lang },
+    viewport: { width: 620, height: 330 },
+    deviceScaleFactor: 2,
+    args: [
+      `--lang=${LOCALES[lang]}`,
+      `--disable-extensions-except=${folder}`,
+      `--load-extension=${folder}`,
+    ],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    const { url, title, markdown } = READING[lang].pages.at(-1);
+    const out = (name) => join(ROOT, "docs/users", lang, "images", `${name}.png`);
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${new URL(worker.url()).host}/settings.html`);
+    await page.getByLabel(t("Address of your Trameo server")).fill("https://notes.example.org");
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.screenshot({ path: out("addon-connect") });
+    await worker.evaluate(() => {
+      globalThis.fetch = async () => new Response(JSON.stringify({ id: "x", created: true }));
+      return chrome.storage.local.set({
+        connection: { server: "https://notes.example.org", token: "x" },
+      });
+    });
+    await page.reload();
+    await page.getByRole("button", { name: t("Disconnect") }).waitFor();
+    await page.screenshot({ path: out("addon-settings") });
+    await context.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>${title}</title><article><h1>${title}</h1><p>${markdown.repeat(3)}</p></article>`,
+      }),
+    );
+    await page.goto(url);
+    await page.bringToFront();
+    const opened = context.waitForEvent("page");
+    await worker.evaluate(() => chrome.tabs.create({ url: "popup.html", active: false }));
+    const popup = await opened;
+    await popup.setViewportSize({ width: 340, height: 300 });
+    await popup.getByText(t("Saved to your reading list.")).waitFor();
+    await popup.locator("main").screenshot({ path: out("addon-saved") });
+  } finally {
+    await context.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 /** Signing in with a temporary password: a new password first (#127). */

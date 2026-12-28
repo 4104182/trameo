@@ -1,0 +1,25 @@
+{
+  "name": "@trameo/addon",
+  "version": "0.5.0-dev",
+  "private": true,
+  "type": "module",
+  "license": "BSD-3-Clause",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "messages": "i18next-cli extract",
+    "messages:check": "i18next-cli extract --ci --dry-run && i18next-cli status fr"
+  },
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "turndown": "7.2.5"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.7",
+    "@types/turndown": "5.0.6",
+    "happy-dom": "21.0.4",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

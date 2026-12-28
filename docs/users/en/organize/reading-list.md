@@ -1,6 +1,6 @@
 # Reading list
 
-The reading list holds web pages saved to read later: their text and images are kept in Trameo, and stay readable when the original site is not. It is personal: its pages live in your personal workspace, and only you see them.
+The reading list holds web pages saved to read later: their text and images are kept in Trameo, and stay readable when the original site is not. It is personal: its pages live in your personal workspace, and only you see them. The [browser add-on](../browser-add-on.md) saves the page you are looking at.
 
 ## The list
 

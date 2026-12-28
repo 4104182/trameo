@@ -1,6 +1,6 @@
 # Trameo
 
-Trameo is a **local-first**, self-hosted application for notes and knowledge, under the [BSD 3-Clause license](LICENSE). It takes inspiration from Notion, AFFiNE, Obsidian and Confluence. Your pages stay on your device and synchronize with your own server; it runs in the browser, on Windows and on Android, in English and in French.
+Trameo is a **local-first**, self-hosted application for notes and knowledge, under the [BSD 3-Clause license](LICENSE). It takes inspiration from Notion, AFFiNE, Obsidian and Confluence. Your pages stay on your device and synchronize with your own server; it runs in the browser, on Windows and on Android, in English and in French. A browser add-on saves web pages to read later.
 
 - [User guide](docs/users/README.md) (English and French): using Trameo, [installing and updating a server](docs/users/en/installation.md), [backing up and restoring](docs/users/en/backup.md)
 - [Importing notes](docs/import.md) from Obsidian, Notion, Joplin, AFFiNE or Markdown

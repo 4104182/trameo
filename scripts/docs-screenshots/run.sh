@@ -50,6 +50,9 @@ trap cleanup EXIT
 pnpm --dir "$ROOT" --filter trameo-block-progress package >/dev/null
 (cd "$ROOT/server" && uv run trameo module pack ../extensions/progress >/dev/null)
 
+# The browser add-on (#890), whose pages are shown.
+pnpm --dir "$ROOT" --filter @trameo/addon build >/dev/null
+
 echo "Starting a disposable Trameo on port $PORT…"
 compose --profile pdf up -d --build --wait
 code=$(compose logs api | "$ROOT/scripts/setup-code.sh")
