@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import errno
 import fcntl
 import hashlib
 import logging
@@ -788,7 +789,15 @@ def _faulty_blobs(
 
     def digest(sha: str) -> str | None:
         path = layout.blob(sha, key_id)
-        return _sha256(path) if opener is None else _sealed_digest(opener, path)
+        try:
+            return _sha256(path) if opener is None else _sealed_digest(opener, path)
+        except OSError as exc:
+            # A failing disk. Any other error, such as too many open files, may pass: it says
+            # nothing about the file.
+            if exc.errno != errno.EIO:
+                raise
+            logger.warning("backup: attached file %s cannot be read: %s", sha, exc)
+            return None
 
     absent = set(missing)
     damaged = [sha for sha in rehash if sha not in absent and digest(sha) != sha]
@@ -810,11 +819,15 @@ def _check_blobs(
     problems = []
     if missing:
         problems.append(f"{len(missing)} missing")
-    # A damaged file is removed when the instance has it: the next backup copies it again.
-    # Otherwise it stays: this backup may hold its only copy (#959).
-    again = [sha for sha in damaged if _source_blob(config.files_dir, sha).is_file()]
-    for sha in again:
-        layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+    # A damaged file is removed when the instance has it intact: the next backup copies it
+    # again. Otherwise it stays: this backup may hold its only copy (#959).
+    sizes = dict(manifest.get("blobs") or [])
+    again = []
+    for sha in damaged:
+        if _holds(_source_blob(config.files_dir, sha), sha, sizes[sha]):
+            with contextlib.suppress(OSError):
+                layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+                again.append(sha)
     if again:
         problems.append(f"{len(again)} damaged, removed to be copied again")
     if len(damaged) > len(again):
@@ -915,6 +928,14 @@ async def _restore_dump(config: BackupConfig, dump: Path) -> None:
             await conn.execute("UPDATE instance SET generation = uuidv7()")
 
 
+def _holds(path: Path, sha: str, size: int) -> bool:
+    """Whether the instance has this attached file, readable and intact."""
+    try:
+        return path.is_file() and path.stat().st_size == size and _sha256(path) == sha
+    except OSError:
+        return False
+
+
 def _restore_blobs(
     config: BackupConfig,
     layout: Layout,
@@ -929,7 +950,7 @@ def _restore_blobs(
     key_id = sealed_key(manifest)
     for sha, size in manifest.get("blobs") or []:
         target = _source_blob(config.files_dir, sha)
-        if target.is_file() and target.stat().st_size == size and _sha256(target) == sha:
+        if _holds(target, sha, size):
             continue
         if sha in faulty:
             left += 1
@@ -937,9 +958,9 @@ def _restore_blobs(
         # The database is already replaced: a file that fails only now does not keep the
         # following ones from being copied.
         source = layout.blob(sha, key_id)
-        target.parent.mkdir(parents=True, exist_ok=True)
         fresh = target.with_name(f".{sha}.restore")
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
             digest = opener.open_file(source, fresh) if opener else _copy_hashed(source, fresh)
             if digest != sha:
                 raise BackupError("digest differs")
@@ -949,7 +970,8 @@ def _restore_blobs(
             left += 1
             continue
         finally:
-            fresh.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                fresh.unlink(missing_ok=True)
         copied += 1
     return copied, left
 
