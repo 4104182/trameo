@@ -113,6 +113,36 @@ Un administrateur peut [réinitialiser le mot de passe de tout autre compte](adm
 docker compose exec api trameo reset-password <adresse e-mail>
 ```
 
+## Transformer les anciens liens web en liens de page
+
+Un lien vers une page de Trameo suit cette page quand elle est renommée. Dans les pages écrites avec Trameo 0.4.0 ou une version antérieure, surtout par des outils d'IA et des scripts, certains de ces liens sont de simples liens web : ils ouvrent la page, mais ne la suivent pas. Une commande les transforme en liens de page.
+
+1. Listez ce qui changerait. Rien n'est écrit :
+
+   ```bash
+   docker compose exec worker trameo rewrite-page-links
+   ```
+
+   La commande donne le nombre de liens de chaque page. Elle liste aussi les adresses écrites en simple texte : elle ne les change jamais, mais vous pouvez les remplacer à la main.
+
+2. [Faites une sauvegarde](backup.md), puis arrêtez l'API et le worker :
+
+   ```bash
+   docker compose exec worker trameo backup run
+   docker compose stop api worker caddy
+   ```
+
+3. Transformez les liens, puis redémarrez :
+
+   ```bash
+   docker compose run --rm --no-deps worker trameo rewrite-page-links --yes
+   docker compose up -d
+   ```
+
+Quand le texte d'un lien est le titre de la page, le lien affiche le nouveau titre après un renommage. Tout autre texte est gardé tel quel. Les liens qui commencent par l'adresse du serveur sont reconnus quand `TRAMEO_PUBLIC_URL` est réglé dans `.env`.
+
+Certains liens sont laissés tels quels, et comptés : ceux en gras ou avec une autre mise en forme, ceux d'un passage commenté, et ceux vers une page qui n'est pas dans le même espace.
+
 ## Utiliser une version non publiée
 
 Pour utiliser une branche ou un commit, construisez les images depuis une copie du dépôt. Avec `TRAMEO_BUILD_COMMIT`, la fenêtre « À propos » indique le commit :
