@@ -23,6 +23,7 @@ from trameo.backup.run import (
     restore_backup,
     verify_backup,
 )
+from trameo.backup.signature import signer_from
 from trameo.core.config import get_settings
 from trameo.core.i18n import language_of, speaking, tr
 
@@ -131,15 +132,23 @@ class BackupService:
         info = self.layout.info(name) if name else self.backups()[0]
         return info
 
-    async def verify(self, name: str, *, allow_clear: bool = False) -> BackupInfo:
+    async def verify(
+        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    ) -> BackupInfo:
         await asyncio.to_thread(remove_clear_leftovers, self.settings.backup)
-        await verify_backup(self.settings.backup, name, allow_clear=allow_clear)
+        await verify_backup(
+            self.settings.backup, name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+        )
         await self.check()
         return self.layout.info(name)
 
-    async def restore(self, name: str, *, allow_clear: bool = False) -> dict[str, int]:
+    async def restore(
+        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    ) -> dict[str, int]:
         await asyncio.to_thread(remove_clear_leftovers, self.settings.backup)
-        return await restore_backup(self.settings.backup, name, allow_clear=allow_clear)
+        return await restore_backup(
+            self.settings.backup, name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+        )
 
     def prune(self) -> list[str]:
         """Keeps the last `keep` proven backups; removes failures older than the latest
@@ -223,13 +232,14 @@ def sealings_from(s: Any, *, check: bool = False) -> tuple[Sealing | None, tuple
 
 
 def settings_from_env(*, keys: bool = True, check: bool = False) -> BackupSettings:
-    """The settings of the instance; `keys=False` leaves out the encryption keys (the API
+    """The settings of the instance; `keys=False` leaves out the keys (the API
     only reads the status); `check` runs age to check them (worker start). Raises
     `CryptoError` for keys that do not fit."""
     from trameo.core.config import get_settings
 
     s = get_settings()
     sealer, readers = sealings_from(s, check=check) if keys else (None, ())
+    signing = s.backup_signing_key.get_secret_value() if s.backup_signing_key else None
     return BackupSettings(
         backup=BackupConfig(
             dsn=s.database_url_sync,
@@ -239,6 +249,7 @@ def settings_from_env(*, keys: bool = True, check: bool = False) -> BackupSettin
             pg_restore=s.pg_restore,
             sealer=sealer,
             readers=readers,
+            signer=signer_from(signing) if keys else None,
         ),
         alerts=AlertConfig(
             webhook_url=s.alert_webhook_url,

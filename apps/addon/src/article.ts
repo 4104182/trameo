@@ -6,6 +6,11 @@ import { isProbablyReaderable, Readability } from "@mozilla/readability";
 import TurndownService from "turndown";
 import { type Article, label, oneLine, type PageImage } from "./page.ts";
 
+/** Escapes the bars of a cell of a table, but those that are already (`a\\|b` in code). */
+function escapeBars(cell: string): string {
+  return cell.replace(/\\.|\|/g, (sign) => (sign === "|" ? "\\|" : sign));
+}
+
 export const MAX_MARKDOWN = 1_000_000;
 /** Characters under which a text is an article only if the page looks like one. */
 const MIN_TEXT = 250;
@@ -120,8 +125,10 @@ function converter(): TurndownService {
     hr: "---",
   });
   const escapeMarkdown = service.escape.bind(service);
-  // Signs that Trameo reads beside those of Markdown: formulas, highlighted text.
-  service.escape = (text) => escapeMarkdown(text).replace(/\$/g, "\\$").replace(/==/g, "\\=\\=");
+  // Signs that Trameo reads beside those of Markdown: formulas, highlighted text. Turndown has
+  // escaped the backslashes of the text.
+  service.escape = (text) =>
+    escapeMarkdown(text).replace(/\$|==/g, (signs) => signs.replace(/./g, (sign) => `\\${sign}`));
   service.remove(["script", "style", "noscript", "button"]);
   service.addRule("image", {
     filter: "img",
@@ -159,10 +166,7 @@ function converter(): TurndownService {
       const written = rows.map((row) =>
         line(
           row.map((cell) =>
-            oneLine(service.turndown(cell as HTMLElement).replace(/\n+/g, " ")).replace(
-              /\|/g,
-              "\\|",
-            ),
+            escapeBars(oneLine(service.turndown(cell as HTMLElement).replace(/\n+/g, " "))),
           ),
         ),
       );

@@ -30,6 +30,12 @@ describe("toMarkdown", () => {
     expect(
       markdown("<table><tr><th>A</th><th>B</th></tr><tr><td>1|2</td><td>3</td></tr></table>"),
     ).toBe("| A | B |\n| --- | --- |\n| 1\\|2 | 3 |");
+    // A backslash before the bar: escaped by Turndown in a text, as it is in code.
+    expect(
+      markdown(
+        "<table><tr><td>1\\|2</td><td><code>a\\|b</code></td></tr><tr><td>3</td><td>4</td></tr></table>",
+      ),
+    ).toContain("| 1\\\\\\|2 | `a\\|b` |");
   });
 
   it("does not let text become a formula or highlighted", () => {

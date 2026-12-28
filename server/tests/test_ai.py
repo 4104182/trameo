@@ -1497,9 +1497,15 @@ async def test_refine_a_proposal_by_conversation(
     workspace, (projet, tache, _) = await _team(client, alice)
     await _add(client, alice)
     fake.answer = ["## Fondue moitié-moitié\n\n- Gruyère\n- Vacherin fribourgeois"]
+    services = client._transport.app.state.services  # type: ignore[attr-defined]
+
+    def turn(proposal: str, remark: str) -> dict[str, Any]:
+        proof = services.ai.prove_online(UUID(alice.user_id), proposal)
+        return {"proposal": proposal, "remark": remark, "proof": proof}
+
     turns = [
-        {"proposal": "## Fondue savoyarde\n\n- Beaufort", "remark": "Plutôt suisse"},
-        {"proposal": "## Fondue\n\n- Gruyère", "remark": "  Moitié-moitié, s'il te plaît "},
+        turn("## Fondue savoyarde\n\n- Beaufort", "Plutôt suisse"),
+        turn("## Fondue\n\n- Gruyère", "  Moitié-moitié, s'il te plaît "),
     ]
     events = await _write(
         client,
@@ -1528,7 +1534,7 @@ async def test_refine_a_proposal_by_conversation(
         "scope": "selection",
         "markdown": "Le budjet.",
         "action": "fix",
-        "turns": [{"proposal": "Le budget.", "remark": "En allemand"}],
+        "turns": [turn("Le budget.", "En allemand")],
     }
     response = await client.post("/api/v1/ai/edit", headers=alice.headers, json=edit)
     assert response.status_code == 200, response.text
@@ -1543,12 +1549,12 @@ async def test_refine_a_proposal_by_conversation(
     usage = (await client.get("/api/v1/ai/usage", headers=alice.headers)).json()
     assert sum(line["requests"] for line in usage) == 2
 
-    blank = {**edit, "turns": [{"proposal": "Le budget.", "remark": "   "}]}
+    blank = {**edit, "turns": [turn("Le budget.", "   ")]}
     refused = await client.post("/api/v1/ai/edit", headers=alice.headers, json=blank)
     assert refused.status_code == 422
     assert refused.json()["code"] == "ai_instruction_required"
     # No room left for a new version as long as the last one.
-    long = {"markdown": "x" * 160_000, "turns": [{"proposal": "y" * 199_000, "remark": "r"}]}
+    long = {"markdown": "x" * 160_000, "turns": [turn("y" * 199_000, "r")]}
     huge = {**edit, **long}
     refused = await client.post("/api/v1/ai/edit", headers=alice.headers, json=huge)
     assert refused.status_code == 422

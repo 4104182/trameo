@@ -3711,6 +3711,12 @@ export interface components {
              * @default false
              */
             exhausted: boolean;
+            /**
+             * Local
+             * @description A local model: it may read pages limited to local models.
+             * @default false
+             */
+            local: boolean;
         };
         /** ChatStatusOut */
         ChatStatusOut: {
@@ -6609,6 +6615,11 @@ export interface components {
             proposal: string;
             /** Remark */
             remark: string;
+            /**
+             * Proof
+             * @description As given with the proposal (`done`): without it, only a local model may go on from the proposal.
+             */
+            proof?: string | null;
         };
         /** UrlIn */
         UrlIn: {
