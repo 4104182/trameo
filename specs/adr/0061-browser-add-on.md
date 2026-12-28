@@ -2,7 +2,7 @@
 
 - **Status**: accepted
 - **Date**: 2026-12-28
-- Implements [amigne/trameo#890](https://github.com/amigne/trameo/issues/890). Client of [ADR 0060](0060-reading-list.md).
+- Implements [amigne/trameo#890](https://github.com/amigne/trameo/issues/890) and [#891](https://github.com/amigne/trameo/issues/891). Client of [ADR 0060](0060-reading-list.md).
 
 ## Context
 
@@ -16,6 +16,7 @@ Saving a page must take one click, in Firefox and in the browsers built on Chrom
 4. **Two optional permissions, asked when they are needed**: the server of the person, when connecting; every site, only if they choose to copy the images that a page takes from other addresses. The page itself reads the others.
 5. **The connection uses the code of ADR 0060.** The token stays in the storage of the add-on, on the device, and is only ever sent to the origin that gave it, never after a redirection.
 6. **The add-on carries the version of Trameo** and is attached to its releases. Mozilla signs the Firefox file as unlisted; the Chromium files are an archive to load by hand.
+7. **Firefox for Android takes the same file.** Its pages adapt to a touch screen. A connection in progress is kept in the storage of the add-on, since Android may close the settings while Trameo is shown.
 
 ## Alternatives
 

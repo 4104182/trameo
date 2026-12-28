@@ -38,6 +38,8 @@ export function manifest(browser, version) {
           strict_min_version: "140.0",
           data_collection_permissions: { required: ["websiteContent", "browsingActivity"] },
         },
+        // Firefox for Android (#891): the first version that reads the line above.
+        gecko_android: { strict_min_version: "142.0" },
       },
     };
   }

@@ -1,6 +1,6 @@
 # Browser add-on
 
-The add-on **Save to Trameo** saves the page shown in your browser to your [reading list](organize/reading-list.md): its address, its title, its text without the menus and the ads, and its images. It works in Firefox 140 or later, and in Chrome, Edge and Brave 121 or later.
+The add-on **Save to Trameo** saves the page shown in your browser to your [reading list](organize/reading-list.md): its address, its title, its text without the menus and the ads, and its images. It works in Firefox 140 or later, in Firefox for Android 142 or later, and in Chrome, Edge and Brave 121 or later.
 
 ## Installing
 
@@ -19,6 +19,14 @@ The button of the add-on appears beside the address bar.
 2. Open `chrome://extensions` (`edge://extensions` in Edge, `brave://extensions` in Brave).
 3. Turn on "Developer mode", click "Load unpacked", then choose the folder.
 4. Pin the add-on, from the menu of the extensions beside the address bar, to keep its button in sight.
+
+### Firefox for Android
+
+1. On the phone, download `Trameo-<version>-firefox.xpi` from the page of the release. If Firefox offers to install it, accept: the next steps are not needed.
+2. In the menu of Firefox, open "Settings", then "About Firefox", and tap the Firefox logo five times.
+3. Go back to "Settings", tap "Install extension from file", choose the file, then tap "Add".
+
+The add-on is in the menu of Firefox, under "Extensions".
 
 ## Connecting to your server
 
@@ -42,6 +50,16 @@ Open the page, then click the button of the add-on. It saves at once, and says w
 
 The add-on reads a page only when you click its button, and sends it only to your server.
 
+## On a phone
+
+In Firefox for Android, open the page, then tap **Save to Trameo** in the menu of Firefox, under "Extensions". The add-on works as on a computer.
+
+![A page saved, on a phone](images/addon-phone-saved.png)
+
+To connect it, go back to the tab of the add-on once you have allowed it in Trameo. If Android has closed this tab, open the add-on again and tap **Connect**: it takes up where it was.
+
+![The settings of the add-on, on a phone](images/addon-phone-settings.png)
+
 ## Images
 
 The images that the site lets the page read are copied to Trameo. Many sites keep theirs at another address, which the browser protects: those stay links to the original image.
@@ -56,7 +74,7 @@ In the settings of the add-on, click **Disconnect**. You can also do it from Tra
 
 ## Updating
 
-- Firefox: install the file of the new version in the same way. It replaces the previous one.
+- Firefox, on a computer or a phone: install the file of the new version in the same way. It replaces the previous one.
 - Chrome, Edge and Brave: replace the content of the folder with that of the new archive, then click the reload button of the add-on in `chrome://extensions`.
 
 The add-on stays connected to your server.

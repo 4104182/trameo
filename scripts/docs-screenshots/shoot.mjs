@@ -946,6 +946,19 @@ async function pictureOf(page) {
 
 /** The browser add-on (#890), alone: it talks to no server, its answers are made up. */
 async function addonScene(lang, t) {
+  await addonShots(lang, t, "addon", {
+    viewport: { width: 620, height: 330 },
+    deviceScaleFactor: 2,
+  });
+  await addonShots(lang, t, "addon-phone", {
+    viewport: { width: 360, height: 420 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+}
+
+async function addonShots(lang, t, prefix, screen) {
   const folder = mkdtempSync(join(tmpdir(), "trameo-addon-"));
   cpSync(join(ROOT, "apps/addon/dist/chromium"), folder, { recursive: true });
   const path = join(folder, "manifest.json");
@@ -956,8 +969,7 @@ async function addonScene(lang, t) {
     locale: LOCALES[lang],
     // The language of the browser itself, which an add-on follows.
     env: { ...process.env, LANGUAGE: lang },
-    viewport: { width: 620, height: 330 },
-    deviceScaleFactor: 2,
+    ...screen,
     args: [
       `--lang=${LOCALES[lang]}`,
       `--disable-extensions-except=${folder}`,
@@ -967,12 +979,12 @@ async function addonScene(lang, t) {
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
     const { url, title, markdown } = READING[lang].pages.at(-1);
-    const out = (name) => join(ROOT, "docs/users", lang, "images", `${name}.png`);
+    const out = (name) => join(ROOT, "docs/users", lang, "images", `${prefix}-${name}.png`);
     const page = await context.newPage();
     await page.goto(`chrome-extension://${new URL(worker.url()).host}/settings.html`);
     await page.getByLabel(t("Address of your Trameo server")).fill("https://notes.example.org");
     await page.evaluate(() => document.activeElement?.blur());
-    await page.screenshot({ path: out("addon-connect") });
+    if (!screen.isMobile) await page.screenshot({ path: out("connect") });
     await worker.evaluate(() => {
       globalThis.fetch = async () => new Response(JSON.stringify({ id: "x", created: true }));
       return chrome.storage.local.set({
@@ -981,7 +993,7 @@ async function addonScene(lang, t) {
     });
     await page.reload();
     await page.getByRole("button", { name: t("Disconnect") }).waitFor();
-    await page.screenshot({ path: out("addon-settings") });
+    await page.screenshot({ path: out("settings") });
     await context.route(url, (route) =>
       route.fulfill({
         contentType: "text/html; charset=utf-8",
@@ -993,9 +1005,9 @@ async function addonScene(lang, t) {
     const opened = context.waitForEvent("page");
     await worker.evaluate(() => chrome.tabs.create({ url: "popup.html", active: false }));
     const popup = await opened;
-    await popup.setViewportSize({ width: 340, height: 300 });
+    if (!screen.isMobile) await popup.setViewportSize({ width: 340, height: 300 });
     await popup.getByText(t("Saved to your reading list.")).waitFor();
-    await popup.locator("main").screenshot({ path: out("addon-saved") });
+    await popup.locator("main").screenshot({ path: out("saved") });
   } finally {
     await context.close();
     rmSync(folder, { recursive: true, force: true });

@@ -2,7 +2,7 @@
  * The browser add-on (#890), built by `pnpm --filter @trameo/addon build`: connected to
  * Trameo, it saves an article with its images, a page without one, says what fails, and
  * connects again once revoked. In Chromium for its whole interface, then in Firefox with
- * its real button and permissions.
+ * its real button and permissions. The screen of a phone is checked in Chromium (#891).
  *
  * Runs against a disposable Trameo whose administrator account exists:
  *   TRAMEO_URL=http://localhost:8080 TRAMEO_ADMIN_EMAIL=… TRAMEO_ADMIN_PASSWORD=… \
@@ -85,7 +85,8 @@ const connected = async () =>
     one.name.startsWith("Save to Trameo"),
   ).length;
 
-async function inChromium() {
+/** Chromium with the add-on; `run` gets its context, its background and its address. */
+async function withChromium(options, run) {
   const folder = mkdtempSync(join(tmpdir(), "trameo-addon-"));
   cpSync(join(DIST, "chromium"), folder, { recursive: true });
   // Nobody can answer the questions of the browser here: the permissions are given.
@@ -97,12 +98,21 @@ async function inChromium() {
     channel: "chromium",
     locale: "en-US",
     args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`],
+    ...options,
   });
   try {
     context.setDefaultTimeout(15_000);
     await shareCookies(admin, context);
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-    const root = `chrome-extension://${new URL(worker.url()).host}`;
+    await run(context, worker, `chrome-extension://${new URL(worker.url()).host}`);
+  } finally {
+    await context.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+async function inChromium() {
+  await withChromium({}, async (context, worker, root) => {
     const settings = await context.newPage();
     const article = await context.newPage();
     /** The popup, over the page shown: in a tab behind it, since no one can click the button. */
@@ -200,10 +210,54 @@ async function inChromium() {
     await settings.getByRole("button", { name: "Disconnect" }).click();
     await settings.getByLabel("Address of your Trameo server").waitFor();
     check((await connected()) === 0, "Chromium: disconnected, its token is gone");
-  } finally {
-    await context.close();
-    rmSync(folder, { recursive: true, force: true });
-  }
+  });
+}
+
+/** The screen of a phone (#891), in Chromium: Firefox for Android cannot run here. */
+async function onPhone() {
+  const phone = { viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true };
+  await withChromium(phone, async (context, worker, root) => {
+    /** Nothing beyond the sides, and everything large enough for a finger. */
+    const fits = async (page, what) => {
+      const small = await page.evaluate(() => ({
+        wide: document.documentElement.scrollWidth > innerWidth,
+        low: [...document.querySelectorAll("button, input:not([type=checkbox]), .choice")]
+          .filter((one) => one.getBoundingClientRect().height < 44)
+          .map((one) => one.textContent),
+      }));
+      check(!small.wide && small.low.length === 0, `phone: ${what} fits the screen`);
+    };
+    let settings = await context.newPage();
+    await settings.goto(`${root}/settings.html`);
+    await fits(settings, "the address of the server");
+    await settings.getByLabel("Address of your Trameo server").fill(BASE);
+    const opened = context.waitForEvent("page");
+    await settings.getByRole("button", { name: "Connect", exact: true }).tap();
+    const consent = await opened;
+    await settings.locator(".code").waitFor();
+    await fits(settings, "the code");
+    // Android closes what is not shown, to save memory.
+    await settings.close();
+    await consent.getByRole("button", { name: "Allow", exact: true }).tap();
+    await consent.getByText("It is connected.").waitFor();
+    settings = await context.newPage();
+    await settings.goto(`${root}/settings.html`);
+    await settings.getByText("The add-on saves pages to").waitFor();
+    check(true, "phone: closed while Trameo was shown, the settings end the connection");
+    await fits(settings, "the settings");
+
+    const article = await context.newPage();
+    await article.goto(`${site.address}/article/phone`);
+    await article.bringToFront();
+    const shown = context.waitForEvent("page");
+    await worker.evaluate(() => chrome.tabs.create({ url: "popup.html", active: false }));
+    const popup = await shown;
+    await popup.getByText("Saved to your reading list.").waitFor();
+    await fits(popup, "a page saved");
+    await settings.getByRole("button", { name: "Disconnect" }).tap();
+    await settings.getByLabel("Address of your Trameo server").waitFor();
+    check((await connected()) === 0, "phone: disconnected");
+  });
 }
 
 async function inFirefox() {
@@ -297,7 +351,10 @@ async function inFirefox() {
 
 try {
   await revoke();
-  if (only !== "firefox") await inChromium();
+  if (only !== "firefox") {
+    await inChromium();
+    await onPhone();
+  }
   if (only !== "chromium") await inFirefox();
   log("browser add-on: done");
 } finally {
