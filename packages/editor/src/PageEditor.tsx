@@ -224,6 +224,8 @@ export function PageEditor({
       extensions,
       enableContentCheck: true,
       onContentError: ({ editor: e }) => {
+        // Content refused before its insertion: the page itself is right.
+        if (!hidesContent(e)) return;
         e.setEditable(false, false);
         setBrokenFor(extensions);
       },

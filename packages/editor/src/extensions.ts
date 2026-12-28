@@ -23,6 +23,21 @@ import { ContentRepair } from "./repair.ts";
 import { type RowTemplateHost, RowTemplateSupport } from "./row-template.ts";
 import { type SyncedHost, SyncedSupport } from "./synced.ts";
 
+/**
+ * Collaboration without its own check of the content, which stops the editor for good: from
+ * then on, it no longer receives what others write, and erases it at its next change.
+ * The binding to Yjs has its check, which ends once the content fits again. The only case it
+ * leaves out is harmless: marks that exclude each other, such as bold and code, on a text
+ * after a merge (#996).
+ */
+const SharedContent = Collaboration.extend({
+  addProseMirrorPlugins() {
+    return (this.parent?.() ?? []).filter(
+      (plugin) => !(plugin as unknown as { key: string }).key.startsWith("filterInvalidContent$"),
+    );
+  },
+});
+
 /** Name of the Yjs fragment that holds the blocks of a page. */
 export const CONTENT_FIELD = "content";
 
@@ -83,7 +98,7 @@ export function editorExtensions({
     ...preservingExtensions(unknown),
     ContentRepair.configure({ fragment: doc.getXmlFragment(CONTENT_FIELD) }),
     // The undo history is Yjs's, given by Collaboration.
-    Collaboration.configure({ document: doc, field: CONTENT_FIELD }),
+    SharedContent.configure({ document: doc, field: CONTENT_FIELD }),
     Dropcursor.configure({ color: "var(--tr-accent)", width: 2 }),
     ListItemDrop,
     Gapcursor,
