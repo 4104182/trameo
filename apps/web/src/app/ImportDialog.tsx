@@ -23,7 +23,7 @@ type SourceId = "obsidian" | "notion" | "joplin" | "affine" | "markdown";
 /** Notion also imports through its API, with the token of an internal connection. */
 type Method = "archive" | "api";
 
-const GUIDE_URL = "https://github.com/amigne/trameo/blob/main/docs/import.md";
+const GUIDE_URL = "https://github.com/amigne/trameo/blob/master/docs/import.md";
 
 interface SourceInfo {
   id: SourceId;
