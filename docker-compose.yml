@@ -81,6 +81,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks: [data]
 
   api:
     image: ${TRAMEO_IMAGES:-ghcr.io/amigne}/trameo-server:${TRAMEO_VERSION:-latest}
@@ -103,6 +104,7 @@ services:
       - modules:/data/modules
       # Read-only: the API shows the status of the backups, the worker makes them.
       - backups:/data/backups:ro
+    networks: [default, data, render]
     depends_on:
       postgres:
         condition: service_healthy
@@ -128,6 +130,7 @@ services:
       - mirror:/data/mirror
       - backups:/data/backups
       - modules:/data/modules:ro
+    networks: [default, data, render]
     depends_on:
       # The api applies the migrations at startup; the worker waits until it is ready.
       api:
@@ -154,6 +157,7 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    networks: [default, render]
     depends_on:
       api:
         condition: service_healthy
@@ -182,6 +186,15 @@ services:
       resources:
         limits:
           memory: 1g
+    networks: [render]
+
+# Each service only reaches what it needs: the database, the API and the worker; the PDF
+# renderer, the API, the worker and Caddy, and nothing outside.
+networks:
+  default:
+  data:
+  render:
+    internal: true
 
 volumes:
   pgdata:

@@ -64,7 +64,7 @@ Three processes run from the same Docker image:
 - `worker`: the procrastinate jobs (section 4.2): semantic indexing, workspace exports, backups, cleanup of files, deleted workspaces, sessions, export archives and finished jobs (kept 7 days), retention of AI conversations.
 - `caddy`: it serves the frontend's static files, handles TLS and forwards `/api`, `/sync` and the OAuth discovery documents (`/.well-known/oauth-*`, #498) to the `api` process.
 
-The optional `gotenberg` service (Compose profile `pdf`) renders PDFs on the server (ADR 0038).
+The optional `gotenberg` service (Compose profile `pdf`) renders PDFs on the server (ADR 0038). The services are on three networks: `data` (PostgreSQL, API, worker), `render` (Gotenberg, API, worker, Caddy; no access to the outside) and the default one (API, worker, Caddy).
 
 ## 3. Content model and synchronization
 
