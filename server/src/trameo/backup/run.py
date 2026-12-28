@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import errno
 import fcntl
 import hashlib
 import logging
@@ -790,7 +791,11 @@ def _faulty_blobs(
         path = layout.blob(sha, key_id)
         try:
             return _sha256(path) if opener is None else _sealed_digest(opener, path)
-        except OSError as exc:  # a failing disk
+        except OSError as exc:
+            # A failing disk. Any other error, such as too many open files, may pass: it says
+            # nothing about the file.
+            if exc.errno != errno.EIO:
+                raise
             logger.warning("backup: attached file %s cannot be read: %s", sha, exc)
             return None
 
@@ -814,12 +819,15 @@ def _check_blobs(
     problems = []
     if missing:
         problems.append(f"{len(missing)} missing")
-    # A damaged file is removed when the instance has it: the next backup copies it again.
-    # Otherwise it stays: this backup may hold its only copy (#959).
-    again = [sha for sha in damaged if _source_blob(config.files_dir, sha).is_file()]
-    for sha in again:
-        with contextlib.suppress(OSError):
-            layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+    # A damaged file is removed when the instance has it intact: the next backup copies it
+    # again. Otherwise it stays: this backup may hold its only copy (#959).
+    sizes = dict(manifest.get("blobs") or [])
+    again = []
+    for sha in damaged:
+        if _holds(_source_blob(config.files_dir, sha), sha, sizes[sha]):
+            with contextlib.suppress(OSError):
+                layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+                again.append(sha)
     if again:
         problems.append(f"{len(again)} damaged, removed to be copied again")
     if len(damaged) > len(again):

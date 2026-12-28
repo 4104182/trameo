@@ -829,3 +829,12 @@ async def test_an_unreadable_attached_file_counts_as_damaged(
     result = await run.restore_backup(config, folder.name, skip_faulty_files=True)
     assert result == {"files": 4, "files_restored": 3, "files_skipped": 1}
     assert real(held) == blobs[1][0]
+
+    # An error that may pass says nothing about the files: none is removed.
+    def busy(_path: Path) -> str:
+        raise OSError(24, "Too many open files")
+
+    monkeypatch.setattr(run, "_sha256", busy)
+    with pytest.raises(OSError, match="Too many"):
+        run._check_blobs(config, layout, manifest, run._Checks([], []), every=True)
+    assert all(layout.blob(sha).is_file() for sha, _ in blobs)
