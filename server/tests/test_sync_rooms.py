@@ -17,22 +17,25 @@ class Peer:
     def __init__(self, principal: str = "alice") -> None:
         self.principal = principal
         self.received: list[bytes] = []
+        self.closed = False
 
     def send(self, data: bytes) -> None:
         self.received.append(data)
 
     def close(self) -> None:
-        pass
+        self.closed = True
 
 
 class Store:
-    """The updates of each document in memory. `gate` holds loads, `slow` holds appends."""
+    """The updates of each document in memory. `gate` holds loads, `slow` holds appends,
+    `lost` fails them."""
 
     def __init__(self) -> None:
         self.updates: dict[str, list[bytes]] = {}
         self.loads = 0
         self.gate: asyncio.Event | None = None
         self.slow: dict[bytes, asyncio.Event] = {}
+        self.lost: set[bytes] = set()
 
     async def load(self, doc_id: str) -> LoadedDoc:
         self.loads += 1
@@ -46,6 +49,8 @@ class Store:
     async def append(self, doc_id: str, payload: bytes, *args: Any) -> int:
         if payload in self.slow:
             await self.slow[payload].wait()
+        if payload in self.lost:
+            raise OSError("no space left")
         self.updates.setdefault(doc_id, []).append(payload)
         return len(self.updates[doc_id])
 
@@ -168,3 +173,71 @@ async def test_load_with_every_waiter_cancelled_is_freed() -> None:
     await _settle()
     assert hub._rooms == {}
     assert not hub._loading
+
+
+async def test_a_change_that_is_not_stored_does_not_stay_in_memory() -> None:
+    """The document is closed, its devices disconnected, and what waited for it goes on with
+    the document as it is stored (#861)."""
+    hub, store, _ = _hub()
+    await hub.apply_server_update("page", _update("a"))
+    writer, reader = Peer(), Peer()
+    for peer in (writer, reader):
+        hub.connect(peer)
+        await hub.handle(peer, SyncFrame("page", SyncStep.STEP1, b"\x00"))
+    told = len(reader.received)
+    lost, kept, ignored = _update("lost"), _update("b"), _update("c")
+    store.lost.add(lost)
+    store.slow[lost] = asyncio.Event()
+    failing = asyncio.create_task(hub.handle(writer, SyncFrame("page", SyncStep.UPDATE, lost)))
+    await _settle()
+    # All of them wait for the document that is about to be closed.
+    other = asyncio.create_task(hub.handle(reader, SyncFrame("page", SyncStep.UPDATE, ignored)))
+    server = asyncio.create_task(hub.apply_server_update("page", kept))
+    late = Peer()
+    hub.connect(late)
+    joining = asyncio.create_task(hub.handle(late, SyncFrame("page", SyncStep.STEP1, b"\x00")))
+    await _settle()
+    store.slow[lost].set()
+    with pytest.raises(OSError, match="no space left"):
+        await failing
+    await asyncio.gather(other, server, joining)
+    assert writer.closed
+    assert reader.closed
+    assert not late.closed
+    assert len(reader.received) == told
+    assert sorted(_text(hub._rooms["page"].doc)) == ["a", "b"]
+    assert len(store.updates["page"]) == 2
+    for peer in (writer, reader, late):
+        await hub.disconnect(peer)
+    assert hub._rooms == {}
+
+
+async def test_a_write_cancelled_while_it_is_stored_closes_the_document() -> None:
+    hub, store, _ = _hub()
+    update = _update("a")
+    store.slow[update] = asyncio.Event()
+    peer = Peer()
+    hub.connect(peer)
+    await hub.handle(peer, SyncFrame("page", SyncStep.STEP1, b"\x00"))
+    writing = asyncio.create_task(hub.apply_server_update("page", update))
+    await _settle()
+    writing.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await writing
+    assert peer.closed
+    assert hub._rooms == {}
+
+
+async def test_nothing_is_written_with_what_holds_a_closed_document() -> None:
+    hub, store, _ = _hub()
+    lost = _update("lost")
+    store.lost.add(lost)
+    async with hub.holding(["page", "other"]) as held:
+        with pytest.raises(OSError, match="no space left"):
+            await held.apply("page", lost)
+        with pytest.raises(RuntimeError):
+            await held.apply("page", _update("a"))
+        await held.apply("other", _update("b"))
+    assert hub._rooms == {}
+    await hub.apply_server_update("page", _update("a"))
+    assert len(store.updates["page"]) == 1
