@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI
 from pycrdt import Doc, Map, Text, XmlFragment
 
-from tests.conftest import Account
+from tests.conftest import Account, MakeAccount
 from tests.test_reviews import _change
 from trameo.access.scope import cap_role
 from trameo.api.reading_list import (
@@ -220,9 +220,10 @@ async def test_what_cannot_be_saved_is_refused(client: httpx.AsyncClient, alice:
 
 @pytest.mark.db
 async def test_an_image_of_another_account_is_not_shown(
-    app: FastAPI, client: httpx.AsyncClient, alice: Account, admin: Account
+    app: FastAPI, client: httpx.AsyncClient, alice: Account, make_account: MakeAccount
 ) -> None:
-    other = (await client.post(f"{LIST}/images", headers=admin.headers, content=PNG)).json()["id"]
+    bob = await make_account()
+    other = (await client.post(f"{LIST}/images", headers=bob.headers, content=PNG)).json()["id"]
     saved = await client.post(
         LIST,
         headers=alice.headers,
