@@ -260,6 +260,69 @@ def _rotate_secrets_key() -> None:
     asyncio.run(run())
 
 
+def _rewrite_page_links(*, yes: bool) -> None:
+    """Turns the web links to pages of this instance into page links (#806)."""
+    from trameo.api.bootstrap import build_services
+    from trameo.api.link_rewrite import instance_origin, other_sessions, rewrite_page_links
+    from trameo.db.engine import lifespan_engine
+    from trameo.plugins.loader import activate
+
+    settings = get_settings()
+    origin = instance_origin(settings.public_url)
+    if origin is None:
+        print(
+            "TRAMEO_PUBLIC_URL is not set: only the links written /p/<id> are recognized, not "
+            "those that start with the address of the instance."
+        )
+
+    async def run() -> None:
+        async with lifespan_engine(str(settings.database_url)) as engine:
+            if yes and await other_sessions(engine):
+                sys.exit(
+                    "The database is in use: stop the API and the worker first, then run again."
+                )
+            # The search index reads the blocks of the modules, as in the API.
+            activate(
+                settings.modules_dir,
+                safe_mode=settings.modules_safe_mode,
+                limit_mb=settings.modules_max_mb,
+            )
+            services = build_services(engine, settings)
+            links = pages = 0
+            workspace = None
+            async for report in rewrite_page_links(services, [origin] if origin else [], apply=yes):
+                if report.workspace != workspace:
+                    workspace = report.workspace
+                    print(f"\n{workspace}")
+                found = report.found
+                page = f"{report.title or 'Untitled'} ({report.page_id})"
+                links += found.links
+                pages += bool(found.links)
+                details = [f"{found.links} link(s)"] if found.links else []
+                for count, why in (
+                    (found.formatted, "left as they are: formatted"),
+                    (found.commented, "left as they are: in a commented passage"),
+                    (found.unknown, "left as they are: no such page in the workspace"),
+                ):
+                    if count:
+                        details.append(f"{count} {why}")
+                if details:
+                    print(
+                        f"  {report.title or 'Untitled'} ({report.page_id}): {'; '.join(details)}"
+                    )
+                for address in found.bare:
+                    print(f"  {page}: text {address}")
+            if yes:
+                print(f"\n{links} link(s) rewritten in {pages} page(s). Start the API again.")
+            else:
+                print(
+                    f"\n{links} link(s) to rewrite in {pages} page(s). Nothing was changed: stop "
+                    "the API and the worker, make a backup, then run again with --yes."
+                )
+
+    asyncio.run(run())
+
+
 def _module(args: argparse.Namespace) -> None:
     from trameo.plugins import pack
 
@@ -326,6 +389,13 @@ def main(argv: list[str] | None = None) -> None:
             "MCP servers, automations, notification channels); push subscriptions end"
         ),
     )
+    rewrite = sub.add_parser(
+        "rewrite-page-links",
+        help="turn the web links to pages of this instance into page links (API stopped)",
+    )
+    rewrite.add_argument(
+        "--yes", action="store_true", help="rewrite them; without it, only list them"
+    )
     module = sub.add_parser("module", help="build and sign extension module packages")
     module_sub = module.add_subparsers(dest="action", required=True)
     pack = module_sub.add_parser("pack", help="zip a module's folder into a package")
@@ -360,6 +430,8 @@ def main(argv: list[str] | None = None) -> None:
                 allow_clear=getattr(args, "allow_clear", False),
                 allow_unsigned=getattr(args, "allow_unsigned", False),
             )
+        case "rewrite-page-links":
+            _rewrite_page_links(yes=args.yes)
         case "module":
             _module(args)
         case "generate-secrets-key":

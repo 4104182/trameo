@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
-from urllib.parse import urlsplit
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -18,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from trameo.api.automation_actions import owned_item, template_blocks
 from trameo.api.errors import ApiError
+from trameo.api.link_rewrite import instance_origin
 from trameo.api.security import CurrentUser, ServicesDep
 from trameo.api.v1.pages import page_access
 from trameo.api.v1.workspaces import require
@@ -154,19 +154,15 @@ def _refused(exc: Exception) -> ApiError:
     return ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "page_write_refused", str(exc))
 
 
-def _origin(url: str | None) -> str | None:
-    if not url:
-        return None
-    parts = urlsplit(url)
-    return f"{parts.scheme}://{parts.netloc}".lower() if parts.scheme and parts.netloc else None
-
-
 def _instance_bases(services: Services, request: Request) -> tuple[str, ...]:
     """Origins at which this instance is reached, so that a link to `<origin>/p/<id>`
     becomes a page link (#782): the configured public address, and the one of this request."""
     bases = {
         origin
-        for origin in (_origin(services.settings.public_url), _origin(str(request.base_url)))
+        for origin in (
+            instance_origin(services.settings.public_url),
+            instance_origin(str(request.base_url)),
+        )
         if origin is not None
     }
     return tuple(bases)
