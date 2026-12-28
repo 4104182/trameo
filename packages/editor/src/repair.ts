@@ -1,0 +1,180 @@
+/**
+ * Containers emptied by a merge (#982).
+ *
+ * Yjs merges the children of a block, not what its type asks for: when two devices each
+ * delete a different item of the same list, the list ends up empty, which the editor cannot
+ * show. Such a container gets back the least it needs, an empty line, before the editor
+ * reads it. It is never deleted: an item another device added to it, not received yet,
+ * would go with it.
+ */
+import { type Editor, Extension, type JSONContent } from "@tiptap/core";
+import { Fragment, type NodeType, type Node as PMNode, type Schema } from "@tiptap/pm/model";
+import { prosemirrorJSONToYXmlFragment, ySyncPluginKey } from "@tiptap/y-tiptap";
+import * as Y from "yjs";
+
+const REPAIR_ORIGIN = "trameo-repair";
+
+type Container = Y.XmlFragment | Y.XmlElement;
+
+/** The blocks a container has, as far as its type is concerned; null when one is unknown. */
+function childrenOf(container: Container, schema: Schema): Fragment | null {
+  const children: PMNode[] = [];
+  for (const child of container.toArray()) {
+    if (child instanceof Y.XmlText) {
+      if (child.length > 0) children.push(schema.text("x"));
+      continue;
+    }
+    const type = child instanceof Y.XmlElement ? schema.nodes[child.nodeName] : undefined;
+    if (!type) return null;
+    try {
+      children.push(type.create());
+    } catch {
+      return null; // an attribute without a default
+    }
+  }
+  return Fragment.from(children);
+}
+
+/** What a container misses, and where: null when it misses nothing, or cannot be completed. */
+function missing(
+  type: NodeType,
+  children: Fragment,
+  schema: Schema,
+): { index: number; nodes: Fragment } | null {
+  if (type.validContent(children)) return null;
+  const after = type.contentMatch.matchFragment(children)?.fillBefore(Fragment.empty, true);
+  let found = after ? { index: children.childCount, nodes: after } : null;
+  if (!found) {
+    const before = type.contentMatch.fillBefore(children, true);
+    if (before) found = { index: 0, nodes: before };
+  }
+  if (!found?.nodes.childCount) return null;
+  // A row may have no cell for the schema, but it is not a row one can write in.
+  const { tableRow, tableCell } = schema.nodes;
+  const nodes: PMNode[] = [];
+  found.nodes.forEach((node) => {
+    const cell = node.type === tableRow && !node.childCount ? tableCell?.createAndFill() : null;
+    nodes.push(cell ? node.copy(Fragment.from(cell)) : node);
+  });
+  return { index: found.index, nodes: Fragment.from(nodes) };
+}
+
+function toYjs(node: PMNode): Y.XmlElement {
+  const element = new Y.XmlElement(node.type.name);
+  for (const [name, value] of Object.entries(node.attrs)) {
+    if (value !== null && value !== undefined) element.setAttribute(name, value);
+  }
+  const children: Y.XmlElement[] = [];
+  node.forEach((child) => {
+    children.push(toYjs(child));
+  });
+  element.insert(0, children);
+  return element;
+}
+
+/** Completes these containers; returns how many needed it. */
+function complete(containers: Iterable<Container>, fragment: Y.XmlFragment, schema: Schema) {
+  const pending: { container: Container; index: number; nodes: Fragment }[] = [];
+  for (const container of containers) {
+    const root = container === fragment;
+    // An empty page is a new page, which the editor fills itself.
+    if (root && container.length === 0) continue;
+    const type = root ? schema.topNodeType : schema.nodes[(container as Y.XmlElement).nodeName];
+    const children = type && !type.isLeaf ? childrenOf(container, schema) : null;
+    const found = type && children ? missing(type, children, schema) : null;
+    if (found) pending.push({ container, ...found });
+  }
+  if (pending.length === 0) return 0;
+  const apply = () => {
+    for (const { container, index, nodes } of pending) {
+      const added: Y.XmlElement[] = [];
+      nodes.forEach((node) => {
+        added.push(toYjs(node));
+      });
+      // `index` counts the texts that hold something: at the start or at the end.
+      container.insert(index === 0 ? 0 : container.length, added);
+    }
+  };
+  if (fragment.doc) fragment.doc.transact(apply, REPAIR_ORIGIN);
+  else apply();
+  return pending.length;
+}
+
+/** Completes the containers of a page that miss a block they need; returns how many. */
+export function repairFragment(fragment: Y.XmlFragment, schema: Schema): number {
+  const all: Container[] = [];
+  const walk = (container: Container) => {
+    all.push(container);
+    for (const child of container.toArray()) if (child instanceof Y.XmlElement) walk(child);
+  };
+  walk(fragment);
+  return complete(all, fragment, schema);
+}
+
+/** The containers of the page whose children a transaction changed. */
+function changedContainers(transaction: Y.Transaction, fragment: Y.XmlFragment): Container[] {
+  const found: Container[] = [];
+  for (const [type, keys] of transaction.changed as Map<unknown, Set<string | null>>) {
+    if (!(type instanceof Y.XmlFragment) || !keys.has(null)) continue;
+    let top: unknown = type;
+    let deleted = false;
+    while (top instanceof Y.XmlElement && top.parent) {
+      deleted ||= top._item?.deleted === true;
+      top = top.parent;
+    }
+    if (top === fragment && !deleted) found.push(type);
+  }
+  return found;
+}
+
+/**
+ * Repairs the page when it opens, then after each change that comes from elsewhere, before
+ * the editor sees it. Only where the person can write: the change goes to the others.
+ */
+export const ContentRepair = Extension.create<
+  { fragment: Y.XmlFragment | null },
+  { stop: (() => void) | null }
+>({
+  name: "trameoContentRepair",
+  addOptions: () => ({ fragment: null }),
+  addStorage: () => ({ stop: null }),
+  onBeforeCreate() {
+    const { fragment } = this.options;
+    const { editor } = this;
+    const doc = fragment?.doc;
+    if (!fragment || !doc) return;
+    if (editor.options.editable) repairFragment(fragment, editor.schema);
+    const check = (transaction: Y.Transaction) => {
+      // What is typed in an editor is valid already.
+      if (transaction.origin === ySyncPluginKey || transaction.origin === REPAIR_ORIGIN) return;
+      if (!editor.options.editable) return;
+      complete(changedContainers(transaction, fragment), fragment, editor.schema);
+    };
+    doc.on("beforeObserverCalls", check);
+    this.storage.stop = () => doc.off("beforeObserverCalls", check);
+  },
+  onDestroy() {
+    this.storage.stop?.();
+    this.storage.stop = null;
+  },
+});
+
+/** Whether the editor hides content of the page that it cannot show. */
+export function hidesContent(editor: Editor): boolean {
+  return Boolean(ySyncPluginKey.getState(editor.state)?.binding?.invalidContentError);
+}
+
+/** Puts back the content of a version, even over content the editor cannot show. */
+export function restoreContent(editor: Editor, content: JSONContent): void {
+  if (JSON.stringify(editor.getJSON()) === JSON.stringify(content) && !hidesContent(editor)) return;
+  if (!hidesContent(editor)) {
+    editor.commands.setContent(content, { emitUpdate: true });
+    return;
+  }
+  // The editor refuses every change meanwhile: written in the shared document instead.
+  const fragment = ySyncPluginKey.getState(editor.state)?.type as Y.XmlFragment;
+  fragment.doc?.transact(() => {
+    fragment.delete(0, fragment.length);
+    prosemirrorJSONToYXmlFragment(editor.schema, content, fragment);
+  }, REPAIR_ORIGIN);
+}

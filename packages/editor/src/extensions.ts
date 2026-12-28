@@ -19,6 +19,7 @@ import { type PresenceHost, RemoteCursors } from "./presence.ts";
 import { preservingExtensions, type UnknownContent } from "./preserve.ts";
 import { AiProposals, type EditHost } from "./proposals.ts";
 import type { BlockRegistry } from "./registry.ts";
+import { ContentRepair } from "./repair.ts";
 import { type RowTemplateHost, RowTemplateSupport } from "./row-template.ts";
 import { type SyncedHost, SyncedSupport } from "./synced.ts";
 
@@ -80,6 +81,7 @@ export function editorExtensions({
   return [
     ...registry.extensions,
     ...preservingExtensions(unknown),
+    ContentRepair.configure({ fragment: doc.getXmlFragment(CONTENT_FIELD) }),
     // The undo history is Yjs's, given by Collaboration.
     Collaboration.configure({ document: doc, field: CONTENT_FIELD }),
     Dropcursor.configure({ color: "var(--tr-accent)", width: 2 }),

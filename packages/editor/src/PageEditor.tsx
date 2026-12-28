@@ -23,6 +23,7 @@ import type { PresenceHost } from "./presence.ts";
 import { scanUnknown, type UnknownContent, watchUnknown } from "./preserve.ts";
 import { type EditHost, editSlashItem, editToolbarItem, imageSlashItem } from "./proposals.ts";
 import type { BlockRegistry } from "./registry.ts";
+import { hidesContent, repairFragment } from "./repair.ts";
 import type { RowTemplateHost } from "./row-template.ts";
 import { SlashCommand } from "./slash.tsx";
 import type { SyncedHost } from "./synced.ts";
@@ -227,6 +228,10 @@ export function PageEditor({
         setBrokenFor(extensions);
       },
       editable: editable && !broken,
+      // The content fits again: repaired from another device, or a version restored (#982).
+      onTransaction: ({ editor: e }) => {
+        if (!hidesContent(e)) setBrokenFor(null);
+      },
       onCreate: ({ editor: e }) => {
         if (autofocus) focusOnOpening(e);
       },
@@ -243,6 +248,8 @@ export function PageEditor({
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
+    // The page can be written in from now on: it is repaired if it could not be until then.
+    if (editable && broken) repairFragment(doc.getXmlFragment(CONTENT_FIELD), editor.schema);
     const next = editable && !broken;
     if (editor.isEditable === next) return;
     editor.setEditable(next, false);
@@ -250,7 +257,7 @@ export function PageEditor({
     editor.view.dispatch(
       editor.state.tr.setMeta(EDITABLE_META, next).setMeta("addToHistory", false),
     );
-  }, [editor, editable, broken]);
+  }, [editor, editable, broken, doc]);
 
   useEffect(() => {
     if (!onEditor || !editor) return;
