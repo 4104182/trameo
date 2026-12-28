@@ -232,7 +232,13 @@ Nothing is merged automatically: the restored state wins. A tab left open, an ol
 ### On a new machine
 
 1. Install Trameo as usual (`.env` with the _same_ `POSTGRES_PASSWORD` or a new one, it does not matter), without starting it. For encrypted backups, set the same `TRAMEO_BACKUP_RECIPIENTS` again, and give the identity to the restore (section 6, step 3).
-2. Copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`).
+2. Create the volumes, without starting anything:
+
+   ```bash
+   docker compose create
+   ```
+
+   Then copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`).
 3. Start only the database, then restore and start everything:
 
    ```bash
