@@ -32,6 +32,11 @@ def _rewrite(doc: Doc[Any], anchors: tuple[Any, ...] = ()) -> Rewritten:
 
 def _content(doc: Doc[Any]) -> list[dict[str, Any]]:
     content: list[dict[str, Any]] = fragment_to_json(doc.get(CONTENT, type=XmlFragment))["content"]
+    for block in content:
+        for node in block.get("content", []):
+            # The marks of a text come in no given order.
+            if "marks" in node:
+                node["marks"].sort(key=lambda mark: str(mark["type"]))
     return content
 
 
