@@ -186,6 +186,27 @@ it("keeps a table whose rows lost all their cells", () => {
   expect(editor.state.doc.child(1).childCount).toBe(2);
 });
 
+it("leaves a row covered by the merged cells above as it is", () => {
+  const cell = '<td colspan="2" rowspan="2"><p>all</p></td>';
+  const { doc } = mountEditor({ html: `<p>a</p><table><tr>${cell}</tr><tr></tr></table>` });
+  const table = doc.getXmlFragment("content").get(1) as Y.XmlElement;
+  expect(table.toArray().map((row) => (row as Y.XmlElement).length)).toEqual([1, 0]);
+  const again = copy(doc);
+  const before = Y.encodeStateVector(again);
+  mountEditor({ doc: again, options });
+  expect(Y.encodeStateVector(again)).toEqual(before);
+  // Changed on another device while this one has the page open.
+  const other = copy(again);
+  const row = (other.getXmlFragment("content").get(1) as Y.XmlElement).get(1) as Y.XmlElement;
+  row.insert(0, [new Y.XmlElement("tableCell")]);
+  sync(again, other);
+  row.delete(0, 1);
+  sync(again, other);
+  expect((again.getXmlFragment("content").get(1) as Y.XmlElement).toString()).not.toMatch(
+    /<\/tablecell><\/tablerow><tablerow><tablecell/i,
+  );
+});
+
 it("deletes the only column left", () => {
   const { b } = merged(
     columns(3),
@@ -252,6 +273,25 @@ it("stays up to date with a text both bold and code (#996)", async () => {
   expect(text).toContain("X");
   // The word keeps its two marks, for the devices that have not been updated too.
   expect(text).toMatch(/<bold>.*<code>|<code>.*<bold>/);
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+it("warns who only reads, then repairs the page once it can be edited", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const doc = locked();
+  const element = document.createElement("div");
+  const root = createRoot(element);
+  const render = (editable: boolean) =>
+    act(async () => {
+      root.render(createElement(PageEditor, { doc, registry, editable }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  await render(false);
+  expect(element.querySelector("[role=alert]")).not.toBeNull();
+  await render(true);
+  expect(element.querySelector("[role=alert]")).toBeNull();
+  expect(doc.getXmlFragment("content").toString()).toContain("<listitem>");
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });

@@ -35,15 +35,26 @@ function childrenOf(container: Container, schema: Schema): Fragment | null {
   return Fragment.from(children);
 }
 
+/**
+ * Whether a table lost all its cells. The schema accepts rows without cells, which the
+ * table then drops. A single row may have none: the merged cells above cover it.
+ */
+function isBareTable(table: unknown): boolean {
+  return (
+    table instanceof Y.XmlElement &&
+    table.nodeName === "table" &&
+    table.toArray().every((row) => row instanceof Y.XmlElement && row.length === 0)
+  );
+}
+
 /** What a container misses, and where: null when it misses nothing, or cannot be completed. */
 function missing(
   type: NodeType,
   children: Fragment,
   schema: Schema,
+  bareTable: boolean,
 ): { index: number; nodes: Fragment } | null {
-  // The schema accepts a row without cells, which the table then drops as a whole.
-  const bareRow = type === schema.nodes.tableRow && children.childCount === 0;
-  if (bareRow) {
+  if (type === schema.nodes.tableRow && bareTable) {
     const cell = schema.nodes.tableCell?.createAndFill();
     return cell ? { index: 0, nodes: Fragment.from(cell) } : null;
   }
@@ -86,7 +97,8 @@ function complete(containers: Iterable<Container>, fragment: Y.XmlFragment, sche
     if (root && container.length === 0) continue;
     const type = root ? schema.topNodeType : schema.nodes[(container as Y.XmlElement).nodeName];
     const children = type && !type.isLeaf ? childrenOf(container, schema) : null;
-    const found = type && children ? missing(type, children, schema) : null;
+    const found =
+      type && children ? missing(type, children, schema, isBareTable(container.parent)) : null;
     if (found) pending.push({ container, ...found });
   }
   if (pending.length === 0) return 0;
