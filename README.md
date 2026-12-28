@@ -4,7 +4,7 @@ Trameo is a **local-first**, self-hosted application for notes and knowledge, un
 
 - [User guide](docs/users/README.md) (English and French): using Trameo, [installing and updating a server](docs/users/en/installation.md), [backing up and restoring](docs/users/en/backup.md)
 - [Importing notes](docs/import.md) from Obsidian, Notion, Joplin, AFFiNE or Markdown
-- [Architecture](docs/architecture.md) and [decisions](docs/adr/)
+- [Architecture](docs/architecture.md) and [decisions](specs/adr/)
 - [Contributing](AGENTS.md): development, tests, branches, releases and hotfixes
 - [Security policy](SECURITY.md): report a vulnerability in private
 
