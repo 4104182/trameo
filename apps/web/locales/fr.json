@@ -1831,6 +1831,7 @@
   "The request and these pages go to {{provider}} ({{model}}).": "La demande et ces pages partent chez {{provider}} ({{model}}).",
   "The rest of the window still works. Try again, or open another page.": "Le reste de la fenêtre fonctionne toujours. Réessayez, ou ouvrez une autre page.",
   "The result is not a valid number.": "Le résultat n'est pas un nombre valide.",
+  "The result is too long: the next steps do not get all of it.": "Le résultat est trop long : les étapes suivantes n'en reçoivent pas la totalité.",
   "The run is taking long; see its log later.": "L'exécution prend du temps ; consultez son journal plus tard.",
   "the run took longer than allowed": "l'exécution a duré plus longtemps que permis",
   "The secret URL only": "L'URL secrète seulement",
