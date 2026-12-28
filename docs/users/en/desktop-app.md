@@ -47,6 +47,8 @@ Download the installer of the new version and open it: it replaces the previous 
 
 Use the application of the same version as your server. When they differ, a bar at the top of the window says so, with both versions; close it with **Close** until the next start.
 
+The bar also has a link, **Download Trameo … for Windows**, to the installer in the version of the server. It opens in your browser; then open the file once downloaded. There is no link when the server runs a version that is not published, such as a development version.
+
 ![The application warns that the server runs another version](images/desktop-version-warning.png)
 
 ## Limitations

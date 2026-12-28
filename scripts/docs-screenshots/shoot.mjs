@@ -711,7 +711,8 @@ async function shoot(page, lang, t, data) {
   await desktopConnectScene(lang, t, data, out);
   await phoneConnectScene(lang, t, data, out);
   await desktopBrowserOnlyScene(lang, t, data, out);
-  await versionWarningScene(lang, t, data, out);
+  await versionWarningScene(lang, data, out, "windows");
+  await versionWarningScene(lang, data, out, "android");
   await modulesChangedScene(lang, t, data, out);
   await phoneScene(lang, t, data, out);
 
@@ -3967,20 +3968,23 @@ async function desktopBrowserOnlyScene(lang, t, data, out) {
   }
 }
 
-// The application warns when its server runs another version (#353).
-async function versionWarningScene(lang, _t, data, out) {
+// The application warns when its server runs another version (#353), with a link to the
+// matching download (#928): on Windows, and on Android for an older server.
+async function versionWarningScene(lang, data, out, platform) {
+  const phone = platform === "android";
   const context = await data.browser.newContext({
     baseURL: BASE,
-    viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    viewport: phone ? { width: 390, height: 844 } : VIEWPORT,
+    deviceScaleFactor: phone ? 2 : 1,
+    ...(phone && { isMobile: true, hasTouch: true, userAgent: PHONE_AGENT }),
     colorScheme: "light",
     reducedMotion: "reduce",
     locale: LOCALES[lang],
   });
   try {
-    await context.addInitScript(() => {
-      window.__TRAMEO_NATIVE__ = { platform: "windows", version: "0.3.0" };
-    });
+    await context.addInitScript((name) => {
+      window.__TRAMEO_NATIVE__ = { platform: name, version: "0.5.0" };
+    }, platform);
     await context.route("**/native/state", (route) =>
       route.fulfill({ json: { server: "https://notes.example.org" } }),
     );
@@ -3988,7 +3992,7 @@ async function versionWarningScene(lang, _t, data, out) {
     await context.route("**/api/v1/instance", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      await route.fulfill({ response, json: json.version ? { ...json, version: "0.2.0" } : json });
+      await route.fulfill({ response, json: json.version ? { ...json, version: "0.4.3" } : json });
     });
     await ok(
       await context.request.post("/api/v1/auth/login", {
@@ -3998,8 +4002,8 @@ async function versionWarningScene(lang, _t, data, out) {
     );
     const own = await context.newPage();
     await own.goto(BASE);
-    await own.getByRole("alert").filter({ hasText: "0.3.0" }).waitFor();
-    await saveShot(own, out, lang, "desktop-version-warning");
+    await own.getByRole("alert").filter({ hasText: "0.5.0" }).getByRole("link").waitFor();
+    await saveShot(own, out, lang, phone ? "phone-version-warning" : "desktop-version-warning");
   } finally {
     await context.close();
   }

@@ -128,7 +128,7 @@ import { FilesDisplay, FilesValue } from "./file-values.tsx";
 import { FormulaDialog, formulaErrorMessage } from "./formula.tsx";
 import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
-import { navigateToPage } from "./navigation.ts";
+import { navigateToPage, pagePath } from "./navigation.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
 import { usePageTitles } from "./page-titles.ts";
@@ -138,6 +138,7 @@ import { RollupDialog, rollupErrorMessage } from "./rollup.tsx";
 import { renameInTemplate } from "./row-template.tsx";
 import { type User, useUser } from "./session.tsx";
 import { holdDocument, useDocument } from "./sync.ts";
+import { openPageInNewTab } from "./tabs.tsx";
 import { ColorPicker, tagStyle } from "./tags.tsx";
 import { useProperties, useWorkspace } from "./workspace.tsx";
 
@@ -896,7 +897,7 @@ function relationCandidates(tree: TreeSnapshot, property: PropertyRecord) {
 }
 
 /** A page linked by a relation: its title, opening the page (#318). */
-function RelationChip({
+export function RelationChip({
   id,
   title,
   onRemove,
@@ -917,12 +918,15 @@ function RelationChip({
     >
       {knot ? <Knot /> : <FileText className="size-3 shrink-0 text-fg-faint" aria-hidden />}
       <a
-        href={`#/p/${id}`}
+        href={pagePath(id)}
         className="truncate hover:underline"
         onClick={(event) => {
-          event.preventDefault();
           event.stopPropagation();
-          navigateToPage(id);
+          // With another modifier, the browser's own way (new window, download).
+          if (event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          if (event.ctrlKey || event.metaKey) openPageInNewTab(id);
+          else navigateToPage(id);
         }}
       >
         {title}

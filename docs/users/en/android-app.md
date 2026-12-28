@@ -44,6 +44,16 @@ Download the APK of the new version and open it: it replaces the previous versio
 
 Use the application of the same version as your server. When they differ, a bar at the top of the window says so, with both versions; close it with **Close** until the next start.
 
+The bar also has a link, **Download Trameo … for Android**, to the APK in the version of the server. It opens in your browser; then open the file once downloaded. There is no link when the server runs a version that is not published, such as a development version.
+
+When the server is older than the application, Android refuses to install the older version over the newer one, and the bar says so:
+
+1. Wait for **Synced** at the top of a page: uninstalling erases the changes not sent yet.
+2. Download the APK with the link of the bar.
+3. Uninstall Trameo, then open the downloaded file and connect again.
+
+![The application warns that the server runs an older version](images/phone-version-warning.png)
+
 ## Limitations
 
 - The server must be reached over HTTPS.

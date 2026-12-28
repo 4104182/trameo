@@ -232,7 +232,13 @@ Rien n'est fusionné automatiquement : l'état restauré l'emporte. Un onglet re
 ### Sur une nouvelle machine
 
 1. Installer Trameo comme d'habitude (`.env` avec le _même_ `POSTGRES_PASSWORD` ou un nouveau, peu importe), sans le démarrer. Pour des sauvegardes chiffrées, remettre les mêmes `TRAMEO_BACKUP_RECIPIENTS`, et donner l'identité à la restauration (§ 6, étape 3).
-2. Recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`).
+2. Créer les volumes, sans rien démarrer :
+
+   ```bash
+   docker compose create
+   ```
+
+   Puis recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`).
 3. Démarrer seulement la base, puis restaurer et tout démarrer :
 
    ```bash
