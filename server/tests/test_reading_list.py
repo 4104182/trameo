@@ -17,13 +17,16 @@ from trameo.api.reading_list import (
     CONNECTION_TTL,
     MAX_PENDING,
     ReadingConnections,
+    SavedFiles,
     clean_url,
     image_type,
+    without_sources,
 )
 from trameo.api.v1.reading_list import code_limiter, collect_limiter, start_limiter
 from trameo.blocks import fragment_to_json
 from trameo.documents.tree import PAGES, PageNode, read_tree
 from trameo.identity.credentials import token_hash
+from trameo.transfer.markdown_in import Options, convert
 from trameo.workspaces.service import root_doc_id
 
 LIST = "/api/v1/reading-list"
@@ -116,6 +119,31 @@ def test_an_item_moved_or_in_the_trash_is_not_in_the_list() -> None:
         pages[str(uuid4())] = Map({"title": Text("no date"), "savedUrl": "https://example.org/"})
         pages[str(uuid4())] = Map({"title": Text("no address"), "savedAt": 5.0, "savedUrl": 3})
     assert [n.title for n in read_tree(doc) if n.reading] == ["item"]
+
+
+def test_a_text_too_long_to_be_laid_out_is_kept_as_it_is() -> None:
+    """A long table, as many blocks as cells: it was dropped with the text around (#962)."""
+    row = "| " + " | ".join("x" * 10) + " |"
+    text = "\n".join(["Before.", "", row, "|" + " --- |" * 10, *[row] * 5_600, "", "After."])
+    outcome = convert(text, SavedFiles({}), Options(origin="web"))
+    [block] = without_sources(outcome.doc["content"])
+    assert block["type"] == "codeBlock"
+    assert block["content"] == [{"type": "text", "text": text}]
+
+
+def test_online_images_become_links() -> None:
+    text = "![A \\[b\\](c)](https://example.org/a.png)\n\n![](https://example.org/b.png)"
+    outcome = convert(text, SavedFiles({}), Options(origin="web"))
+    assert [block["type"] for block in outcome.doc["content"]] == ["importedBlock"] * 2
+    links = [
+        (node["text"], node["marks"][0]["attrs"]["href"])
+        for block in without_sources(outcome.doc["content"])
+        for node in block.get("content", [])
+    ]
+    assert links == [
+        ("A [b](c)", "https://example.org/a.png"),
+        ("https://example.org/b.png", "https://example.org/b.png"),
+    ]
 
 
 # --- Saving ------------------------------------------------------------------------------

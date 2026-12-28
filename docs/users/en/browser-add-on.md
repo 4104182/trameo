@@ -85,3 +85,4 @@ The add-on stays connected to your server.
 - A page is saved as text and images: a video becomes a link, and a form or an application is not kept.
 - An image over 8 MB, or in SVG format, stays a link, as do those after the hundredth.
 - A text of more than a million characters is cut.
+- A page with an extremely long table is kept as plain text, in one block of code.

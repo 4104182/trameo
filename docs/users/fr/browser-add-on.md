@@ -85,3 +85,4 @@ L'extension reste connectée à votre serveur.
 - Une page est enregistrée sous forme de texte et d'images : une vidéo devient un lien, et un formulaire ou une application n'est pas conservé.
 - Une image de plus de 8 Mo, ou au format SVG, reste un lien, comme celles qui suivent la centième.
 - Un texte de plus d'un million de caractères est coupé.
+- Une page avec un tableau extrêmement long est gardée en texte brut, dans un seul bloc de code.
