@@ -9,7 +9,7 @@
  */
 import { type Editor, Extension, type JSONContent } from "@tiptap/core";
 import { Fragment, type NodeType, type Node as PMNode, type Schema } from "@tiptap/pm/model";
-import { prosemirrorJSONToYXmlFragment, ySyncPluginKey } from "@tiptap/y-tiptap";
+import { prosemirrorToYXmlFragment, ySyncPluginKey } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
 
 const REPAIR_ORIGIN = "trameo-repair";
@@ -41,6 +41,12 @@ function missing(
   children: Fragment,
   schema: Schema,
 ): { index: number; nodes: Fragment } | null {
+  // The schema accepts a row without cells, which the table then drops as a whole.
+  const bareRow = type === schema.nodes.tableRow && children.childCount === 0;
+  if (bareRow) {
+    const cell = schema.nodes.tableCell?.createAndFill();
+    return cell ? { index: 0, nodes: Fragment.from(cell) } : null;
+  }
   if (type.validContent(children)) return null;
   const after = type.contentMatch.matchFragment(children)?.fillBefore(Fragment.empty, true);
   let found = after ? { index: children.childCount, nodes: after } : null;
@@ -49,7 +55,6 @@ function missing(
     if (before) found = { index: 0, nodes: before };
   }
   if (!found?.nodes.childCount) return null;
-  // A row may have no cell for the schema, but it is not a row one can write in.
   const { tableRow, tableCell } = schema.nodes;
   const nodes: PMNode[] = [];
   found.nodes.forEach((node) => {
@@ -167,14 +172,19 @@ export function hidesContent(editor: Editor): boolean {
 /** Puts back the content of a version, even over content the editor cannot show. */
 export function restoreContent(editor: Editor, content: JSONContent): void {
   if (JSON.stringify(editor.getJSON()) === JSON.stringify(content) && !hidesContent(editor)) return;
+  const fragment = ySyncPluginKey.getState(editor.state)?.type as Y.XmlFragment;
+  // Before touching the page: throws on a block this editor does not know.
+  const node = editor.schema.nodeFromJSON(content);
   if (!hidesContent(editor)) {
-    editor.commands.setContent(content, { emitUpdate: true });
+    editor.commands.setContent(node, { emitUpdate: true });
+    // The version may have been saved while it missed something.
+    repairFragment(fragment, editor.schema);
     return;
   }
   // The editor refuses every change meanwhile: written in the shared document instead.
-  const fragment = ySyncPluginKey.getState(editor.state)?.type as Y.XmlFragment;
   fragment.doc?.transact(() => {
     fragment.delete(0, fragment.length);
-    prosemirrorJSONToYXmlFragment(editor.schema, content, fragment);
+    prosemirrorToYXmlFragment(node, fragment);
   }, REPAIR_ORIGIN);
+  repairFragment(fragment, editor.schema);
 }
