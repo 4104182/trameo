@@ -6,6 +6,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+A reading list for web pages, a browser add-on that fills it, and signed backups. [Notes](docs/releases/v0.5.0.md)
+
+### Added
+
+- Reading list: keep the address or the whole text of a web page, to read it later, even offline (#889).
+- Browser add-on for Firefox, Firefox for Android, Chrome, Edge and Brave, which saves the page shown (#890, #891).
+- Right-click menus on the links to pages and in the sidebar (#783).
+- Signature of the backups, with `TRAMEO_BACKUP_SIGNING_KEY`.
+- `trameo rewrite-page-links` turns the old web links to pages into page links (#806).
+- `trameo backup restore --skip-faulty-files` restores a backup without its damaged files (#959).
+- Links open with the keyboard (#866).
+- A page of the guide to connect Claude, ChatGPT and other AI tools (#760).
+
+### Changed
+
+- `docker-compose.yml`: each service only reaches the ones it needs. Download the file again when updating.
+- A restore reads every attached file before it changes anything (#959).
+- An application that asks to connect and is not authorized is forgotten after a day (#863).
+
+### Fixed
+
+- Changes made to the same list, table, columns or word on two devices no longer lock the page (#982, #996).
+- A page is merged once, with what is written meanwhile (#882), and a change that could not be stored is not lost (#861).
+- A page stays usable when one of its database views cannot be drawn (#885), and a chart leaves out a row whose date does not exist (#864).
+- Button steps and charts can be created over plain HTTP (#868).
+- An automation started by a new page finds this page (#958).
+- The window of unsent changes opens on Windows and Android after a restore of the server (#960).
+- The history of a run says when a result was not kept whole (#884).
+- A discussion can be resolved past the limit of comments of a page (#883).
+
+### Security
+
+- A backup replaced or changed by someone else is refused when the instance signs its backups.
+- A page restricted to local AI models stays with them, also through automations.
+- The PDF service no longer reaches the database, nor the outside.
+- Imports, cover images and comments have stricter limits on memory and disk space.
+
 ## [0.4.3] - 2026-12-26
 
 A security release, with no new feature. [Notes](docs/releases/v0.4.3.md)
@@ -155,7 +194,9 @@ The first release. [Notes](docs/releases/v0.1.0.md)
 - Block editor, nested pages, folders, tags, properties, templates, databases, search, comments, AI assistant.
 - Workspaces with members and roles, imports and exports, offline work, administration, proven backups.
 
-[Unreleased]: https://github.com/amigne/trameo/compare/v0.4.2...dev
+[Unreleased]: https://github.com/amigne/trameo/compare/v0.5.0...dev
+[0.5.0]: https://github.com/amigne/trameo/compare/v0.4.3...v0.5.0
+[0.4.3]: https://github.com/amigne/trameo/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/amigne/trameo/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/amigne/trameo/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/amigne/trameo/compare/v0.3.6...v0.4.0
