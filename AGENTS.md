@@ -150,22 +150,31 @@ The server writes `1.2.0-dev` as `1.2.0.dev0` (PEP 440).
 
 Only on the maintainer's decision, once every issue of `X.Y.Z` is done. Each step needs a green CI.
 
-1. Audit the quality and security of the whole project. Each finding becomes an issue, or a private advisory for a vulnerability. Critical, high and medium ones are for `X.Y.Z`; low ones for the next patch version; `priority:information` ones are left to the maintainer.
-2. Handle the findings for `X.Y.Z`, then audit again, until an audit finds nothing of medium severity or higher.
-3. Open a pull request from `dev-X.Y.Z` to `dev`, and merge it.
-4. Create an issue for the release. In its branch, created from `dev`, set the final version, complete `CHANGELOG.md` and write `docs/releases/vX.Y.Z.md`. Merge it into `dev`.
-5. Open a pull request from `dev` to `master`, and merge it.
-6. Once the CI has passed on the merge commit of `master`, put the tag on it:
+1. When `X.Y.Z` adds several database migrations, [merge them into one](#merging-the-migrations), in an issue handled like any other.
+2. Audit the quality and security of the whole project. Each finding becomes an issue, or a private advisory for a vulnerability. Critical, high and medium ones are for `X.Y.Z`; low ones for the next patch version; `priority:information` ones are left to the maintainer.
+3. Handle the findings for `X.Y.Z`, then start again at step 1, until an audit finds nothing of medium severity or higher.
+4. Open a pull request from `dev-X.Y.Z` to `dev`, and merge it.
+5. Create an issue for the release. In its branch, created from `dev`, set the final version, complete `CHANGELOG.md` and write `docs/releases/vX.Y.Z.md`. Merge it into `dev`.
+6. Open a pull request from `dev` to `master`, and merge it.
+7. Once the CI has passed on the merge commit of `master`, put the tag on it:
 
    ```bash
    git tag -a vX.Y.Z -m "Trameo X.Y.Z" <commit> && git push origin vX.Y.Z
    ```
 
-7. `.github/workflows/release.yml` checks the tag, `VERSION` and the CI of the commit, then publishes the Docker images, the native clients and the browser add-on, and creates the GitHub release with the notes of `docs/releases/`. Check that it ends well.
-8. Check that the user documentation is published in the wiki.
-9. Publish the private advisories fixed by the release.
+8. `.github/workflows/release.yml` checks the tag, `VERSION` and the CI of the commit, then publishes the Docker images, the native clients and the browser add-on, and creates the GitHub release with the notes of `docs/releases/`. Check that it ends well.
+9. Check that the user documentation is published in the wiki.
+10. Publish the private advisories fixed by the release.
 
 A pre-release (`X.Y.Z-rc.N`) follows the same steps; it only gets its own image tag. After the very first publication, make both packages public once (GitHub, _Packages_, settings of each package, _Change visibility_); servers would otherwise have to sign in to `ghcr.io`.
+
+### Merging the migrations
+
+Migrations added since the previous release become a single one:
+
+- A migration already published, in a release or a hotfix, is never modified.
+- The merged migration gives the same schema and transforms the data in the same way as those it replaces. This is tested on a new installation and on an update from the previous release.
+- Test instances that already applied the former migrations are corrected without losing data, so that their schema and their revision match. The maintainer names them, and must approve any deletion or reset.
 
 ## Hotfix
 
