@@ -10,14 +10,15 @@ export interface GraphEdge {
   kind: EdgeKind;
 }
 
-/** Pages drawn: pages and databases outside the trash, templates and scratchpad. */
+/** Pages drawn: pages and databases outside the trash, templates, scratchpad and
+ * reading list. */
 export function graphPages(tree: TreeSnapshot): PageRecord[] {
-  const notes = new Set(tree.scratchpad.map((note) => note.id));
+  const aside = new Set([...tree.scratchpad, ...tree.reading].map((page) => page.id));
   return [...tree.pages.values()].filter(
     (page) =>
       (page.kind === "page" || page.kind === "database") &&
       !page.isTemplate &&
-      !notes.has(page.id) &&
+      !aside.has(page.id) &&
       !tree.isInTrash(page.id),
   );
 }

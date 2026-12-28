@@ -76,6 +76,12 @@ SYNCED_REMOVED_AT = "removedAt"
 TAG_PREFIX = "tag:"
 # Root entry key of a scratchpad note (#413): its reminder day, YYYY-MM-DD.
 SCRATCHPAD = "scratchpad"
+# Root entry keys of an item of the reading list (ADR 0060): the address of the web page, and
+# when it was saved and read (ms; null: to read).
+SAVED_URL = "savedUrl"
+SAVED_AT = "savedAt"
+READ_AT = "readAt"
+MAX_SAVED_URL = 4000
 # Who may read a page with AI (#112): "off", "local" (local models only); absent: every
 # model. Inherited: the most restrictive of the page and its ancestors applies.
 AI_ACCESS = "aiAccess"
@@ -111,8 +117,21 @@ class PageNode:
     review_owner: UUID | None = None
     # Reminder day of a scratchpad note (#413), at the root of a personal workspace.
     scratchpad_at: date | None = None
+    # An item of the reading list (ADR 0060), at the root of a personal workspace.
+    saved_url: str | None = None
+    saved_at_ms: float | None = None
     # Its own AI setting (#112): "local", "off", or None (inherits).
     ai_access: str | None = None
+
+    @property
+    def reading(self) -> bool:
+        """In the reading list: not in the trash, nor moved under another page."""
+        return (
+            self.saved_url is not None
+            and self.saved_at_ms is not None
+            and self.parent_id is None
+            and self.trashed_at_ms is None
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,10 +253,17 @@ def read_tree(doc: Doc[Any]) -> list[PageNode]:
                 review_at=_day(entry.get("reviewAt")),
                 review_owner=_uuid(entry.get("reviewOwner")),
                 scratchpad_at=_day(entry.get(SCRATCHPAD)),
+                saved_url=_saved_url(entry.get(SAVED_URL)),
+                saved_at_ms=_instant(entry.get(SAVED_AT)),
                 ai_access=_ai_access(entry.get(AI_ACCESS)),
             )
         )
     return nodes
+
+
+def _saved_url(value: object) -> str | None:
+    kept = isinstance(value, str) and 0 < len(value) <= MAX_SAVED_URL
+    return _text(str(value)) if kept else None
 
 
 def _ai_access(value: object) -> str | None:

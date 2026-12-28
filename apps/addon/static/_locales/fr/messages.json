@@ -1,0 +1,6 @@
+{
+  "name": { "message": "Enregistrer dans Trameo" },
+  "description": {
+    "message": "Enregistre la page affichée dans la liste « À lire » de votre serveur Trameo."
+  }
+}

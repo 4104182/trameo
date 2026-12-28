@@ -222,7 +222,8 @@ function emptyColumn(editor: Editor, width: number | null = null): PMNode {
 const Columns = Node.create({
   name: "columns",
   group: "block",
-  content: `column{${MIN_COLUMNS},${MAX_COLUMNS}}`,
+  // Any number: merging the changes of two devices can leave one, or more than ten (#982).
+  content: "column+",
   defining: true,
   isolating: true,
   parseHTML: () => [{ tag: 'div[data-type="columns"]' }],
@@ -281,9 +282,12 @@ const Columns = Node.create({
             tr.setSelection(TextSelection.near(tr.doc.resolve(target)));
             return true;
           }
-          // Two columns: the one left leaves the columns.
-          const kept = place.columns.child(place.index === 0 ? 1 : 0);
-          tr.replaceWith(place.columnsPos, place.columnsPos + place.columns.nodeSize, kept.content);
+          // Two columns: the one left leaves the columns. A single one, after a merge, leaves
+          // an empty line.
+          const kept = place.columns.maybeChild(place.index === 0 ? 1 : 0)?.content;
+          const left = kept ?? state.schema.nodes.paragraph?.create();
+          if (left)
+            tr.replaceWith(place.columnsPos, place.columnsPos + place.columns.nodeSize, left);
           tr.setSelection(TextSelection.near(tr.doc.resolve(place.columnsPos + 1)));
           return true;
         },

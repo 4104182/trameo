@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pageLinkTarget, parseBlocks } from "./ai-markdown.tsx";
-import { applyEvent, type ChatEvent, type ChatMessage, parseEvents } from "./ai-stream.ts";
+import { applyEvent, type ChatEvent, type ChatMessage, mayRead, parseEvents } from "./ai-stream.ts";
 
 describe("assistant answers", () => {
   it("splits server-sent events, keeping an unfinished one", () => {
@@ -117,4 +117,16 @@ describe("tools of MCP servers", () => {
     expect(message.confirm).toEqual(confirm);
     expect(message.pending).toBe(false);
   });
+});
+
+it("tells which pages the model of a key may read", () => {
+  const keys = [
+    { id: "home", local: true },
+    { id: "cloud", local: false },
+  ];
+  expect(mayRead("all", "cloud", keys)).toBe(true);
+  expect(mayRead("local", "home", keys)).toBe(true);
+  expect(mayRead("local", "cloud", keys)).toBe(false);
+  expect(mayRead("local", "home", undefined)).toBe(false);
+  expect(mayRead("off", "home", keys)).toBe(false);
 });

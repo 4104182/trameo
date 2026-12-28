@@ -92,6 +92,18 @@ class WorkspaceService:
             ).first()
             return None if row is None else _info(row)
 
+    async def personal_of(self, user_id: UUID) -> WorkspaceInfo | None:
+        """The personal workspace of an account, the oldest should there be several."""
+        query = (
+            select(*_COLUMNS)
+            .where(Workspace.personal_owner_id == user_id, _LIVE)
+            .order_by(Workspace.created_at, Workspace.id)
+            .limit(1)
+        )
+        async with self._engine.connect() as conn:
+            row = (await conn.execute(query)).first()
+            return None if row is None else _info(row)
+
     async def get_many(self, ids: list[UUID]) -> dict[UUID, WorkspaceInfo]:
         if not ids:
             return {}

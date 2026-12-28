@@ -150,7 +150,7 @@ In a Markdown export, a button becomes its label.
 
 ## Run log
 
-**Run log** lists the latest runs: their outcome, what started them, the person behind them, the device and how long they took. Click a run to see each step: whether a condition was true or false and which branch ran, which step failed and why.
+**Run log** lists the latest runs: their outcome, what started them, the person behind them, the device and how long they took. Click a run to see each step: whether a condition was true or false and which branch ran, which step failed and why. A result too long to be kept whole is reported as well: the steps after it get only a part of it, or nothing.
 
 ![The run log of an automation](images/automation-runs.png)
 

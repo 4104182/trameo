@@ -30,6 +30,8 @@ from trameo.core.disk import Room
 from trameo.core.errors import UserError
 
 MAX_ENTRIES = 50_000
+# Longest path of a folder, in characters: that of Linux.
+MAX_PATH = 4096
 # Every tar header (folders, links… included) is counted while listing: a tar of many
 # empty headers stops early instead of being listed whole.
 MAX_MEMBERS = 2 * MAX_ENTRIES
@@ -112,7 +114,7 @@ def _too_large() -> ArchiveError:
     return ArchiveError("Archive too large once uncompressed", code="archive_too_large")
 
 
-def _too_many() -> ArchiveError:
+def too_many() -> ArchiveError:
     return ArchiveError(
         f"More than {MAX_ENTRIES} files in the archive",
         code="archive_too_many_files",
@@ -149,7 +151,7 @@ class _Zip:
         if end is None:
             raise zipfile.BadZipFile("No end of central directory")
         if end[zipfile._ECD_ENTRIES_TOTAL] > MAX_MEMBERS:  # type: ignore[attr-defined]
-            raise _too_many()
+            raise too_many()
         if end[zipfile._ECD_SIZE] > MAX_DIRECTORY:  # type: ignore[attr-defined]
             raise _too_large()
         # The directory itself, before it is read: the count above is only what it says.
@@ -168,7 +170,7 @@ class _Zip:
             records += (tail + piece).count(b"PK\x01\x02")
             tail = piece[-3:]
             if records > MAX_MEMBERS:
-                raise _too_many()
+                raise too_many()
         file.seek(0)
         self.zip = zipfile.ZipFile(file)
 
@@ -354,18 +356,20 @@ class Archive:
             members = self._tar_members(tarred)
         for count, (member, size, is_dir) in enumerate(members, start=1):
             if count > MAX_MEMBERS:
-                raise _too_many()
+                raise too_many()
             if is_dir:
                 continue
             path = clean_path(member)
             if path is None:
                 continue
             if len(self.entries) >= MAX_ENTRIES:
-                raise _too_many()
+                raise too_many()
             self._total += size
             if self._total > self._budget:
                 raise _too_large()
             full = posixpath.join(prefix, path) if prefix else path
+            if full.rfind("/") > MAX_PATH:
+                raise ArchiveError("The archive holds a path that is too long")
             self.entries[full] = Entry(full, size, source, member)
 
     @staticmethod
@@ -374,7 +378,7 @@ class Archive:
         all first), stopping beyond `MAX_MEMBERS`."""
         for count, member in enumerate(tarred.tar, start=1):
             if count > MAX_MEMBERS:
-                raise _too_many()
+                raise too_many()
             if member.isfile():
                 tarred.members[member.name] = member
             yield member.name, member.size, not member.isfile()

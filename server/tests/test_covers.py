@@ -42,6 +42,18 @@ def test_reading_is_validated() -> None:
     assert read_cover("https://example.org/a.jpg") is None
 
 
+def test_an_unreadable_address_or_id_leaves_the_other_files() -> None:
+    doc: Doc[Any] = Doc()
+    pages = doc.get("pages", type=Map)
+    pages[str(uuid4())] = Map({"title": "a", "cover": {"fileId": str(FILE)}})
+    for url in ("https://a[b@example.com/x.png", "https://[", "https://h.com[1]/a.png"):
+        assert read_cover({"url": url}) is None
+        pages[str(uuid4())] = Map({"title": "b", "cover": {"url": url}})
+    pages[str(uuid4())] = Map({"title": "c", "cover": {"fileId": f"{FILE}\n"}})
+    pages[str(uuid4())] = Map({"title": "d", "icon": f"file:{FILE}\n"})
+    assert cover_file_ids(doc) == {FILE}
+
+
 def _root() -> Doc[Any]:
     return Doc()
 

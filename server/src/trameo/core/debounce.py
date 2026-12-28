@@ -73,6 +73,16 @@ class Debouncer[K, V]:
             except Exception:
                 logger.exception("callback after the work for %r failed", key)
 
+    async def settle(self, key: K) -> None:
+        """Waits until the changes already given for this key are worked, and no longer: the
+        work under way may have started before the last of them, the next one has them all.
+        Unlike `flush`, it ends while changes keep coming."""
+        for _ in range(2):
+            task = self._tasks.get(key)
+            if task is None:
+                return
+            await asyncio.wait([task])
+
     async def flush(self, others: set[asyncio.Task[Any]] | None = None) -> None:
         """Waits for the work waiting or under way, and for the tasks of `others`, a set
         they leave when done (shutdown, tests)."""

@@ -183,6 +183,12 @@ export interface PageRecord {
   readonly templateParent: string | null;
   /** Reminder day of a scratchpad note (#413), null for any other page. */
   readonly scratchpad: string | null;
+  /** The web page it was saved from (ADR 0060), null for any other page. */
+  readonly saved: {
+    readonly url: string;
+    readonly at: number;
+    readonly readAt: number | null;
+  } | null;
   /** Its own AI setting (#112); "all" when it sets none (inherits). */
   readonly aiAccess: AiAccess;
 }

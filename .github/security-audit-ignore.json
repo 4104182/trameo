@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "id": "GHSA-pw6x-mf6v-82h4",
+    "reason": "zbus comes with tauri-plugin-opener on Linux only: neither published client (Windows, Android) contains it. The stable plugin still needs zbus 5.",
+    "review_by": "2027-03-31"
+  }
+]

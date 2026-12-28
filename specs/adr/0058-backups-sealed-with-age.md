@@ -21,7 +21,7 @@ ADR 0047 seals backups with a format of its own: chunks under AES-256-GCM, the k
 3. **The identity reads back.** With `TRAMEO_BACKUP_IDENTITY` (`AGE-SECRET-KEY-PQ-1…`), proof and restore of older backups work as with ADR 0047's secret key; without it, the server seals but cannot read back, as with ADR 0047's public key, and `backup verify` checks digests and sizes. The identity is given only to restore, or set when the administrator accepts that the server reads its backups.
 4. **The `age` command, pinned.** The official release (1.4.0) is installed in the server image, checked against its SHA-256 digest; Debian's is older than the post-quantum keys. The content goes through it as a stream; the identity through a pipe (`-i /dev/fd/N`), never on the command line or on disk. Python bindings were set aside: pyrage seals in memory, which does not fit dumps of several gigabytes.
 5. **Opened without Trameo**: `age -d -i key.txt db.dump.age > db.dump`, then `pg_restore`. The backup guides give the procedure.
-6. **`trameo backup keys`** prints a new post-quantum identity and its recipient (`age-keygen`).
+6. **`trameo backup keys`** prints a new post-quantum identity and its recipient (`age-keygen`), and a signing key ([ADR 0062](0062-signed-backups.md)).
 7. **The worker refuses to start** on a malformed recipient or identity, an identity without recipients, an identity that is not one of the recipients, or an `age` older than 1.3.
 8. **The proof is unchanged** (ADR 0047, point 3): the clear dump is restored into a throwaway database, then sealed, and the clear copy removed.
 

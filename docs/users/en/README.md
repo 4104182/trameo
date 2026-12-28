@@ -14,7 +14,7 @@ The interface and this guide exist in English and in French. To change the langu
 - [Pages](pages.md): creating, icons and covers, the tree, moving, cleaning up, the trash.
 - [The editor](editor.md): the “/” menu, formatting, links, Markdown shortcuts.
 - [Blocks](blocks.md): every kind of block, from lists to synced blocks.
-- Organizing: [folders](organize/folders.md), [tags](organize/tags.md), [properties](organize/properties.md), [collections](organize/collections.md), the [journal](organize/journal.md) and the [scratchpad](organize/scratchpad.md).
+- Organizing: [folders](organize/folders.md), [tags](organize/tags.md), [properties](organize/properties.md), [collections](organize/collections.md), the [journal](organize/journal.md), the [scratchpad](organize/scratchpad.md) and the [reading list](organize/reading-list.md).
 - [Templates](templates.md): pages made from a template, variables, inheritance.
 - [Databases](databases.md): rows, columns, views (table, list, kanban, gallery, calendar), filters and sorts, row templates.
 - [Search](search.md).
@@ -23,12 +23,14 @@ The interface and this guide exist in English and in French. To change the langu
 - [Notifications](notifications.md): the bell, e-mail, what you receive and quiet hours.
 - [Automations](automations.md): work done for you when pages are created or properties change.
 - [AI assistant](ai-assistant.md): questions to an AI model about a page and its subpages, pages written or edited by the assistant, generated images, API keys.
+- [Connecting Claude, ChatGPT and other AI tools](connect-ai-tools.md): AI assistants reading and writing your pages, step by step.
 - [API](api.md): scripts and other applications reading and writing pages with an API token.
 - [Workspaces and sharing](workspaces-and-sharing.md): workspaces, members and roles.
 - [Importing notes](import.md) from other applications, and [exporting](export.md) to Markdown, PDF and CSV, or as a Trameo archive to move a workspace to another server.
 - [Offline work and synchronization](offline-and-sync.md).
 - [Desktop application (Windows)](desktop-app.md): installing, connecting to your server, working offline.
 - [Android application](android-app.md): installing, connecting, Trameo on a phone screen.
+- [Browser add-on](browser-add-on.md): web pages saved to the reading list from Firefox (also on Android), Chrome, Edge and Brave.
 - [Administration](administration.md): invitations, accounts, backups and AI, for the administrator of the server.
 - [Installing and updating a server](installation.md): Docker, the first account, HTTPS, updates, a forgotten password.
 - [Backing up and restoring](backup.md): settings and alerts, copies, encryption, restoring.

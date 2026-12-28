@@ -6,7 +6,13 @@
  */
 
 import type { Schemas } from "@trameo/api-client";
-import type { ButtonAutomation, ButtonHost, ButtonOutcome, ButtonState } from "@trameo/editor";
+import {
+  type ButtonAutomation,
+  type ButtonHost,
+  type ButtonOutcome,
+  type ButtonState,
+  newUuid,
+} from "@trameo/editor";
 import { useEffect, useMemo } from "react";
 import type * as Y from "yjs";
 import { api } from "./api.ts";
@@ -168,7 +174,7 @@ export function createButtonHost(
       return { state: "failed", error: error instanceof Error ? error.message : String(error) };
     }
     queueDeviceRun(pageId, blockId, {
-      id: crypto.randomUUID(),
+      id: newUuid(),
       device: deviceName(),
       started_at: startedAt,
       definition_at: definition.updated_at,

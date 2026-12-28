@@ -23,7 +23,8 @@ type Token = {
   id: string;
   name: string;
   last_chars: string;
-  access: "read" | "write";
+  // "save": given to a client that only saves to the reading list (ADR 0060).
+  access: "read" | "write" | "save";
   workspace_ids?: string[] | null;
   created_at: string;
   expires_at?: string | null;
@@ -65,10 +66,14 @@ function expiryLabel(expiry: Expiry): string {
 
 function TokenSummary({ token, now }: { token: Token; now: number }) {
   const parts = [
-    token.access === "read" ? t("Read only") : t("Read and write"),
-    token.workspace_ids
-      ? t("{{count}} workspaces", { count: token.workspace_ids.length })
-      : t("All workspaces"),
+    ...(token.access === "save"
+      ? [t("Only saves to the reading list")]
+      : [
+          token.access === "read" ? t("Read only") : t("Read and write"),
+          token.workspace_ids
+            ? t("{{count}} workspaces", { count: token.workspace_ids.length })
+            : t("All workspaces"),
+        ]),
     token.expired
       ? t("expired on {{date}}", { date: formatDate(token.expires_at ?? token.created_at) })
       : token.application && token.expires_at
@@ -88,7 +93,7 @@ function TokenName({ token }: { token: Token }) {
       <span className="font-mono text-[11px] font-normal text-fg-muted">
         trm_…{token.last_chars}
       </span>
-      {token.application && (
+      {(token.application || token.access === "save") && (
         <span className="rounded bg-bg-active px-1.5 py-0.5 text-[11px] font-normal text-fg-muted">
           {t("Connected application")}
         </span>

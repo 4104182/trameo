@@ -109,9 +109,7 @@ L'outil est un modèle d'IA : il ne lit que les pages que **Tous les modèles** 
 
 ### Ajouter Trameo comme connecteur
 
-Les assistants qui ajoutent un connecteur par son adresse (Claude, ChatGPT…) n'ont pas besoin de jeton : une fois que l'administrateur a autorisé les [applications connectées](administration.md#applications-connectées), ajoutez un connecteur personnalisé avec l'adresse `https://<votre serveur>/api/mcp`. L'assistant ouvre Trameo : connectez-vous si besoin, choisissez l'accès et les espaces, puis cliquez sur **Autoriser**. L'accès donné à un connecteur ne fonctionne que par cette adresse, pas avec le reste de l'API.
-
-![La page de consentement d'un connecteur](images/oauth-consent.png)
+Les assistants qui ajoutent un connecteur par son adresse (Claude, ChatGPT…) n'ont pas besoin de jeton : ils ouvrent Trameo, où vous choisissez l'accès et les espaces. Les étapes pour chaque assistant sont dans [Connecter Claude, ChatGPT et d'autres outils d'IA](connect-ai-tools.md). L'accès donné à un connecteur ne fonctionne que par l'adresse ci-dessus, pas avec le reste de l'API.
 
 La connexion figure dans **Mon compte** › **Jetons d'API** comme **Application connectée** : l'assistant la renouvelle de lui-même, jusqu'à ce que vous la révoquiez ou la laissiez inutilisée 30 jours.
 
@@ -120,4 +118,3 @@ La connexion figure dans **Mon compte** › **Jetons d'API** comme **Application
 - Un jeton ne peut pas gérer les jetons, le mot de passe, les appareils ni l'instance.
 - La création de dossiers, les commentaires, les automatisations et les membres d'un espace ne font pas partie de l'API.
 - Les requêtes faites avec un même jeton sont limitées en nombre par minute.
-- Les outils d'IA reçoivent de Trameo des outils seulement, ni ressources ni prompts.

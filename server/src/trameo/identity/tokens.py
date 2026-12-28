@@ -163,7 +163,7 @@ class TokenService:
         `session`: the session that asks; nothing is created once it has ended."""
         name = normalize_token_name(name)
         if access not in TOKEN_ACCESS:
-            raise InvalidTokenAccess("Unknown access: read or write")
+            raise InvalidTokenAccess("Unknown access")
         if expires_at is not None and expires_at <= datetime.now(UTC):
             raise InvalidTokenExpiry("The expiry date must be in the future")
         secret = new_secret()
@@ -250,14 +250,19 @@ class TokenService:
             digest = (await conn.execute(stmt.returning(ApiToken.token_hash))).scalar_one_or_none()
             return bytes(digest) if digest is not None else None
 
-    async def resolve(self, secret: str, ip: str | None = None) -> SessionUser | None:
+    async def resolve(
+        self, secret: str, ip: str | None = None, *, saving: bool = False
+    ) -> SessionUser | None:
         """The account behind a token and the token's limits, if the token is valid and
-        its owner may act: not disabled, no temporary password to change."""
+        its owner may act: not disabled, no temporary password to change. `saving`: also a
+        token that only saves to the reading list (ADR 0060), unknown everywhere else."""
         if not looks_like_token(secret):
             return None
-        return await self.resolve_digest(token_hash(secret), ip)
+        return await self.resolve_digest(token_hash(secret), ip, saving=saving)
 
-    async def resolve_digest(self, digest: bytes, ip: str | None = None) -> SessionUser | None:
+    async def resolve_digest(
+        self, digest: bytes, ip: str | None = None, *, saving: bool = False
+    ) -> SessionUser | None:
         """Like `resolve`, from the digest of the token: the sync tickets of the native
         clients (ADR 0041) keep the digest, never the token."""
         now = datetime.now(UTC)
@@ -280,7 +285,7 @@ class TokenService:
                     )
                 )
             ).first()
-        if row is None:
+        if row is None or (row.access == "save" and not saving):
             return None
         user = _user(row)
         if user.must_change_password:

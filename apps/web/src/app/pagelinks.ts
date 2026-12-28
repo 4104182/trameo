@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as Y from "yjs";
 import { t } from "./i18n.ts";
 import { navigateToPage, useHash } from "./navigation.ts";
+import { openPageLinkMenu } from "./page-link-menu.tsx";
 import { PageList } from "./page-list.tsx";
 import { linkMatches, pathOf } from "./search-results.ts";
 import { readDocument } from "./sync.ts";
@@ -99,6 +100,8 @@ export function usePageHost(from: string | null = null): PageHost | null {
         if (options?.newTab) openPageInNewTab(id, anchor ?? null);
         else navigateToPage(id, { anchor: anchor ?? null });
       },
+      menu: (id, anchor, at) =>
+        openPageLinkMenu({ id, anchor, at, missing: !current.current.get(id) }),
       headings: (id) =>
         readDocument(id, (pageDoc) => headingsOfFragment(pageDoc.getXmlFragment("content"))),
       // Lists of pages (#93), for the page being edited.

@@ -105,6 +105,11 @@ export interface PageHost {
   subscribe(listener: () => void): () => void;
   /** Opens the page, at the given anchor if there is one; in a new tab of the application (#186). */
   open(id: string, anchor?: string | null, options?: { newTab?: boolean }): void;
+  /**
+   * Shows the menu of a link to a page at a point of the window (#783). Without it, a right
+   * click keeps the browser's menu.
+   */
+  menu?(id: string, anchor: string | null, at: { x: number; y: number }): void;
   /** Headings of a page, to target an anchor. Optional (offline, page never opened). */
   headings?(id: string): Promise<readonly PageHeading[]>;
   /**

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Trameo",
-    "version": "0.4.3"
+    "version": "0.5.0"
   },
   "paths": {
     "/healthz": {
@@ -3097,6 +3097,277 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reading-list/images": {
+      "post": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Save Image",
+        "description": "An image of a page about to be saved, raw body: PNG, JPEG, GIF, WebP or AVIF,\nrecognized by its content. One no saved page names is removed like any unused file.",
+        "operationId": "saveReadingImage",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1000,
+              "default": "image",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedImageOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "image too large, or the account's storage quota used up"
+          },
+          "422": {
+            "description": "not an image Trameo shows"
+          },
+          "507": {
+            "description": "the server is running out of disk space"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reading-list": {
+      "post": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Save Page",
+        "description": "Saves a web page to the reading list of the account. An address already in the list\nmakes no other item: the one there, content unchanged, is to read again. The server\nnever opens the address.",
+        "operationId": "saveToReadingList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedPageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPageOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "already in the list: to read again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "not a web address, or too many images"
+          }
+        }
+      }
+    },
+    "/api/v1/reading-list/connections": {
+      "post": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Start Connection",
+        "description": "Asks to connect a client that saves to the reading list. Without an account: the\nperson opens `path`, signs in and allows it; the client then collects its token.",
+        "operationId": "startReadingConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionStartedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reading-list/connections/collect": {
+      "post": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Collect Connection",
+        "description": "Whether the person has answered, and the token once they have allowed the client.\nIt is given once; asked again, the request is `expired`.",
+        "operationId": "collectReadingConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reading-list/connections/{code}": {
+      "get": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Get Connection",
+        "description": "What asks to be connected, for the page where the person answers.",
+        "operationId": "getReadingConnection",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reading-list"
+        ],
+        "summary": "Answer Connection",
+        "description": "The person's answer. A browser session only: a token never gives another token.",
+        "operationId": "answerReadingConnection",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionAnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -9962,6 +10233,12 @@
             "title": "Exhausted",
             "description": "The quota is used up for now.",
             "default": false
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "description": "A local model: it may read pages limited to local models.",
+            "default": false
           }
         },
         "type": "object",
@@ -10182,6 +10459,50 @@
           "modules"
         ],
         "title": "ClientModulesOut"
+      },
+      "CollectIn": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "CollectIn"
+      },
+      "CollectOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "allowed",
+              "refused",
+              "expired"
+            ],
+            "title": "State"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "CollectOut"
       },
       "ColumnOut": {
         "properties": {
@@ -10525,6 +10846,86 @@
           "approve"
         ],
         "title": "ConfirmIn"
+      },
+      "ConnectionAnswerIn": {
+        "properties": {
+          "allow": {
+            "type": "boolean",
+            "title": "Allow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allow"
+        ],
+        "title": "ConnectionAnswerIn"
+      },
+      "ConnectionIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "How the account settings will call it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ConnectionIn"
+      },
+      "ConnectionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "ConnectionOut"
+      },
+      "ConnectionStartedOut": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "interval": {
+            "type": "integer",
+            "title": "Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "code",
+          "path",
+          "expires_in",
+          "interval"
+        ],
+        "title": "ConnectionStartedOut"
       },
       "ContentIn": {
         "properties": {
@@ -13611,7 +14012,8 @@
             "type": "string",
             "enum": [
               "read",
-              "write"
+              "write",
+              "save"
             ],
             "title": "Access"
           },
@@ -14610,7 +15012,8 @@
             "type": "string",
             "enum": [
               "read",
-              "write"
+              "write",
+              "save"
             ],
             "title": "Access"
           },
@@ -16307,6 +16710,67 @@
         ],
         "title": "RunOut"
       },
+      "SavedImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "SavedImageOut"
+      },
+      "SavedPageIn": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Url",
+            "description": "The address of the page, http or https."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Title",
+            "default": ""
+          },
+          "markdown": {
+            "type": "string",
+            "maxLength": 1000000,
+            "title": "Markdown",
+            "description": "The main text, in Markdown. `![text](images/<id>)` shows an image sent with `saveReadingImage`. HTML is not interpreted.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "SavedPageIn"
+      },
+      "SavedPageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created"
+        ],
+        "title": "SavedPageOut"
+      },
       "SearchHitOut": {
         "properties": {
           "id": {
@@ -17196,7 +17660,8 @@
             "type": "string",
             "enum": [
               "read",
-              "write"
+              "write",
+              "save"
             ],
             "title": "Access"
           },
@@ -17368,6 +17833,19 @@
             "maxLength": 20000,
             "minLength": 1,
             "title": "Remark"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof",
+            "description": "As given with the proposal (`done`): without it, only a local model may go on from the proposal."
           }
         },
         "type": "object",

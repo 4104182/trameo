@@ -47,6 +47,33 @@ export function PaneBoundary({
   );
 }
 
+/**
+ * The rows of a database view (#885): its bar stays, so another view can be picked or this
+ * one changed. `resetKey`: the view, drawn again when it changes.
+ */
+export function ViewBoundary({ children, resetKey }: { children: ReactNode; resetKey?: unknown }) {
+  return (
+    <ErrorBoundary
+      label="a view of a database"
+      resetKey={resetKey}
+      fallback={(error, retry) => (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-2 rounded-md border border-border p-3 text-[13px]"
+        >
+          <p className="font-medium text-fg">{t("This view could not be shown.")}</p>
+          <pre className="max-h-24 max-w-full overflow-auto rounded-md bg-bg-subtle p-2 text-[12px] whitespace-pre-wrap text-fg-faint">
+            {error.message}
+          </pre>
+          <Button onClick={retry}>{t("Try again")}</Button>
+        </div>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 function RowNotice() {
   return (
     <span role="alert" className="text-[12px] text-fg-faint">

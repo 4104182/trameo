@@ -113,6 +113,36 @@ An administrator can [reset the password of any other account](administration.md
 docker compose exec api trameo reset-password <e-mail address>
 ```
 
+## Turning old web links into page links
+
+A link to a page of Trameo follows this page when it is renamed. In pages written with Trameo 0.4.0 or earlier, especially by AI tools and scripts, some of these links are ordinary web links: they open the page, but do not follow it. A command turns them into page links.
+
+1. List what would change. Nothing is written:
+
+   ```bash
+   docker compose exec worker trameo rewrite-page-links
+   ```
+
+   The command gives the number of links of each page. It also lists the addresses written as plain text: it never changes them, but you can replace them by hand.
+
+2. [Make a backup](backup.md), then stop the API and the worker:
+
+   ```bash
+   docker compose exec worker trameo backup run
+   docker compose stop api worker caddy
+   ```
+
+3. Rewrite the links, then start again:
+
+   ```bash
+   docker compose run --rm --no-deps worker trameo rewrite-page-links --yes
+   docker compose up -d
+   ```
+
+When the text of a link is the title of the page, the link shows the new title after a renaming. Any other text is kept as it is. Links that start with the address of the server are recognized when `TRAMEO_PUBLIC_URL` is set in `.env`.
+
+Some links are left as they are, and counted: those in bold or with another formatting, those in a commented passage, and those to a page that is not in the same workspace.
+
 ## Running a version that is not published
 
 To run a branch or a commit, build the images from a copy of the repository. `TRAMEO_BUILD_COMMIT` makes the “About” window show the commit:

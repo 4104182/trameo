@@ -135,6 +135,9 @@ jobs:
         run: node --test scripts/bump-version.test.mjs
       - name: Build
         run: pnpm build
+      # What Mozilla checks before it signs the add-on for a release (#890).
+      - name: Add-on accepted by the linter of Mozilla
+        run: pnpm dlx web-ext@10.10.0 lint --source-dir apps/addon/dist/firefox --self-hosted
 
   dependencies:
     name: Known vulnerabilities of the dependencies
@@ -292,8 +295,17 @@ jobs:
         run: node scripts/e2e/delete-empty.mjs
       - name: Views of a database block, apart from the database's (#439)
         run: node scripts/e2e/block-views.mjs
+      - name: Right-click menus of page links and of the sidebar (#783)
+        run: node scripts/e2e/context-menus.mjs
       - name: Due date of a scratchpad note, chosen in the note (#474)
         run: node scripts/e2e/scratchpad-due.mjs
+      - name: Reading list, and the client connected to it (#889)
+        run: node scripts/e2e/reading-list.mjs
+      # Chromium by Playwright; Firefox and geckodriver of the runner, for the add-on itself.
+      - name: Browser add-on in Chromium and Firefox (#890)
+        run: |
+          pnpm --filter @trameo/addon build
+          node scripts/e2e/browser-add-on.mjs
       - name: PDF made by the server, through the rendering service (#2)
         run: node scripts/e2e/server-pdf.mjs
       - name: Presence and cursors of two members on a page (#88)

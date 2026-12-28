@@ -44,6 +44,8 @@ from trameo.backup.layout import (
     VERIFICATION,
     write_json,
 )
+from trameo.backup.run import verify_backup
+from trameo.backup.signature import Signer, new_signing_key, signer_from
 from trameo.core.config import get_settings
 
 PG_DOCKER = Path(__file__).parent / "bin" / "pg-docker"
@@ -89,6 +91,7 @@ def _service(
     keep: int = 14,
     sealer: Sealing | None = None,
     readers: tuple[Sealing, ...] = (),
+    signer: Signer | None = None,
 ) -> BackupService:
     settings = BackupSettings(
         backup=BackupConfig(
@@ -99,6 +102,7 @@ def _service(
             pg_restore=_tool("pg_restore"),
             sealer=sealer,
             readers=readers,
+            signer=signer,
         ),
         alerts=AlertConfig(webhook_url="https://alertes.example/hook"),
         keep=keep,
@@ -305,6 +309,69 @@ async def test_sealed_with_a_secret_key(
         assert row[0] == info.counts["pages"]
     async with await AsyncConnection.connect(dsn, autocommit=True) as conn:
         await conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(target)))
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("sealed", [False, True])
+async def test_only_signed_backups_are_read_back(
+    client: httpx.AsyncClient, alice: Account, migrated: str, tmp_path: Path, sealed: bool
+) -> None:
+    await _photo(client, alice)
+    settings = get_settings()
+    dsn = settings.database_url_sync
+    root = tmp_path / "backups"
+    sealer = sealer_from(new_secret_key(), None) if sealed else None
+    signer = signer_from(new_signing_key())
+
+    def service(key: Signer | None) -> BackupService:
+        return _service(root, dsn, settings.files_dir, _Hook(), sealer=sealer, signer=key)
+
+    mine = service(signer)
+    info = await mine.run("manual")
+    assert info.status == "ok", info.checks
+    # The manifest is signed again once its dump is sealed.
+    assert (await mine.verify(info.name)).status == "ok"
+
+    path = root / info.name / MANIFEST
+    signed = json.loads(path.read_text())
+    unsigned = {k: v for k, v in signed.items() if k != "signature"}
+    changed = {**signed, "dump_sha256": "0" * 64}
+    foreign = service(signer_from(new_signing_key()))
+    for reader, manifest, reason in (
+        (mine, unsigned, "not signed"),
+        (mine, changed, "its signature differs"),
+        (foreign, signed, "another key"),
+        (service(None), signed, "TRAMEO_BACKUP_SIGNING_KEY"),
+    ):
+        path.write_text(json.dumps(manifest))
+        with pytest.raises(BackupError, match=reason):
+            await reader.verify(info.name)
+        # Refused before anything is run: this is the database of the tests.
+        with pytest.raises(BackupError, match=reason):
+            await reader.restore(info.name)
+
+    # Accepted when asked, without being signed for all that.
+    path.write_text(json.dumps(unsigned))
+    result = await verify_backup(mine.settings.backup, info.name, allow_unsigned=True)
+    assert result["ok"], result
+    assert "signature" not in json.loads(path.read_text())
+
+
+def test_a_signature_covers_the_manifest_and_its_folder() -> None:
+    signer = signer_from(f" {new_signing_key()} ")
+    assert signer is not None
+    signed = signer.sign({"name": "a", "blobs": [["é", 1]]}, "2026-12-01T033000Z")
+    assert signer.problem(json.loads(json.dumps(signed)), "2026-12-01T033000Z") is None
+    assert "differs" in str(signer.problem(signed, "2026-12-02T033000Z"))
+    assert "differs" in str(signer.problem({**signed, "blobs": []}, "2026-12-01T033000Z"))
+    broken = {**signed, "signature": {**signed["signature"], "hmac_sha256": None}}
+    assert "differs" in str(signer.problem(broken, "2026-12-01T033000Z"))
+    assert signer.key.hex() not in repr(signer)
+    assert signer_from(None) is None
+    assert signer_from(" ") is None
+    for wrong in ("tbk-sign-short", new_secret_key(), "tbk-sign-" + "é" * 43):
+        with pytest.raises(CryptoError, match="TRAMEO_BACKUP_SIGNING_KEY"):
+            signer_from(wrong)
 
 
 @pytest.mark.db
@@ -620,3 +687,154 @@ async def test_clear_leftovers_are_removed(tmp_path: Path) -> None:
     assert remove_clear_leftovers(config) == 1
     assert not used.exists()
     assert (going / "db.dump").exists()
+
+
+@pytest.mark.parametrize("sealed", [False, True])
+async def test_restore_reads_every_attached_file_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sealed: bool
+) -> None:
+    """More files than the sample of a proof, two of them faulty: nothing is touched, then
+    everything else comes back when asked (#959)."""
+    from trameo.backup import run
+
+    sealer = sealer_from(new_secret_key(), None) if sealed else None
+    key_id = sealer.key_id if sealer else None
+    root, files = tmp_path / "backups", tmp_path / "files"
+    config = BackupConfig(dsn="", root=root, files_dir=files, sealer=sealer)
+    layout = Layout(root)
+    source = tmp_path / "source"
+    blobs = []
+    for i in range(3 * run.BLOB_SAMPLE):
+        data = f"file {i}".encode()
+        sha = hashlib.sha256(data).hexdigest()
+        source.write_bytes(data)
+        if sealer:
+            sealer.seal_file(source, layout.blob(sha, key_id))
+        else:
+            layout.blob(sha).parent.mkdir(parents=True, exist_ok=True)
+            layout.blob(sha).write_bytes(data)
+        blobs.append([sha, len(data)])
+    folder = root / "2026-12-01T033000Z"
+    folder.mkdir()
+    (folder / "db.dump").write_bytes(b"dump")
+    manifest: dict[str, Any] = {
+        "blobs": sorted(blobs),
+        "copied": [],
+        "dump_sha256": hashlib.sha256(b"dump").hexdigest(),
+    }
+    if sealer:
+        manifest["sealed"] = {"mode": sealer.mode_name, "key_id": sealer.key_id}
+        run._seal_dump(config, folder, manifest)
+    (folder / MANIFEST).write_text(json.dumps(manifest))
+
+    replaced: list[str] = []
+
+    async def restore_dump(_config: BackupConfig, dump: Path) -> None:
+        replaced.append(dump.name)
+
+    monkeypatch.setattr(run, "_restore_dump", restore_dump)
+
+    damaged, missing = sorted(blobs)[0][0], sorted(blobs)[1][0]
+    path = layout.blob(damaged, key_id)
+    content = bytearray(path.read_bytes())
+    content[-1] ^= 1
+    path.write_bytes(content)
+    layout.blob(missing, key_id).unlink()
+    for _ in range(2):
+        with pytest.raises(BackupError, match="1 missing, 1 damaged"):
+            await run.restore_backup(config, folder.name)
+    assert replaced == []
+    assert not files.exists()
+    # The backup may hold the only copy: it stays as it was.
+    assert path.read_bytes() == bytes(content)
+
+    # A file of the instance damaged with the right size is replaced too.
+    spoiled, size = sorted(blobs)[2]
+    held = files / "sha256" / spoiled[:2] / spoiled[2:4] / spoiled
+    held.parent.mkdir(parents=True)
+    held.write_bytes(b"x" * size)
+    result = await run.restore_backup(config, folder.name, skip_faulty_files=True)
+    assert len(replaced) == 1
+    assert result == {
+        "files": len(blobs),
+        "files_restored": len(blobs) - 2,
+        "files_skipped": 2,
+    }
+    found = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files.glob("*/*/*/*")}
+    assert set(found) == {sha for sha, _ in blobs} - {damaged, missing}
+    assert all(name == digest for name, digest in found.items())
+
+
+def test_a_proof_keeps_a_damaged_file_the_instance_does_not_have(tmp_path: Path) -> None:
+    from trameo.backup import run
+
+    config = BackupConfig(dsn="", root=tmp_path / "backups", files_dir=tmp_path / "files")
+    layout = Layout(config.root)
+    sha = hashlib.sha256(b"good").hexdigest()
+    path = layout.blob(sha)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"baad")
+    manifest = {"blobs": [[sha, 4]], "copied": []}
+    checks = run._Checks([], [])
+    run._check_blobs(config, layout, manifest, checks, every=True)
+    assert checks.errors == ["attached files : 1 damaged"]
+    assert path.exists()
+
+
+async def test_an_unreadable_attached_file_counts_as_damaged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing disk raises an error: the other files come back all the same (#997)."""
+    from trameo.backup import run
+
+    root, files = tmp_path / "backups", tmp_path / "files"
+    config = BackupConfig(dsn="", root=root, files_dir=files)
+    layout = Layout(root)
+    blobs = []
+    for i in range(4):
+        data = f"file {i}".encode()
+        sha = hashlib.sha256(data).hexdigest()
+        layout.blob(sha).parent.mkdir(parents=True, exist_ok=True)
+        layout.blob(sha).write_bytes(data)
+        blobs.append([sha, len(data)])
+    blobs.sort()
+    folder = root / "2026-12-01T033000Z"
+    folder.mkdir()
+    (folder / "db.dump").write_bytes(b"dump")
+    manifest = {"blobs": blobs, "copied": [], "dump_sha256": hashlib.sha256(b"dump").hexdigest()}
+    (folder / MANIFEST).write_text(json.dumps(manifest))
+
+    # The first file of the backup, and the instance's own copy of the second.
+    held = files / "sha256" / blobs[1][0][:2] / blobs[1][0][2:4] / blobs[1][0]
+    held.parent.mkdir(parents=True)
+    held.write_bytes(b"x" * blobs[1][1])
+    unreadable = {layout.blob(blobs[0][0]), held}
+    real = run._sha256
+
+    def sha256(path: Path) -> str:
+        if path in unreadable:
+            raise OSError(5, "Input/output error")
+        return real(path)
+
+    async def restore_dump(_config: BackupConfig, _dump: Path) -> None: ...
+
+    monkeypatch.setattr(run, "_sha256", sha256)
+    monkeypatch.setattr(run, "_restore_dump", restore_dump)
+
+    checks = run._Checks([], [])
+    run._check_blobs(config, layout, manifest, checks, every=True)
+    assert checks.errors == ["attached files : 1 damaged"]
+    with pytest.raises(BackupError, match="0 missing, 1 damaged"):
+        await run.restore_backup(config, folder.name)
+    result = await run.restore_backup(config, folder.name, skip_faulty_files=True)
+    assert result == {"files": 4, "files_restored": 3, "files_skipped": 1}
+    assert real(held) == blobs[1][0]
+
+    # An error that may pass says nothing about the files: none is removed.
+    def busy(_path: Path) -> str:
+        raise OSError(24, "Too many open files")
+
+    monkeypatch.setattr(run, "_sha256", busy)
+    with pytest.raises(OSError, match="Too many"):
+        run._check_blobs(config, layout, manifest, run._Checks([], []), every=True)
+    assert all(layout.blob(sha).is_file() for sha, _ in blobs)

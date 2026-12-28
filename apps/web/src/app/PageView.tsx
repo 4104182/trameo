@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Editor, type JSONContent, PageEditor } from "@trameo/editor";
+import { type Editor, type JSONContent, PageEditor, restoreContent } from "@trameo/editor";
 import { Button, cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@trameo/ui";
 import {
   copyTemplateChain,
@@ -82,7 +82,14 @@ import { JournalActivity, JournalBar } from "./journal.tsx";
 import { LinksPanel } from "./links-panel.tsx";
 import { MoveToDialog } from "./moves.tsx";
 import { native, saveFrom } from "./native.ts";
-import { graphPath, navigate, navigateToPage, TEMPLATES_PATH, TRASH_PATH } from "./navigation.ts";
+import {
+  graphPath,
+  navigate,
+  navigateToPage,
+  READING_PATH,
+  TEMPLATES_PATH,
+  TRASH_PATH,
+} from "./navigation.ts";
 import { AddCoverButton, CoverBanner } from "./PageCover.tsx";
 import { IconHeader } from "./PageIcon.tsx";
 import { createAndOpen, createFolderAndOpen } from "./PageTree.tsx";
@@ -92,6 +99,7 @@ import { usePeopleHost } from "./people.ts";
 import { PresenceAvatars, usePresence } from "./presence.tsx";
 import { downloadPdf, PrintNotes, usePrintTitle } from "./print.tsx";
 import { PropertiesPanel } from "./properties.tsx";
+import { ReadingBanner } from "./reading-list.tsx";
 import { useReverseColumns } from "./reverse-columns.ts";
 import { dayLabel, ReviewBanner, ReviewDialog } from "./reviews.tsx";
 import { useRowTemplateHost } from "./row-template.tsx";
@@ -369,10 +377,7 @@ function PageContent({
       pendingContent.current = null;
       // After the collaboration binding has drawn the document (on the next turn).
       window.setTimeout(() => {
-        if (next.isDestroyed) return;
-        if (JSON.stringify(next.getJSON()) !== JSON.stringify(content)) {
-          next.commands.setContent(content, { emitUpdate: true });
-        }
+        if (!next.isDestroyed) restoreContent(next, content);
       }, 0);
     }
   }, []);
@@ -400,6 +405,7 @@ function PageContent({
       const item = tree.get(id);
       return item ? pageLabel(item.title) : null;
     },
+    aiAccess: (id) => tree.aiAccess(id),
   });
 
   const label = record ? pageLabel(record.title) : t("Page not found");
@@ -431,6 +437,9 @@ function PageContent({
   const isTemplate = record.isTemplate;
   // A scratchpad note (#413): no comments, history, watchers, review date or subpages.
   const isNote = record.scratchpad !== null && record.parent === null;
+  // Nor for a page of the reading list (ADR 0060).
+  const isSaved = record.saved !== null && record.parent === null;
+  const aside = isNote || isSaved;
   // A row template of a database (#19): its new rows, not new pages, come from it.
   const rowDatabase = isTemplate ? rowOf : null;
   const startFromTemplate = () => {
@@ -462,6 +471,7 @@ function PageContent({
   const crumbs = [
     ...(isTemplate ? [{ id: "templates", label: t("Templates"), href: TEMPLATES_PATH }] : []),
     ...(isNote ? [{ id: "scratchpad", label: t("Scratchpad"), href: SCRATCHPAD_PATH }] : []),
+    ...(isSaved ? [{ id: "reading-list", label: t("Reading list"), href: READING_PATH }] : []),
     ...[...tree.ancestors(pageId), record].map((p) => ({ id: p.id, label: pageLabel(p.title) })),
   ];
 
@@ -507,7 +517,7 @@ function PageContent({
                 <Sparkles className="size-4" />
               </Button>
             )}
-            {record.kind === "page" && !isNote && (
+            {record.kind === "page" && !aside && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -533,7 +543,7 @@ function PageContent({
                 <Link2 className="size-4" />
               </Button>
             )}
-            {!isNote && (
+            {!aside && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -566,12 +576,12 @@ function PageContent({
                   setAddingAlias(true);
                 }}
               >
-                {canWrite && !isTemplate && !isNote && (
+                {canWrite && !isTemplate && !aside && (
                   <MenuItem icon={FilePlus} onSelect={() => createAndOpen(root, pageId)}>
                     {t("Add a subpage")}
                   </MenuItem>
                 )}
-                {canWrite && !isTemplate && !isNote && (
+                {canWrite && !isTemplate && !aside && (
                   <MenuItem icon={FolderPlus} onSelect={() => createFolderAndOpen(root, pageId)}>
                     {t("Add a subfolder")}
                   </MenuItem>
@@ -592,7 +602,7 @@ function PageContent({
                       {record.locked ? t("Unlock the page") : t("Lock the page")}
                     </MenuItem>
                     <AiAccessChoice doc={root} tree={tree} id={pageId} />
-                    {!isTemplate && !isNote && (
+                    {!isTemplate && !aside && (
                       <MenuItem icon={CalendarClock} onSelect={() => setReviewing(true)}>
                         {record.review
                           ? t("Review date: {{date}}…", { date: dayLabel(record.review.at) })
@@ -617,7 +627,7 @@ function PageContent({
                     <MenuSeparator />
                   </>
                 )}
-                {!inTrash && !isNote && (
+                {!inTrash && !aside && (
                   <PageWatchItems
                     pageId={pageId}
                     hasSubpages={record.kind === "folder" || tree.children(pageId).length > 0}
@@ -631,7 +641,7 @@ function PageContent({
                 </MenuItem>
                 {(record.kind === "page" || record.kind === "database") &&
                   !isTemplate &&
-                  !isNote && (
+                  !aside && (
                     <MenuItem icon={Waypoints} onSelect={() => navigate(graphPath(pageId))}>
                       {t("Show in the graph")}
                     </MenuItem>
@@ -688,7 +698,7 @@ function PageContent({
                         <MenuItem icon={FolderInput} onSelect={() => setMoving(true)}>
                           {t("Move to…")}
                         </MenuItem>
-                        {record?.kind === "page" && !isNote && <CollectionSub pageId={pageId} />}
+                        {record?.kind === "page" && !aside && <CollectionSub pageId={pageId} />}
                       </>
                     )}
                     <MenuItem icon={Copy} onSelect={() => void duplicateAndOpen(root, pageId)}>
@@ -717,7 +727,7 @@ function PageContent({
         pageIds={[pageId]}
         open={moving}
         onOpenChange={setMoving}
-        filing={isNote}
+        filing={aside}
       />
       <ApplyTemplateDialog root={root} pageId={pageId} open={applying} onOpenChange={setApplying} />
       {isTemplate && !inTrash && (
@@ -822,7 +832,10 @@ function PageContent({
                 {!inTrash && isNote && (
                   <ScratchpadBanner root={root} note={record} canWrite={canWrite} />
                 )}
-                {!inTrash && !isTemplate && !isNote && (
+                {!inTrash && isSaved && (
+                  <ReadingBanner root={root} item={record} canWrite={canWrite} />
+                )}
+                {!inTrash && !isTemplate && !aside && (
                   <div className="print:hidden">
                     <ReviewBanner root={root} pageId={pageId} record={record} canWrite={canWrite} />
                   </div>

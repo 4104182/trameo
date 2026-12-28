@@ -10,6 +10,8 @@ const CODES: [string, Record<string, unknown>][] = [
   ["comment_not_own", {}],
   ["invalid_comment", {}],
   ["invalid_comment", { max: 10000 }],
+  ["connection_not_found", {}],
+  ["no_personal_workspace", {}],
   ["notion_error", {}],
   ["page_write_refused", {}],
   ["ambiguous_credentials", {}],

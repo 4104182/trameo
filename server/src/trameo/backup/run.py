@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import errno
 import fcntl
 import hashlib
 import logging
@@ -35,6 +36,7 @@ from trameo.backup.layout import (
     sealed_key,
     write_json,
 )
+from trameo.backup.signature import SIGNATURE, Signer
 from trameo.blocks import fragment_to_json
 from trameo.core.pairs import settled
 
@@ -87,6 +89,9 @@ class BackupConfig:
     """Encryption at rest (#295, #590): age, or the former format; None: clear backups."""
     readers: tuple[Sealing, ...] = ()
     """Other keys, only to read back older backups (former format, #590)."""
+
+    signer: Signer | None = None
+    """Signs the backups, and tells those of this instance (ADR 0062); None: unsigned."""
 
     def key(self, key_id: str | None) -> Sealing | None:
         """The key a backup is sealed with, among those the instance holds."""
@@ -188,7 +193,7 @@ async def create_backup(config: BackupConfig, kind: str, now: datetime | None = 
         manifest["copied"] = copied
         manifest["copied_size"] = copied_size
         manifest["duration_s"] = round(time.monotonic() - started, 1)
-        write_json(folder / MANIFEST, manifest)
+        _write_manifest(config, folder, manifest, signed=True)
     except Exception as exc:
         if config.sealer is not None:
             # Nothing stays in clear.
@@ -205,6 +210,15 @@ async def create_backup(config: BackupConfig, kind: str, now: datetime | None = 
         len(copied),
     )
     return folder.name
+
+
+def _write_manifest(
+    config: BackupConfig, folder: Path, manifest: dict[str, Any], *, signed: bool
+) -> None:
+    """Writes the manifest, signed when asked and when the instance has a key for it."""
+    if signed and config.signer is not None:
+        manifest = config.signer.sign(manifest, folder.name)
+    write_json(folder / MANIFEST, manifest)
 
 
 async def _dump(config: BackupConfig, folder: Path, created: datetime) -> dict[str, Any]:
@@ -303,22 +317,31 @@ class _Checks:
 
 
 async def verify_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False
+    config: BackupConfig,
+    name: str,
+    *,
+    allow_clear: bool = False,
+    allow_unsigned: bool = False,
+    every_file: bool = False,
 ) -> dict[str, Any]:
     """Restores the backup into a throwaway database and checks it; writes and returns the
-    result (`ok`, `checks`, `errors`). `allow_clear`: see `_refuse_clear`."""
+    result (`ok`, `checks`, `errors`). `allow_clear`: see `_refuse_clear`; `allow_unsigned`:
+    see `_refuse_unsigned`; `every_file`: computes the digest of every attached file again,
+    not only of a sample."""
     layout = Layout(config.root)
     folder = layout.dir(name)
     started = time.monotonic()
     checks = _Checks([], [])
     manifest = read_json(folder / MANIFEST)
+    if manifest is not None and not allow_unsigned:
+        _refuse_unsigned(config, folder, manifest)
     if manifest is not None and not allow_clear:
         _refuse_clear(config, folder, manifest)
     if manifest is None:
         checks.add("manifest", False, "missing or unreadable")
     else:
         try:
-            await _verify(config, layout, folder, manifest, checks)
+            await _verify(config, layout, folder, manifest, checks, every_file)
         except Exception as exc:
             logger.exception("proof of backup %s", name)
             checks.add("restore", False, str(exc))
@@ -358,6 +381,25 @@ def _refuse_clear(config: BackupConfig, folder: Path, manifest: dict[str, Any]) 
         )
 
 
+def _refuse_unsigned(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> None:
+    """Reading a backup back runs what it contains, with the rights of the instance on
+    PostgreSQL: one whose origin is not known is only read when asked."""
+    if config.signer is not None:
+        problem = config.signer.problem(manifest, folder.name)
+    elif SIGNATURE in manifest:
+        problem = (
+            "this backup is signed, and this instance does not have the key to check it"
+            " (TRAMEO_BACKUP_SIGNING_KEY)"
+        )
+    else:
+        return
+    if problem is not None:
+        raise BackupError(
+            f"{problem}. Make sure that it is yours and that nobody changed it, then run again"
+            " with --allow-unsigned"
+        )
+
+
 def forget_interrupted(config: BackupConfig, names: Iterable[str]) -> None:
     """Removes the clear dumps of backups interrupted before their proof, once a later one
     is proved. They are never sealed afterwards: anyone may have put them there."""
@@ -378,6 +420,8 @@ def _seal_dump(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> 
         clear.unlink(missing_ok=True)
         raise BackupError("the key changed while the backup was made: clear dump removed")
     target = folder / sealed_dump(manifest)
+    # A backup accepted without a signature does not get one.
+    signed = config.signer is not None and config.signer.problem(manifest, folder.name) is None
     try:
         if sealer.seal_file(clear, target) != manifest.get("dump_sha256"):
             target.unlink(missing_ok=True)
@@ -385,7 +429,7 @@ def _seal_dump(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> 
         manifest["dump_sealed_sha256"] = _sha256(target)
         manifest["dump_sealed_size"] = target.stat().st_size
         # Before the clear dump goes: a process stopped in between seals it again.
-        write_json(folder / MANIFEST, manifest)
+        _write_manifest(config, folder, manifest, signed=signed)
     finally:
         clear.unlink(missing_ok=True)
 
@@ -531,8 +575,15 @@ async def _verify(
     folder: Path,
     manifest: dict[str, Any],
     checks: _Checks,
+    every: bool,
 ) -> None:
     sealed = sealed_key(manifest) is not None
+
+    async def check_blobs(opener: Sealing | None = None, holder: Sealing | None = None) -> None:
+        await asyncio.to_thread(
+            _check_blobs, config, layout, manifest, checks, opener, holder, every=every
+        )
+
     if not _in_clear(folder, manifest):
         # An older backup: the sealed file is checked first, then opened when possible.
         target = folder / sealed_dump(manifest)
@@ -550,7 +601,7 @@ async def _verify(
             checks.add("key", False, str(exc))
             return
         opener = holder if holder.can_open else None
-        await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, holder)
+        await check_blobs(opener, holder)
         if opener is None:
             checks.add(
                 "restore",
@@ -578,9 +629,9 @@ async def _verify(
                 checks.add("key", False, str(exc))
                 return
             opener = holder if holder.can_open else None
-            await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, holder)
+            await check_blobs(opener, holder)
         else:
-            await asyncio.to_thread(_check_blobs, layout, manifest, checks)
+            await check_blobs()
     with _clear_dump(config, folder, manifest) as clear:
         if clear is None:
             checks.add("restore", False, "the dump cannot be read back")
@@ -703,16 +754,18 @@ def _sealed_digest(sealer: Sealing, path: Path) -> str | None:
         return None
 
 
-def _check_blobs(
+def _faulty_blobs(
     layout: Layout,
     manifest: dict[str, Any],
-    checks: _Checks,
-    opener: Sealing | None = None,
-    holder: Sealing | None = None,
-) -> None:
-    """Attached files of a backup: all present, and digests computed again for the ones it
-    copied and a sample of the others. A sealed backup read without the key that opens it
-    only checks the sizes: its files were checked when they were sealed."""
+    opener: Sealing | None,
+    holder: Sealing | None,
+    *,
+    every: bool,
+) -> tuple[list[str], list[str], int]:
+    """The attached files of a backup that are missing, those that are damaged, and how many
+    digests were computed again: all of them (`every`), or the ones the backup copied and a
+    sample of the others. A sealed backup read without the key that opens it only checks the
+    sizes: its files were checked when they were sealed."""
     blobs: list[list[Any]] = manifest.get("blobs") or []
     key_id = sealed_key(manifest)
     sizes = holder or opener
@@ -729,28 +782,62 @@ def _check_blobs(
     older = [sha for sha, _ in blobs if sha not in copied]
     if key_id is not None and opener is None:
         rehash: list[str] = []
+    elif every:
+        rehash = [sha for sha, _ in blobs]
     else:
         rehash = list(copied) + random.sample(older, min(BLOB_SAMPLE, len(older)))
 
     def digest(sha: str) -> str | None:
         path = layout.blob(sha, key_id)
-        return _sha256(path) if opener is None else _sealed_digest(opener, path)
+        try:
+            return _sha256(path) if opener is None else _sealed_digest(opener, path)
+        except OSError as exc:
+            # A failing disk. Any other error, such as too many open files, may pass: it says
+            # nothing about the file.
+            if exc.errno != errno.EIO:
+                raise
+            logger.warning("backup: attached file %s cannot be read: %s", sha, exc)
+            return None
 
-    damaged = [sha for sha in rehash if sha not in missing and digest(sha) != sha]
-    # A damaged file is removed: the next backup copies it again from the instance.
-    for sha in damaged:
-        layout.blob(sha, key_id).unlink(missing_ok=True)
+    absent = set(missing)
+    damaged = [sha for sha in rehash if sha not in absent and digest(sha) != sha]
+    return missing, damaged, len(rehash)
+
+
+def _check_blobs(
+    config: BackupConfig,
+    layout: Layout,
+    manifest: dict[str, Any],
+    checks: _Checks,
+    opener: Sealing | None = None,
+    holder: Sealing | None = None,
+    *,
+    every: bool,
+) -> None:
+    """The proof of the attached files: see `_faulty_blobs`."""
+    missing, damaged, rehashed = _faulty_blobs(layout, manifest, opener, holder, every=every)
     problems = []
     if missing:
         problems.append(f"{len(missing)} missing")
-    if damaged:
-        problems.append(f"{len(damaged)} damaged, removed to be copied again")
+    # A damaged file is removed when the instance has it intact: the next backup copies it
+    # again. Otherwise it stays: this backup may hold its only copy (#959).
+    sizes = dict(manifest.get("blobs") or [])
+    again = []
+    for sha in damaged:
+        if _holds(_source_blob(config.files_dir, sha), sha, sizes[sha]):
+            with contextlib.suppress(OSError):
+                layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+                again.append(sha)
+    if again:
+        problems.append(f"{len(again)} damaged, removed to be copied again")
+    if len(damaged) > len(again):
+        problems.append(f"{len(damaged) - len(again)} damaged")
     checks.add(
         "attached files",
         not problems,
         ", ".join(problems)
         if problems
-        else f"{len(blobs)} present, {len(rehash)} digests computed again",
+        else f"{len(manifest.get('blobs') or [])} present, {rehashed} digests computed again",
     )
 
 
@@ -758,17 +845,26 @@ def _check_blobs(
 
 
 async def restore_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False
+    config: BackupConfig,
+    name: str,
+    *,
+    allow_clear: bool = False,
+    allow_unsigned: bool = False,
+    skip_faulty_files: bool = False,
 ) -> dict[str, int]:
     """Replaces the database and completes the instance's attached files from the backup.
-    `allow_clear`: see `_refuse_clear`.
+    `allow_clear`: see `_refuse_clear`; `allow_unsigned`: see `_refuse_unsigned`;
+    `skip_faulty_files`: restores the rest when attached files are missing or damaged.
 
-    To run with the API and the worker stopped. Checks the dump and the expected files first."""
+    To run with the API and the worker stopped. Checks the dump and every attached file
+    first, and changes nothing in the backup."""
     layout = Layout(config.root)
     folder = layout.dir(name)
     manifest = read_json(folder / MANIFEST)
     if manifest is None:
         raise BackupError("manifest missing or unreadable")
+    if not allow_unsigned:
+        _refuse_unsigned(config, folder, manifest)
     if not allow_clear:
         _refuse_clear(config, folder, manifest)
     opener: Sealing | None = None
@@ -779,10 +875,18 @@ async def restore_backup(
                 "the key that reads this backup back is needed: TRAMEO_BACKUP_IDENTITY"
                 " (age), or TRAMEO_BACKUP_PRIVATE_KEY (former format)"
             )
-    checks = _Checks([], [])
-    await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, opener)
-    if checks.errors:
-        raise BackupError("; ".join(checks.errors))
+    missing, damaged, _ = await asyncio.to_thread(
+        _faulty_blobs, layout, manifest, opener, opener, every=True
+    )
+    for kind, found in (("missing", missing), ("damaged", damaged)):
+        for sha in found:
+            logger.warning("restore: attached file %s is %s in the backup", sha, kind)
+    if (missing or damaged) and not skip_faulty_files:
+        raise BackupError(
+            f"attached files: {len(missing)} missing, {len(damaged)} damaged (e.g. "
+            f"{(missing or damaged)[0]}). Nothing was changed. Another copy of the backup may"
+            " have them; add --skip-faulty-files to restore everything else"
+        )
     with _clear_dump(config, folder, manifest) as dump:
         if (
             dump is None
@@ -791,8 +895,14 @@ async def restore_backup(
         ):
             raise BackupError("dump missing or damaged")
         await _restore_dump(config, dump)
-    restored = await asyncio.to_thread(_restore_blobs, config, layout, manifest, opener)
-    return {"files_restored": restored, "files": len(manifest.get("blobs") or [])}
+    restored, left = await asyncio.to_thread(
+        _restore_blobs, config, layout, manifest, opener, {*missing, *damaged}
+    )
+    return {
+        "files_restored": restored,
+        "files": len(manifest.get("blobs") or []),
+        "files_skipped": left,
+    }
 
 
 async def _restore_dump(config: BackupConfig, dump: Path) -> None:
@@ -818,30 +928,52 @@ async def _restore_dump(config: BackupConfig, dump: Path) -> None:
             await conn.execute("UPDATE instance SET generation = uuidv7()")
 
 
+def _holds(path: Path, sha: str, size: int) -> bool:
+    """Whether the instance has this attached file, readable and intact."""
+    try:
+        return path.is_file() and path.stat().st_size == size and _sha256(path) == sha
+    except OSError:
+        return False
+
+
 def _restore_blobs(
-    config: BackupConfig, layout: Layout, manifest: dict[str, Any], opener: Sealing | None
-) -> int:
-    count = 0
+    config: BackupConfig,
+    layout: Layout,
+    manifest: dict[str, Any],
+    opener: Sealing | None,
+    faulty: set[str],
+) -> tuple[int, int]:
+    """Copies back the attached files that the instance lacks or holds damaged, except the
+    faulty ones of the backup. Returns how many were copied, and how many the instance is
+    left without."""
+    copied = left = 0
     key_id = sealed_key(manifest)
     for sha, size in manifest.get("blobs") or []:
         target = _source_blob(config.files_dir, sha)
-        if target.is_file() and target.stat().st_size == size:
+        if _holds(target, sha, size):
             continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if opener is not None:
-            try:
-                digest = opener.open_file(layout.blob(sha, key_id), target)
-            except CryptoError as exc:
-                raise BackupError(f"attached file {sha}: {exc}") from None
+        if sha in faulty:
+            left += 1
+            continue
+        # The database is already replaced: a file that fails only now does not keep the
+        # following ones from being copied.
+        source = layout.blob(sha, key_id)
+        fresh = target.with_name(f".{sha}.restore")
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            digest = opener.open_file(source, fresh) if opener else _copy_hashed(source, fresh)
             if digest != sha:
-                target.unlink(missing_ok=True)
-                raise BackupError(f"attached file {sha}: digest differs")
-        else:
-            tmp = target.with_name(f".{sha}.restore")
-            shutil.copyfile(layout.blob(sha), tmp)
-            os.replace(tmp, target)
-        count += 1
-    return count
+                raise BackupError("digest differs")
+            os.replace(fresh, target)
+        except (BackupError, CryptoError, OSError) as exc:
+            logger.warning("restore: attached file %s not copied back: %s", sha, exc)
+            left += 1
+            continue
+        finally:
+            with contextlib.suppress(OSError):
+                fresh.unlink(missing_ok=True)
+        copied += 1
+    return copied, left
 
 
 # --- Cleanup ---------------------------------------------------------------------------------

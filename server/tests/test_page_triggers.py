@@ -1,6 +1,7 @@
 """Page triggers of automations (#247): what an update records, which automations a change
 concerns, and the dispatch from the stored updates (restart, loops)."""
 
+import asyncio
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -13,6 +14,7 @@ from tests.conftest import Account
 from trameo.api.page_triggers import CURSOR, PageTriggers
 from trameo.automations import Draft
 from trameo.automations.catalog import _page_created, _property_changed
+from trameo.core.debounce import Debouncer
 from trameo.documents.properties import PROPERTIES, root_entry
 from trameo.documents.tree import PAGES, read_tree
 from trameo.sync.touched import tracking
@@ -41,6 +43,31 @@ def test_tracking_keeps_values_and_created_entries() -> None:
     with tracking(doc, PAGES) as tracked, doc.transaction():
         pages["a"]["icon"] = "☆"
     assert tracked.changes() is None
+
+
+async def test_settle_waits_for_the_changes_known_so_far_only() -> None:
+    done: list[int] = []
+    started = asyncio.Event()
+    debouncer: Debouncer[str, int]
+
+    async def work(_key: str, value: int) -> None:
+        # Changes never stop coming.
+        debouncer.put("a", value + 1)
+        started.set()
+        await asyncio.sleep(0.01)
+        done.append(value)
+
+    debouncer = Debouncer(work, 0.01)
+    await debouncer.settle("a")  # nothing waits
+    debouncer.put("a", 1)
+    await started.wait()
+    # The work of 1 is under way, 2 already waits: both are done after it.
+    await asyncio.wait_for(debouncer.settle("a"), 5)
+    assert done == [1, 2]
+    assert debouncer.scheduled("a")
+    task = debouncer._tasks["a"]
+    debouncer._values.clear()
+    task.cancel()
 
 
 def test_trigger_filters() -> None:
@@ -166,8 +193,9 @@ async def test_page_triggers_dispatch(
             )
 
     await _change(services, root_id, create)
-    await services.projector.flush()
+    # Read at once: the automation must not start before its page is known (#958).
     assert await dispatcher.dispatch_due() >= 1
+    assert await services.documents.get_page(page) is not None
     runs = await services.automations.runs(in_inbox.id)
     assert len(runs) == 1
     assert runs[0].triggered_by is None or runs[0].triggered_by == admin_id

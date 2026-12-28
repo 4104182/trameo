@@ -41,6 +41,7 @@ On a Mac, these shortcuts use <kbd>Option</kbd> instead of <kbd>Alt</kbd>, and <
 | `[[`                                                                              | Link to a page                  |
 | `@`                                                                               | Mention a person or a date      |
 | <kbd>Shift</kbd> + <kbd>Enter</kbd>                                               | New line in the same block      |
+| <kbd>Alt</kbd> + <kbd>Enter</kbd> in a link                                       | Open the link                   |
 | <kbd>Tab</kbd>, <kbd>Shift</kbd> + <kbd>Tab</kbd>                                 | Indent or take back a list item |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd>, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Undo, redo                      |
 

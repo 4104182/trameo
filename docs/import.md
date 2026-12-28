@@ -1,6 +1,6 @@
 # Importing notes into Trameo
 
-Trameo imports notes from Obsidian, Notion, Joplin, AFFiNE, and any folder of Markdown files. The technical choices are explained in [ADR 0010](adr/0010-import.md).
+Trameo imports notes from Obsidian, Notion, Joplin, AFFiNE, and any folder of Markdown files. The technical choices are explained in [ADR 0010](../specs/adr/0010-import.md).
 
 There are three ways to do it, from the simplest to the most automated:
 
@@ -156,7 +156,7 @@ This suits most tools that export to Markdown (Bear, Logseq, Typora, iA Writer, 
 
 ### Trameo
 
-The export of a workspace by one of its owners (workspace menu › **Export as Markdown…**, [ADR 0029](adr/0029-workspace-markdown-export.md)) can be imported again with **Markdown** or **Obsidian**: tree, subpages, links between pages, attached files, tags, icons, dates and properties come back. Databases come back as pages with a table, their rows as subpages.
+The export of a workspace by one of its owners (workspace menu › **Export as Markdown…**, [ADR 0029](../specs/adr/0029-workspace-markdown-export.md)) can be imported again with **Markdown** or **Obsidian**: tree, subpages, links between pages, attached files, tags, icons, dates and properties come back. Databases come back as pages with a table, their rows as subpages.
 
 ### Confluence
 
@@ -227,7 +227,7 @@ The token is checked at once; the import then goes on on the server. It respects
 | Callouts                                             | callouts, with their emoji or icon; the tone follows the color                                                                                              |
 | Code, formulas (block and inline), tables            | equivalent blocks                                                                                                                                           |
 | Columns (2 to 10)                                    | columns, with their width                                                                                                                                   |
-| Synced blocks                                        | synced blocks: the original and its copies share the same content ([ADR 0028](adr/0028-synced-blocks.md))                                                   |
+| Synced blocks                                        | synced blocks: the original and its copies share the same content ([ADR 0028](../specs/adr/0028-synced-blocks.md))                                          |
 | Images, files, PDFs, videos, audio hosted by Notion  | attached files                                                                                                                                              |
 | Files hosted elsewhere, bookmarks, embeds            | links (Trameo does not download external addresses)                                                                                                         |
 | Databases                                            | Trameo databases: typed columns (options and colors included), rows as pages, values in the database; a database embedded in a page stays shown there       |

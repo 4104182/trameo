@@ -104,6 +104,8 @@ class PageWatchers:
         events: list[Event] = []
         for workspace_id, page_id, author_id in sorted(changed, key=str):
             if workspace_id not in trees:
+                # Who may read a page just created is known once it is projected (#958).
+                await self.services.projector.settle(workspace_id)
                 root = await self.services.load_doc(root_doc_id(workspace_id))
                 trees[workspace_id] = {n.id: n for n in read_tree(root)}
             nodes = trees[workspace_id]

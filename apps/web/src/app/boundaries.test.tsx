@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PaneBoundary, RowBoundary } from "./boundaries.tsx";
+import { PaneBoundary, RowBoundary, ViewBoundary } from "./boundaries.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,6 +72,29 @@ describe("RowBoundary", () => {
     expect(rows).toHaveLength(3);
     expect(rows[1]?.querySelector("td")?.getAttribute("colspan")).toBe("2");
     expect(rows[2]?.textContent).toBe("lastvalue");
+  });
+});
+
+describe("ViewBoundary", () => {
+  it("shows an error in place of the view only, and draws the next view", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = (name: string) => (
+      <>
+        <nav>Views</nav>
+        <ViewBoundary resetKey={name}>
+          <Item name={name} />
+        </ViewBoundary>
+        <p>Rest of the page</p>
+      </>
+    );
+    const element = mount(page("broken"));
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      "This view could not be shown.",
+    );
+    expect(element.textContent).toContain("Views");
+    expect(element.textContent).toContain("Rest of the page");
+    act(() => root?.render(page("other")));
+    expect(element.textContent).toBe("ViewsotherRest of the page");
   });
 });
 
