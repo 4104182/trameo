@@ -1,6 +1,6 @@
 # AI assistant
 
-Ask an AI model about the page you are reading and its subpages, or about the whole workspace: summarize them, find a piece of information, prepare what comes next. The assistant can also write a new page, rework your text or draw an image, which you review before keeping it. It works with an API key from a provider (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) or with a self-hosted model.
+Ask an AI model about the page you are reading and its subpages, or about the whole workspace: summarize them, find a piece of information, prepare what comes next. The assistant can also write a new page, rework your text or draw an image, which you review before keeping it. It works with an API key from a provider (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek) or with a self-hosted model. To use Trameo from Claude, ChatGPT or another assistant instead, see [Connecting Claude, ChatGPT and other AI tools](connect-ai-tools.md).
 
 ![The assistant answering a question about a page](images/assistant.png)
 
