@@ -1930,6 +1930,7 @@
   "This temporary password has expired: ask the administrator for a new one": "Ce mot de passe temporaire a expiré : demandez-en un nouveau à l'administrateur",
   "This text holds blocks the assistant cannot edit (files, databases, synced blocks, mentions…). Select only text, lists or tables.": "Ce texte contient des blocs que l'assistant ne sait pas modifier (fichiers, bases de données, blocs synchronisés, mentions…). Sélectionnez seulement du texte, des listes ou des tableaux.",
   "This Trameo archive comes from a newer version: update this server first": "Cette archive Trameo vient d'une version plus récente : mettez d'abord ce serveur à jour",
+  "This view could not be shown.": "Cette vue n'a pas pu être affichée.",
   "This workspace has no pages yet.": "Cet espace ne contient encore aucune page.",
   "This workspace holds too many automations: delete some first.": "Cet espace contient trop d'automatisations : supprimez-en d'abord.",
   "Thread actions": "Actions de la discussion",
