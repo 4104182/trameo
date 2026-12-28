@@ -28,6 +28,7 @@
   "“{{name}}” is too large: {{size}} MB at most.": "“{{name}}” is too large: {{size}} MB at most.",
   "“{{name}}” started.": "“{{name}}” started.",
   "“{{title}}”": "“{{title}}”",
+  "“{{title}}” is not on this device yet. Try again once it has been synced.": "“{{title}}” is not on this device yet. Try again once it has been synced.",
   "“Configuration” tab: copy the token (“ntn_…”) here.": "“Configuration” tab: copy the token (“ntn_…”) here.",
   "“Content access” tab › “Edit access”: choose the pages to import. Their subpages and databases follow.": "“Content access” tab › “Edit access”: choose the pages to import. Their subpages and databases follow.",
   "(edited)": "(edited)",
