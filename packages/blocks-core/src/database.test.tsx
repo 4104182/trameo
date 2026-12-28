@@ -5,7 +5,7 @@ import type { DatabaseHost, DatabaseRef } from "@trameo/editor";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatabasePicker } from "./database.tsx";
+import { DatabasePicker, databaseView } from "./database.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -18,6 +18,7 @@ afterEach(() => {
   root = null;
   host = null;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const DATABASES: DatabaseRef[] = [
@@ -104,5 +105,27 @@ describe("DatabasePicker (#774)", () => {
     press("Escape");
     expect(picked).toEqual([]);
     expect(focus).toHaveBeenCalled();
+  });
+});
+
+describe("a new chart", () => {
+  it("is inserted over plain HTTP too (#868)", () => {
+    // Without HTTPS, the browser has no `crypto.randomUUID`.
+    const real = globalThis.crypto;
+    vi.stubGlobal("crypto", { getRandomValues: real.getRandomValues.bind(real) });
+    const inserted = vi.fn();
+    const chain = {
+      focus: () => chain,
+      deleteRange: () => chain,
+      insertContent: (content: unknown) => {
+        inserted(content);
+        return chain;
+      },
+      run: () => true,
+    };
+    const item = databaseView.slash?.find((i) => i.command === "chart");
+    item?.run({ chain: () => chain } as unknown as Editor, { from: 1, to: 1 });
+    const [[block]] = inserted.mock.calls as [[{ attrs: { views: object } }]];
+    expect(Object.keys(block.attrs.views)).toEqual([expect.stringMatching(/^[0-9a-f-]{36}$/)]);
   });
 });
