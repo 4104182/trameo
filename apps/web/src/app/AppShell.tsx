@@ -29,6 +29,7 @@ import { OAuthConsent } from "./OAuthConsent.tsx";
 import { createAndOpen } from "./PageTree.tsx";
 import { PageView } from "./PageView.tsx";
 import { PropertiesView } from "./PropertiesView.tsx";
+import { PageLinkMenu } from "./page-link-menu.tsx";
 import { ReadingConsent } from "./ReadingConsent.tsx";
 import { ReadingListView } from "./reading-list.tsx";
 import { RetypeDialog } from "./retype.tsx";
@@ -204,6 +205,7 @@ function Layout() {
       <div className="flex min-w-0 flex-1 flex-col print:block">
         <VersionWarning />
         <ModulesChanged />
+        <PageLinkMenu />
         <TabBar />
         <PaneBoundary label="the page" resetKey={JSON.stringify(route)}>
           {route.kind === "page" && <PageView key={route.id} pageId={route.id} onExpand={expand} />}

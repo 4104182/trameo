@@ -150,7 +150,7 @@ Dans un export Markdown, un bouton devient son libellé.
 
 ## Journal des exécutions
 
-Le **Journal des exécutions** liste les dernières exécutions : leur résultat, ce qui les a démarrées, la personne derrière, l'appareil et leur durée. Cliquez sur une exécution pour voir chaque étape : si une condition était vraie ou fausse et quelle branche s'est exécutée, quelle étape a échoué et pourquoi.
+Le **Journal des exécutions** liste les dernières exécutions : leur résultat, ce qui les a démarrées, la personne derrière, l'appareil et leur durée. Cliquez sur une exécution pour voir chaque étape : si une condition était vraie ou fausse et quelle branche s'est exécutée, quelle étape a échoué et pourquoi. Un résultat trop long pour être gardé en entier est aussi signalé : les étapes suivantes n'en reçoivent qu'une partie, ou rien.
 
 ![Le journal des exécutions d'une automatisation](images/automation-runs.png)
 

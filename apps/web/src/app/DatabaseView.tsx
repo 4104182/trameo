@@ -56,6 +56,7 @@ import * as Y from "yjs";
 import { AiAccessChoice } from "./ai-access.tsx";
 import { useInstance } from "./api.ts";
 import { BlockViewsMenu, startingViews, useBlockViews } from "./block-views.tsx";
+import { ViewBoundary } from "./boundaries.tsx";
 import { ChartView } from "./ChartView.tsx";
 import { copyPageLink } from "./copy-link.ts";
 import { DatabaseViewBar, useViews } from "./DatabaseViewBar.tsx";
@@ -819,34 +820,36 @@ function DatabaseBody({
         types={VIEW_TYPES_SHOWN}
         onSelect={onViewChange}
       />
-      {view.type === "table" ? (
-        <DatabaseTable
-          root={root}
-          db={db}
-          databaseId={databaseId}
-          rows={rows}
-          columns={columns}
-          values={values}
-          view={view}
-          editable={canEdit}
-          viewDoc={viewDoc}
-          viewEditable={canChangeViews}
-        />
-      ) : (
-        <OtherView
-          root={root}
-          db={db}
-          databaseId={databaseId}
-          rows={rows}
-          columns={columns}
-          values={values}
-          view={view}
-          editable={canEdit}
-          files={files}
-          viewDoc={viewDoc}
-          viewEditable={canChangeViews}
-        />
-      )}
+      <ViewBoundary resetKey={view}>
+        {view.type === "table" ? (
+          <DatabaseTable
+            root={root}
+            db={db}
+            databaseId={databaseId}
+            rows={rows}
+            columns={columns}
+            values={values}
+            view={view}
+            editable={canEdit}
+            viewDoc={viewDoc}
+            viewEditable={canChangeViews}
+          />
+        ) : (
+          <OtherView
+            root={root}
+            db={db}
+            databaseId={databaseId}
+            rows={rows}
+            columns={columns}
+            values={values}
+            view={view}
+            editable={canEdit}
+            files={files}
+            viewDoc={viewDoc}
+            viewEditable={canChangeViews}
+          />
+        )}
+      </ViewBoundary>
     </>
   );
 }

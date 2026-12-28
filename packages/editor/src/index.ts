@@ -37,6 +37,7 @@ export {
   type PassageAnchor,
   selectionAnchor,
 } from "./comments.ts";
+export { contextMenuPoint } from "./context-menu.ts";
 export {
   type AutomationAction,
   type AutomationCondition,
@@ -223,3 +224,4 @@ export {
   turnIntoSynced,
 } from "./synced.ts";
 export { type TemplateHost, type TemplateRef, templateSlashItems } from "./templates.ts";
+export { newUuid } from "./uuid.ts";

@@ -295,6 +295,8 @@ jobs:
         run: node scripts/e2e/delete-empty.mjs
       - name: Views of a database block, apart from the database's (#439)
         run: node scripts/e2e/block-views.mjs
+      - name: Right-click menus of page links and of the sidebar (#783)
+        run: node scripts/e2e/context-menus.mjs
       - name: Due date of a scratchpad note, chosen in the note (#474)
         run: node scripts/e2e/scratchpad-due.mjs
       - name: Reading list, and the client connected to it (#889)

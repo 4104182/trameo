@@ -134,6 +134,48 @@ describe("chart data", () => {
     expect(data.values).toEqual([[1, 0, 2]]);
   });
 
+  it.each(["day", "week", "month", "year"] as const)(
+    "leaves out a row whose date does not exist, by %s (#864)",
+    (bucket) => {
+      const { db, due, amount } = setup();
+      const cells = {
+        a: { [due]: { start: "2026-02-10" }, [amount]: 1 },
+        b: { [due]: { start: "2026-02-31" }, [amount]: 10 },
+        c: { [due]: { start: "2026-13-01T10:00Z" }, [amount]: 100 },
+        d: { [due]: { start: "0000-01-01" }, [amount]: 1000 },
+        e: { [amount]: 10_000 },
+      };
+      const data = chartData(Object.keys(cells).map(row), values(cells), readProperties(db), {
+        ...DEFAULT_CHART,
+        group: due,
+        bucket,
+        measure: "sum",
+        value: amount,
+      });
+      expect(data.groups.map((g) => g.key)).toEqual([bucketOf("2026-02-10", bucket), ""]);
+      expect(data.values).toEqual([[1, 10_000]]);
+      expect([data.rows, data.total]).toEqual([2, 10_001]);
+    },
+  );
+
+  it.each(["day", "week", "month", "year"] as const)(
+    "draws the last and the first dates there are, by %s",
+    (bucket) => {
+      const { db, due } = setup();
+      const data = chartData(
+        ["a", "b"].map(row),
+        values({
+          a: { [due]: { start: "9999-12-31" } },
+          b: { [due]: { start: "0001-01-01" } },
+        }),
+        readProperties(db),
+        { ...DEFAULT_CHART, group: due, bucket },
+      );
+      expect(data.groups.at(0)?.key).toBe("0001-01-01");
+      expect(data.groups.at(-1)?.key).toBe(bucketOf("9999-12-31", bucket));
+    },
+  );
+
   it("starts periods on the right day", () => {
     expect(bucketOf("2026-12-24", "week")).toBe("2026-12-21");
     expect(bucketOf("2026-12-24", "month")).toBe("2026-12-01");

@@ -162,17 +162,17 @@ Au clavier, une fois qu'une page de l'arbre a le focus :
 
 ### Le menu d'une page dans l'arbre
 
-Survolez une page et cliquez sur son bouton « ⋯ » :
+Survolez une page et cliquez sur son bouton « ⋯ », ou faites un clic droit sur la page. Au clavier, utilisez la touche <kbd>Menu</kbd> ou <kbd>Maj</kbd> + <kbd>F10</kbd>. Le menu propose :
 
 - **Ajouter une sous-page**, **Ajouter un sous-dossier**, **Ajouter une base de données** ;
 - **Renommer** (ou double-cliquez sur la page, ou appuyez sur <kbd>F2</kbd>), puis <kbd>Entrée</kbd> pour valider ou <kbd>Échap</kbd> pour annuler ;
 - **Ajouter une icône…** ou **Changer l'icône…** ;
 - **Tags…** ;
-- **Copier le lien** ;
+- **Copier le lien**, **Ouvrir dans un nouvel onglet** ;
 - **Dupliquer**, et **Dupliquer avec les sous-pages** (pour une base, **Dupliquer sans les lignes** et **Dupliquer avec les lignes**) ;
 - **Mettre à la corbeille**.
 
-Si votre rôle ne permet que la lecture, le menu ne propose que **Copier le lien**.
+Si votre rôle ne permet que la lecture, le menu ne propose que **Copier le lien** et **Ouvrir dans un nouvel onglet**.
 
 ![Le menu d'une page dans l'arbre](images/tree-menu.png)
 
