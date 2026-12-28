@@ -35,6 +35,7 @@ from trameo.backup.layout import (
     sealed_key,
     write_json,
 )
+from trameo.backup.signature import SIGNATURE, Signer
 from trameo.blocks import fragment_to_json
 from trameo.core.pairs import settled
 
@@ -87,6 +88,9 @@ class BackupConfig:
     """Encryption at rest (#295, #590): age, or the former format; None: clear backups."""
     readers: tuple[Sealing, ...] = ()
     """Other keys, only to read back older backups (former format, #590)."""
+
+    signer: Signer | None = None
+    """Signs the backups, and tells those of this instance (ADR 0062); None: unsigned."""
 
     def key(self, key_id: str | None) -> Sealing | None:
         """The key a backup is sealed with, among those the instance holds."""
@@ -188,7 +192,7 @@ async def create_backup(config: BackupConfig, kind: str, now: datetime | None = 
         manifest["copied"] = copied
         manifest["copied_size"] = copied_size
         manifest["duration_s"] = round(time.monotonic() - started, 1)
-        write_json(folder / MANIFEST, manifest)
+        _write_manifest(config, folder, manifest, signed=True)
     except Exception as exc:
         if config.sealer is not None:
             # Nothing stays in clear.
@@ -205,6 +209,15 @@ async def create_backup(config: BackupConfig, kind: str, now: datetime | None = 
         len(copied),
     )
     return folder.name
+
+
+def _write_manifest(
+    config: BackupConfig, folder: Path, manifest: dict[str, Any], *, signed: bool
+) -> None:
+    """Writes the manifest, signed when asked and when the instance has a key for it."""
+    if signed and config.signer is not None:
+        manifest = config.signer.sign(manifest, folder.name)
+    write_json(folder / MANIFEST, manifest)
 
 
 async def _dump(config: BackupConfig, folder: Path, created: datetime) -> dict[str, Any]:
@@ -303,15 +316,18 @@ class _Checks:
 
 
 async def verify_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False
+    config: BackupConfig, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
 ) -> dict[str, Any]:
     """Restores the backup into a throwaway database and checks it; writes and returns the
-    result (`ok`, `checks`, `errors`). `allow_clear`: see `_refuse_clear`."""
+    result (`ok`, `checks`, `errors`). `allow_clear`: see `_refuse_clear`; `allow_unsigned`:
+    see `_refuse_unsigned`."""
     layout = Layout(config.root)
     folder = layout.dir(name)
     started = time.monotonic()
     checks = _Checks([], [])
     manifest = read_json(folder / MANIFEST)
+    if manifest is not None and not allow_unsigned:
+        _refuse_unsigned(config, folder, manifest)
     if manifest is not None and not allow_clear:
         _refuse_clear(config, folder, manifest)
     if manifest is None:
@@ -358,6 +374,25 @@ def _refuse_clear(config: BackupConfig, folder: Path, manifest: dict[str, Any]) 
         )
 
 
+def _refuse_unsigned(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> None:
+    """Reading a backup back runs what it contains, with the rights of the instance on
+    PostgreSQL: one whose origin is not known is only read when asked."""
+    if config.signer is not None:
+        problem = config.signer.problem(manifest, folder.name)
+    elif SIGNATURE in manifest:
+        problem = (
+            "this backup is signed, and this instance does not have the key to check it"
+            " (TRAMEO_BACKUP_SIGNING_KEY)"
+        )
+    else:
+        return
+    if problem is not None:
+        raise BackupError(
+            f"{problem}. Make sure that it is yours and that nobody changed it, then run again"
+            " with --allow-unsigned"
+        )
+
+
 def forget_interrupted(config: BackupConfig, names: Iterable[str]) -> None:
     """Removes the clear dumps of backups interrupted before their proof, once a later one
     is proved. They are never sealed afterwards: anyone may have put them there."""
@@ -378,6 +413,8 @@ def _seal_dump(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> 
         clear.unlink(missing_ok=True)
         raise BackupError("the key changed while the backup was made: clear dump removed")
     target = folder / sealed_dump(manifest)
+    # A backup accepted without a signature does not get one.
+    signed = config.signer is not None and config.signer.problem(manifest, folder.name) is None
     try:
         if sealer.seal_file(clear, target) != manifest.get("dump_sha256"):
             target.unlink(missing_ok=True)
@@ -385,7 +422,7 @@ def _seal_dump(config: BackupConfig, folder: Path, manifest: dict[str, Any]) -> 
         manifest["dump_sealed_sha256"] = _sha256(target)
         manifest["dump_sealed_size"] = target.stat().st_size
         # Before the clear dump goes: a process stopped in between seals it again.
-        write_json(folder / MANIFEST, manifest)
+        _write_manifest(config, folder, manifest, signed=signed)
     finally:
         clear.unlink(missing_ok=True)
 
@@ -758,10 +795,10 @@ def _check_blobs(
 
 
 async def restore_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False
+    config: BackupConfig, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
 ) -> dict[str, int]:
     """Replaces the database and completes the instance's attached files from the backup.
-    `allow_clear`: see `_refuse_clear`.
+    `allow_clear`: see `_refuse_clear`; `allow_unsigned`: see `_refuse_unsigned`.
 
     To run with the API and the worker stopped. Checks the dump and the expected files first."""
     layout = Layout(config.root)
@@ -769,6 +806,8 @@ async def restore_backup(
     manifest = read_json(folder / MANIFEST)
     if manifest is None:
         raise BackupError("manifest missing or unreadable")
+    if not allow_unsigned:
+        _refuse_unsigned(config, folder, manifest)
     if not allow_clear:
         _refuse_clear(config, folder, manifest)
     opener: Sealing | None = None

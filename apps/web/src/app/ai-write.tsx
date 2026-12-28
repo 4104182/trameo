@@ -76,6 +76,8 @@ interface ProposalVersion {
   /** A database to create instead of blocks (#278). */
   database: DatabaseSpec | null;
   model: string;
+  /** Given with it by the server: sent back with a remark. */
+  proof: string | null;
 }
 
 interface Proposal {
@@ -165,6 +167,7 @@ export function useWriter() {
                 blocks: event.blocks ?? [],
                 database: event.database ?? null,
                 model: p.model,
+                proof: event.proof ?? null,
               };
               const versions = [...p.versions, version];
               return {
@@ -215,6 +218,7 @@ export function useWriter() {
       if (p.versions.length === 0) return;
       const turns = p.versions.map((version, index) => ({
         proposal: version.markdown,
+        proof: version.proof,
         remark: p.remarks[index] ?? remark,
       }));
       const next = { ...request, body: { ...request.body, turns } } as ProposalRequest;
@@ -251,7 +255,7 @@ export function useWriter() {
       controller.current = null;
       base.current = null;
       runs.current += 1;
-      const version = { markdown, blocks, database, model };
+      const version = { markdown, blocks, database, model, proof: null };
       setProposal({
         run: runs.current,
         image: false,
