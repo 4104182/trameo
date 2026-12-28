@@ -143,6 +143,9 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   affine_too_many_documents: (p) => t("More than {{max}} documents in the backup", p),
   not_affine_backup: () =>
     t("This file is not an AFFiNE workspace backup (Workspace settings › Storage › Full backup)"),
+  connection_not_found: () =>
+    t("This request has expired or was already answered: start again from the application."),
+  no_personal_workspace: () => t("Your account has no personal workspace."),
   notion_error: () => t("The Notion import failed."),
   notion_denied: () => t("Notion refused the token: check it, then try again."),
   notion_unreachable: (p) => t("Notion does not answer ({{reason}}).", p),

@@ -30,6 +30,8 @@ import { createAndOpen } from "./PageTree.tsx";
 import { PageView } from "./PageView.tsx";
 import { PropertiesView } from "./PropertiesView.tsx";
 import { PageLinkMenu } from "./page-link-menu.tsx";
+import { ReadingConsent } from "./ReadingConsent.tsx";
+import { ReadingListView } from "./reading-list.tsx";
 import { RetypeDialog } from "./retype.tsx";
 import { SearchPalette } from "./SearchPalette.tsx";
 import { Sidebar } from "./Sidebar.tsx";
@@ -76,6 +78,7 @@ function Gate() {
     case "user":
       if (state.user.must_change_password && !state.offline) return <PasswordChangeScreen />;
       if (route.kind === "oauth") return <OAuthConsent key={state.user.id} />;
+      if (route.kind === "connect") return <ReadingConsent key={state.user.id} />;
       return (
         <WorkspaceProvider key={state.user.id}>
           <WorkspaceIcons>
@@ -170,6 +173,7 @@ function Layout() {
       trashOpen={route.kind === "trash"}
       graphOpen={route.kind === "graph"}
       scratchpadOpen={route.kind === "scratchpad"}
+      readingOpen={route.kind === "reading"}
       propertiesOpen={route.kind === "properties"}
       templatesOpen={route.kind === "templates"}
       currentCollectionId={route.kind === "collection" ? route.id : null}
@@ -210,6 +214,7 @@ function Layout() {
             <GraphView key={route.centre ?? ""} centre={route.centre} onExpand={expand} />
           )}
           {route.kind === "scratchpad" && <ScratchpadView onExpand={expand} />}
+          {route.kind === "reading" && <ReadingListView read={route.read} onExpand={expand} />}
           {route.kind === "properties" && <PropertiesView onExpand={expand} />}
           {route.kind === "templates" && <TemplatesView onExpand={expand} />}
           {route.kind === "tag" && <TagView key={route.id} tagId={route.id} onExpand={expand} />}

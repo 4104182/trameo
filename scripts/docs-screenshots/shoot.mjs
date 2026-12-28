@@ -51,6 +51,54 @@ function translator(lang) {
   };
 }
 
+// Pages of the reading list (#889), the last one saved first in the list.
+const READING = {
+  en: {
+    client: "Trameo add-on (Firefox)",
+    pages: [
+      {
+        url: "https://food.example.org/pasteis-de-nata",
+        title: "Pastéis de nata: the recipe, step by step",
+        markdown: "A crisp crust, a cream just set.",
+      },
+      {
+        url: "https://www.example.com/trams/line-28",
+        title: "Line 28, the tram that climbs the hills",
+        markdown: "It crosses the oldest districts of the city.",
+      },
+      {
+        url: "https://travel.example.net/lisbon/viewpoints",
+        title: "Five viewpoints to watch the sunset over Lisbon",
+        markdown:
+          "The city is built on hills, and each has its *miradouro*. Come an hour before sunset: the light changes quickly.\n\n## Senhora do Monte\n\nThe highest of all, above the Graça district. The view takes in the castle, the river and the bridge.",
+        picture: true,
+      },
+    ],
+  },
+  fr: {
+    client: "Module Trameo (Firefox)",
+    pages: [
+      {
+        url: "https://food.example.org/fr/pasteis-de-nata",
+        title: "Pastéis de nata : la recette pas à pas",
+        markdown: "Une pâte croustillante, une crème à peine prise.",
+      },
+      {
+        url: "https://www.example.com/fr/trams/ligne-28",
+        title: "La ligne 28, le tram qui grimpe les collines",
+        markdown: "Elle traverse les plus vieux quartiers de la ville.",
+      },
+      {
+        url: "https://travel.example.net/fr/lisbonne/belvederes",
+        title: "Cinq belvédères pour le coucher de soleil à Lisbonne",
+        markdown:
+          "La ville est bâtie sur des collines, et chacune a son *miradouro*. Venez une heure avant le coucher du soleil : la lumière change vite.\n\n## Senhora do Monte\n\nLe plus haut de tous, au-dessus du quartier de Graça. La vue embrasse le château, le fleuve et le pont.",
+        picture: true,
+      },
+    ],
+  },
+};
+
 // --- Helpers ----------------------------------------------------------------------
 
 async function ok(response, what) {
@@ -532,6 +580,7 @@ async function shoot(page, lang, t, data) {
     .filter({ hasText: t("Scratchpad note") })
     .waitFor();
   await save("scratchpad-note");
+  await readingListScene(lang, t, data, page, save);
   await page.goto(`${BASE}/p/${trip}`);
   await page.locator(".ProseMirror").first().waitFor();
   await page.getByRole("tab", { name: tripTitle, selected: true }).waitFor();
@@ -807,6 +856,83 @@ async function shoot(page, lang, t, data) {
       "scratchpad notes",
     );
   }
+}
+
+/** The reading list (#889): the consent of a client, the list, then an open item. */
+async function readingListScene(lang, t, data, page, save) {
+  const text = READING[lang];
+  const asked = await ok(
+    await data.api.post("/api/v1/reading-list/connections", { data: { name: text.client } }),
+    "request to connect",
+  );
+  await page.goto(asked.path);
+  // The code changes every time: always the same one in the screenshot.
+  await page.getByText(asked.code, { exact: true }).evaluate((element) => {
+    element.textContent = "KTRB-4MXQ";
+  });
+  await save("reading-list-connect");
+  for (const { url, title, markdown, picture } of text.pages) {
+    let content = markdown;
+    if (picture) {
+      const image = await ok(
+        await data.api.post("/api/v1/reading-list/images", {
+          headers: { "Content-Type": "image/png" },
+          data: await pictureOf(page),
+        }),
+        "image",
+      );
+      content = `![${title}](images/${image.id})\n\n${markdown}`;
+    }
+    await ok(
+      await data.api.post("/api/v1/reading-list", { data: { url, title, markdown: content } }),
+      "saved page",
+    );
+  }
+  await page.goto("/reading-list");
+  const first = text.pages.at(-1).title;
+  await page
+    .getByRole("list", { name: t("Saved pages") })
+    .getByText(first)
+    .waitFor();
+  await settle(page);
+  await save("reading-list");
+  await page
+    .getByRole("list", { name: t("Saved pages") })
+    .getByText(first)
+    .click();
+  await page.locator(".ProseMirror img").first().waitFor();
+  await settle(page);
+  await save("reading-list-item");
+  // The list of the personal workspace is shared by every language.
+  await page.goto("/reading-list");
+  const list = page.getByRole("list", { name: t("Saved pages") });
+  for (const { title } of text.pages) {
+    await list.getByRole("button", { name: `${t("Delete")} ${title}` }).click();
+    await list.getByText(title).waitFor({ state: "detached" });
+  }
+}
+
+/** A picture drawn in the browser: a sunset over the sea. */
+async function pictureOf(page) {
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 360;
+    const draw = canvas.getContext("2d");
+    const sky = draw.createLinearGradient(0, 0, 0, 240);
+    sky.addColorStop(0, "#3d5a80");
+    sky.addColorStop(1, "#f4a261");
+    draw.fillStyle = sky;
+    draw.fillRect(0, 0, 1000, 240);
+    draw.fillStyle = "#ffe8b6";
+    draw.beginPath();
+    draw.arc(680, 225, 44, 0, 2 * Math.PI);
+    draw.fill();
+    draw.fillStyle = "#1d3557";
+    draw.fillRect(0, 240, 1000, 120);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  return Buffer.from(data, "base64");
 }
 
 /** Signing in with a temporary password: a new password first (#127). */

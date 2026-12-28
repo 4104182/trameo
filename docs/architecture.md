@@ -99,6 +99,9 @@ pages: Y.Map<itemId, Y.Map>
   journal    string          YYYY-MM-DD: the page is the journal of that day (ADR 0025)
   journalHome true           the folder that receives the new journal pages
   scratchpad string          YYYY-MM-DD: scratchpad note, brought back from that day (ADR 0053)
+  savedUrl   string          address of the web page: an item of the reading list (ADR 0060)
+  savedAt    number          when it was saved (ms)
+  readAt     number | null   when it was marked as read (ms; null = to read)
   template   true            a template (ADR 0017); under a database, a row template (ADR 0026)
   templateParent string      the template it inherits from (ADR 0026)
   trashedAt  number | null   date it was moved to the trash (ms)
@@ -242,7 +245,7 @@ erDiagram
 - The Pydantic schemas generate the OpenAPI specification. `openapi-typescript` derives from it the TypeScript types and client (`packages/api-client`), regenerated at each build. The contract therefore exists in only one place.
 - The API is versioned under `/api/v1`.
 - An error gives an English sentence (`detail`), a stable code (`code`) and its values (`params`); the client translates the code ([ADR 0027](../specs/adr/0027-internationalization.md)). The text the server writes for a person (CSV headers, "Untitled", import folder, alerts) goes through `tr()` in the language of the request or the account.
-- Web authentication uses an `HttpOnly`, `SameSite=Lax` session cookie. Modifying requests and WebSocket connections from another origin are refused (`SameOriginMiddleware`), which protects against CSRF. Native clients and scripts use personal access tokens (`Authorization: Bearer trm_…`, [ADR 0037](../specs/adr/0037-personal-access-tokens.md), [ADR 0041](../specs/adr/0041-native-clients.md)), exempt from the origin check.
+- Web authentication uses an `HttpOnly`, `SameSite=Lax` session cookie. Modifying requests and WebSocket connections from another origin are refused (`SameOriginMiddleware`), which protects against CSRF. Native clients and scripts use personal access tokens (`Authorization: Bearer trm_…`, [ADR 0037](../specs/adr/0037-personal-access-tokens.md), [ADR 0041](../specs/adr/0041-native-clients.md)), exempt from the origin check. A client that saves web pages holds a token that can do nothing else ([ADR 0060](../specs/adr/0060-reading-list.md)).
 
 ### 4.5 Python environment with uv
 
@@ -446,6 +449,7 @@ The `docker-compose.yml` file at the root describes everything needed to run Tra
 | Presence and cursors             | `sync/hub.py` (state per page, enforced account), `editor/src/presence.ts`, `web/src/app/presence.tsx` (ADR 0039) |
 | Formula columns                  | `workspace/src/formula.ts`, `documents/formula.py`, shared cases `formula-cases.json` (ADR 0040)                  |
 | Windows and Android clients      | `apps/desktop` (Tauri 2: embedded `apps/web`, `/api/` relay with token), sync tickets (ADR 0041)                  |
+| Reading list                     | `api/v1/reading_list.py`, `workspace/src/reading.ts`, `web/src/app/reading-list.tsx` (ADR 0060)                   |
 | AI: assistant, writing, images   | `ai/`, `api/v1/ai.py`, `web/src/app/ai*.tsx` (ADR 0032, 0042)                                                     |
 | Semantic search                  | `search/semantic.py`, `jobs/semantic.py`, pgvector (ADR 0033)                                                     |
 

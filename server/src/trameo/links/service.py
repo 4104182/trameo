@@ -362,13 +362,15 @@ def orphan_key(page_id: UUID) -> str:
     return f"orphan:{page_id}"
 
 
-# Pages a person writes, as opposed to templates, rows of a database, scratchpad notes and
-# synced contents; outside the trash (a page under a trashed one is in the trash, #549).
+# Pages a person writes, as opposed to templates, rows of a database, scratchpad notes, items
+# of the reading list and synced contents; outside the trash (a page under a trashed one is
+# in the trash, #549).
 _WRITTEN = """
     p.workspace_id = :workspace_id
     AND p.kind = 'page'
     AND NOT p.in_trash
     AND p.scratchpad_at IS NULL
+    AND p.saved_at IS NULL
     AND NOT EXISTS (
       SELECT 1 FROM page_search s WHERE s.page_id = p.id AND s.template
     )

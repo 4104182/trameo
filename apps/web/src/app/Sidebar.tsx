@@ -10,6 +10,7 @@ import {
 } from "@trameo/ui";
 import type { TagSnapshot, TreeSnapshot } from "@trameo/workspace";
 import {
+  BookOpen,
   CalendarClock,
   CalendarDays,
   Check,
@@ -69,6 +70,7 @@ import {
   createFolderAndOpen,
   PageTree,
 } from "./PageTree.tsx";
+import { useOpenReadingList } from "./reading-list.tsx";
 import { ReviewsDialog } from "./reviews.tsx";
 import { useOpenScratchpad } from "./scratchpad.tsx";
 import { useSession, useUser } from "./session.tsx";
@@ -94,6 +96,7 @@ interface SidebarProps {
   trashOpen: boolean;
   graphOpen?: boolean;
   scratchpadOpen?: boolean;
+  readingOpen?: boolean;
   propertiesOpen: boolean;
   templatesOpen: boolean;
   currentCollectionId?: string | null;
@@ -130,6 +133,7 @@ export function Sidebar({
   trashOpen,
   graphOpen = false,
   scratchpadOpen = false,
+  readingOpen = false,
   propertiesOpen,
   templatesOpen,
   currentCollectionId,
@@ -139,6 +143,7 @@ export function Sidebar({
   const { doc, tree, tags, loaded, canWrite } = useWorkspace();
   const openJournal = useOpenJournal();
   const openScratchpad = useOpenScratchpad();
+  const openReadingList = useOpenReadingList();
   const ThemeIcon = themeIcon[theme];
   const trashCount = tree.trash.filter((page) => !page.erasing).length;
   const [width, resize, commitWidth, stepWidth] = useSidebarWidth();
@@ -196,6 +201,11 @@ export function Sidebar({
               <Plus className="size-3.5" />
             </Button>
           </div>
+        )}
+        {openReadingList && (
+          <NavItem icon={BookOpen} active={readingOpen} onClick={openReadingList}>
+            {t("Reading list")}
+          </NavItem>
         )}
         <NavItem icon={Waypoints} active={graphOpen} onClick={() => navigate(graphPath(null))}>
           {t("Graph")}

@@ -218,10 +218,12 @@ def create_page(
     template_id: UUID | None,
     created_by: UUID,
     variables: Mapping[str, str],
+    extra: Mapping[str, Any] | None = None,
 ) -> tuple[UUID, str, bytes]:
     """A new page under `parent` (None: the root), last; with a template, its attributes
     and those of its ancestors (a child's own win). Returns its id, its title and the
-    update of the root document. The content is written apart (`write_content`)."""
+    update of the root document. The content is written apart (`write_content`).
+    `extra`: more keys of its entry."""
     nodes = {n.id: n for n in read_tree(root)}
     if parent is not None and (parent not in nodes or nodes[parent].trashed_at_ms is not None):
         raise OperationError("The folder does not exist.")
@@ -253,6 +255,7 @@ def create_page(
                 "trashedAt": None,
                 "createdAt": float(time.time() * 1000),
                 "createdBy": str(created_by),
+                **(extra or {}),
             }
         )
         entry = pages[str(page_id)]

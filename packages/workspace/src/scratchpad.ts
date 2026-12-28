@@ -15,7 +15,7 @@ import { isDay } from "./day.ts";
 import { createPage, type MoveTarget, movePage } from "./ops.ts";
 import { addDays, today } from "./review.ts";
 import { pagesOf } from "./schema.ts";
-import { readScratchpad, SCRATCHPAD } from "./tree.ts";
+import { READ_AT, readScratchpad, SAVED_AT, SAVED_URL, SCRATCHPAD } from "./tree.ts";
 
 export { readScratchpad, SCRATCHPAD } from "./tree.ts";
 export const DEFAULT_SCRATCHPAD_DAYS = 7;
@@ -60,20 +60,28 @@ export function setNoteDue(doc: Y.Doc, id: string, until: string, day: string = 
 }
 
 /**
- * Files a note under a page or folder of its workspace (or at the root): it becomes an
- * ordinary page, created now. False if the move is refused.
+ * Files a note, or an item of the reading list (ADR 0060), under a page or folder of its
+ * workspace (or at the root): it becomes an ordinary page, created now. False if the move is
+ * refused: nothing changes then.
  */
 export function fileNote(doc: Y.Doc, id: string, target: MoveTarget, now = Date.now()): boolean {
   let moved = false;
   doc.transact(() => {
     const entry = entryOf(doc, id);
-    entry.delete(SCRATCHPAD);
-    entry.set("createdAt", now);
+    const kept = new Map(
+      ASIDE.filter((key) => entry.has(key)).map((key) => [key, entry.get(key)] as const),
+    );
+    // Out of the list first: at the root, `movePage` moves only the pages of the tree.
+    for (const key of kept.keys()) entry.delete(key);
     moved = movePage(doc, id, target);
-    if (!moved) entry.set(SCRATCHPAD, addDays(today(), DEFAULT_SCRATCHPAD_DAYS));
+    if (moved) entry.set("createdAt", now);
+    else for (const [key, value] of kept) entry.set(key, value);
   });
   return moved;
 }
+
+/** The keys that keep a page out of the tree. */
+const ASIDE = [SCRATCHPAD, SAVED_URL, SAVED_AT, READ_AT] as const;
 
 function entryOf(doc: Y.Doc, id: string): Y.Map<unknown> {
   const page = pagesOf(doc).get(id);

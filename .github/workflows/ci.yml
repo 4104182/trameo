@@ -296,6 +296,8 @@ jobs:
         run: node scripts/e2e/context-menus.mjs
       - name: Due date of a scratchpad note, chosen in the note (#474)
         run: node scripts/e2e/scratchpad-due.mjs
+      - name: Reading list, and the client connected to it (#889)
+        run: node scripts/e2e/reading-list.mjs
       - name: PDF made by the server, through the rendering service (#2)
         run: node scripts/e2e/server-pdf.mjs
       - name: Presence and cursors of two members on a page (#88)
