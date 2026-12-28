@@ -201,6 +201,7 @@ export {
   showProposal,
 } from "./proposals.ts";
 export { BlockRegistry } from "./registry.ts";
+export { hidesContent, repairFragment, restoreContent } from "./repair.ts";
 export {
   type RowTemplateEmbedProps,
   type RowTemplateHost,

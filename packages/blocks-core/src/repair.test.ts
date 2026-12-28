@@ -1,0 +1,156 @@
+// @vitest-environment happy-dom
+import { type Editor, hidesContent, restoreContent } from "@trameo/editor";
+import { expect, it } from "vitest";
+import * as Y from "yjs";
+import { mountEditor } from "./test-editor.ts";
+
+function sync(a: Y.Doc, b: Y.Doc): void {
+  const toB = Y.encodeStateAsUpdate(a, Y.encodeStateVector(b));
+  const toA = Y.encodeStateAsUpdate(b, Y.encodeStateVector(a));
+  Y.applyUpdate(b, toB);
+  Y.applyUpdate(a, toA);
+}
+
+const copy = (doc: Y.Doc): Y.Doc => {
+  const made = new Y.Doc();
+  Y.applyUpdate(made, Y.encodeStateAsUpdate(doc));
+  return made;
+};
+
+/** Deletes the nth block of a type. */
+function remove(editor: Editor, type: string, index: number): void {
+  const found: [number, number][] = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === type) found.push([pos, pos + node.nodeSize]);
+  });
+  const [from, to] = found[index] as [number, number];
+  editor.view.dispatch(editor.state.tr.delete(from, to));
+}
+
+const options = { enableContentCheck: true, onContentError: () => {} };
+const column = (text: string) => `<div data-type="column"><p>${text}</p></div>`;
+const columns = (n: number) =>
+  `<div data-type="columns">${Array.from({ length: n }, (_, i) => column(`c${i}`)).join("")}</div>`;
+const task = (text: string) => `<li data-type="taskItem"><p>${text}</p></li>`;
+
+/** Two devices change the same page, then receive the changes of each other. */
+function merged(html: string, onA: (e: Editor) => void, onB: (e: Editor) => void) {
+  const { doc } = mountEditor({ html: `<p>before</p>${html}<p>after</p>` });
+  const a = mountEditor({ doc: copy(doc), options });
+  const b = mountEditor({ doc: copy(a.doc), options });
+  onA(a.editor);
+  onB(b.editor);
+  sync(a.doc, b.doc);
+  // What the repair of each one wrote.
+  sync(a.doc, b.doc);
+  return { a, b };
+}
+
+it.each([
+  ["bulletList", "listItem", "<ul><li><p>1</p></li><li><p>2</p></li></ul>"],
+  ["orderedList", "listItem", "<ol><li><p>1</p></li><li><p>2</p></li></ol>"],
+  ["taskList", "taskItem", `<ul data-type="taskList">${task("1")}${task("2")}</ul>`],
+  ["table", "tableRow", "<table><tr><td><p>1</p></td></tr><tr><td><p>2</p></td></tr></table>"],
+])("keeps the page when a %s loses its last two %s at once", (type, item, html) => {
+  const { a, b } = merged(
+    html,
+    (e) => remove(e, item, 0),
+    (e) => remove(e, item, 1),
+  );
+  for (const { editor } of [a, b]) {
+    expect(hidesContent(editor)).toBe(false);
+    expect(() => editor.state.doc.check()).not.toThrow();
+    expect(editor.state.doc.toString()).toContain(type);
+    expect(editor.state.doc.textContent).toBe("beforeafter");
+  }
+  expect(a.editor.getJSON()).toEqual(b.editor.getJSON());
+  // Still editable, on both sides.
+  a.editor.commands.insertContentAt(1, "x");
+  sync(a.doc, b.doc);
+  expect(b.editor.state.doc.textContent).toBe("xbeforeafter");
+});
+
+it("keeps the page when a quote loses its last two paragraphs at once", () => {
+  const { a } = merged(
+    "<blockquote><p>1</p><p>2</p></blockquote>",
+    (e) => remove(e, "paragraph", 1),
+    (e) => remove(e, "paragraph", 2),
+  );
+  expect(hidesContent(a.editor)).toBe(false);
+  expect(a.editor.state.doc.textContent).toBe("beforeafter");
+});
+
+it("shows the columns that remain, one or more than ten", () => {
+  const one = merged(
+    columns(3),
+    (e) => remove(e, "column", 0),
+    (e) => remove(e, "column", 1),
+  ).b.editor;
+  expect(hidesContent(one)).toBe(false);
+  expect(one.state.doc.textContent).toBe("beforec2after");
+
+  const add = (text: string) => (e: Editor) => {
+    let end = 0;
+    e.state.doc.descendants((node, pos) => {
+      if (node.type.name === "columns") end = pos + node.nodeSize - 1;
+    });
+    const { column: type, paragraph } = e.schema.nodes;
+    const made = type?.create(null, paragraph?.create(null, e.schema.text(text)));
+    if (made) e.view.dispatch(e.state.tr.insert(end, made).insert(end, made));
+  };
+  const many = merged(columns(9), add("a"), add("b")).b.editor;
+  expect(hidesContent(many)).toBe(false);
+  expect(many.state.doc.child(1).childCount).toBe(13);
+});
+
+/** A page left with an empty list, as an earlier version did. */
+function locked(): Y.Doc {
+  const doc = new Y.Doc();
+  const line = new Y.XmlElement("paragraph");
+  line.insert(0, [new Y.XmlText("before")]);
+  doc.getXmlFragment("content").insert(0, [line, new Y.XmlElement("bulletList")]);
+  return doc;
+}
+
+it("opens a page already locked, and an item added elsewhere stays", () => {
+  const doc = locked();
+  const other = copy(doc);
+  const { editor } = mountEditor({ doc, options });
+  expect(hidesContent(editor)).toBe(false);
+  expect(editor.isEditable).toBe(true);
+  const item = new Y.XmlElement("listItem");
+  const text = new Y.XmlElement("paragraph");
+  text.insert(0, [new Y.XmlText("offline")]);
+  item.insert(0, [text]);
+  (other.getXmlFragment("content").get(1) as Y.XmlElement).insert(0, [item]);
+  sync(doc, other);
+  expect(editor.state.doc.textContent).toBe("beforeoffline");
+});
+
+it("changes nothing for who only reads, nor in a page that is right", () => {
+  const doc = locked();
+  const before = Y.encodeStateAsUpdate(doc);
+  mountEditor({ doc, options: { ...options, editable: false } });
+  expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
+
+  const right = mountEditor({ html: "<p>a</p><ul><li><p>1</p></li></ul>", options }).doc;
+  const again = copy(right);
+  const state = Y.encodeStateVector(again);
+  mountEditor({ doc: again, options });
+  expect(Y.encodeStateVector(again)).toEqual(state);
+});
+
+it("restores a version over content that cannot be shown", () => {
+  const doc = locked();
+  const { editor } = mountEditor({ doc, options: { ...options, editable: false } });
+  expect(hidesContent(editor)).toBe(true);
+  const content = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "restored" }] }],
+  };
+  restoreContent(editor, content);
+  expect(hidesContent(editor)).toBe(false);
+  expect(editor.state.doc.textContent).toBe("restored");
+  const { editor: elsewhere } = mountEditor({ doc: copy(doc), options });
+  expect(elsewhere.state.doc.textContent).toBe("restored");
+});

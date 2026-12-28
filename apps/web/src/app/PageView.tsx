@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Editor, type JSONContent, PageEditor } from "@trameo/editor";
+import { type Editor, type JSONContent, PageEditor, restoreContent } from "@trameo/editor";
 import { Button, cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@trameo/ui";
 import {
   copyTemplateChain,
@@ -377,10 +377,7 @@ function PageContent({
       pendingContent.current = null;
       // After the collaboration binding has drawn the document (on the next turn).
       window.setTimeout(() => {
-        if (next.isDestroyed) return;
-        if (JSON.stringify(next.getJSON()) !== JSON.stringify(content)) {
-          next.commands.setContent(content, { emitUpdate: true });
-        }
+        if (!next.isDestroyed) restoreContent(next, content);
       }, 0);
     }
   }, []);

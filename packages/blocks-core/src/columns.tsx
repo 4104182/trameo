@@ -222,7 +222,8 @@ function emptyColumn(editor: Editor, width: number | null = null): PMNode {
 const Columns = Node.create({
   name: "columns",
   group: "block",
-  content: `column{${MIN_COLUMNS},${MAX_COLUMNS}}`,
+  // Any number: merging the changes of two devices can leave one, or more than ten (#982).
+  content: "column+",
   defining: true,
   isolating: true,
   parseHTML: () => [{ tag: 'div[data-type="columns"]' }],
