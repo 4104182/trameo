@@ -316,11 +316,17 @@ class _Checks:
 
 
 async def verify_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    config: BackupConfig,
+    name: str,
+    *,
+    allow_clear: bool = False,
+    allow_unsigned: bool = False,
+    every_file: bool = False,
 ) -> dict[str, Any]:
     """Restores the backup into a throwaway database and checks it; writes and returns the
     result (`ok`, `checks`, `errors`). `allow_clear`: see `_refuse_clear`; `allow_unsigned`:
-    see `_refuse_unsigned`."""
+    see `_refuse_unsigned`; `every_file`: computes the digest of every attached file again,
+    not only of a sample."""
     layout = Layout(config.root)
     folder = layout.dir(name)
     started = time.monotonic()
@@ -334,7 +340,7 @@ async def verify_backup(
         checks.add("manifest", False, "missing or unreadable")
     else:
         try:
-            await _verify(config, layout, folder, manifest, checks)
+            await _verify(config, layout, folder, manifest, checks, every_file)
         except Exception as exc:
             logger.exception("proof of backup %s", name)
             checks.add("restore", False, str(exc))
@@ -568,8 +574,15 @@ async def _verify(
     folder: Path,
     manifest: dict[str, Any],
     checks: _Checks,
+    every: bool,
 ) -> None:
     sealed = sealed_key(manifest) is not None
+
+    async def check_blobs(opener: Sealing | None = None, holder: Sealing | None = None) -> None:
+        await asyncio.to_thread(
+            _check_blobs, config, layout, manifest, checks, opener, holder, every=every
+        )
+
     if not _in_clear(folder, manifest):
         # An older backup: the sealed file is checked first, then opened when possible.
         target = folder / sealed_dump(manifest)
@@ -587,7 +600,7 @@ async def _verify(
             checks.add("key", False, str(exc))
             return
         opener = holder if holder.can_open else None
-        await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, holder)
+        await check_blobs(opener, holder)
         if opener is None:
             checks.add(
                 "restore",
@@ -615,9 +628,9 @@ async def _verify(
                 checks.add("key", False, str(exc))
                 return
             opener = holder if holder.can_open else None
-            await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, holder)
+            await check_blobs(opener, holder)
         else:
-            await asyncio.to_thread(_check_blobs, layout, manifest, checks)
+            await check_blobs()
     with _clear_dump(config, folder, manifest) as clear:
         if clear is None:
             checks.add("restore", False, "the dump cannot be read back")
@@ -740,16 +753,18 @@ def _sealed_digest(sealer: Sealing, path: Path) -> str | None:
         return None
 
 
-def _check_blobs(
+def _faulty_blobs(
     layout: Layout,
     manifest: dict[str, Any],
-    checks: _Checks,
-    opener: Sealing | None = None,
-    holder: Sealing | None = None,
-) -> None:
-    """Attached files of a backup: all present, and digests computed again for the ones it
-    copied and a sample of the others. A sealed backup read without the key that opens it
-    only checks the sizes: its files were checked when they were sealed."""
+    opener: Sealing | None,
+    holder: Sealing | None,
+    *,
+    every: bool,
+) -> tuple[list[str], list[str], int]:
+    """The attached files of a backup that are missing, those that are damaged, and how many
+    digests were computed again: all of them (`every`), or the ones the backup copied and a
+    sample of the others. A sealed backup read without the key that opens it only checks the
+    sizes: its files were checked when they were sealed."""
     blobs: list[list[Any]] = manifest.get("blobs") or []
     key_id = sealed_key(manifest)
     sizes = holder or opener
@@ -766,6 +781,8 @@ def _check_blobs(
     older = [sha for sha, _ in blobs if sha not in copied]
     if key_id is not None and opener is None:
         rehash: list[str] = []
+    elif every:
+        rehash = [sha for sha, _ in blobs]
     else:
         rehash = list(copied) + random.sample(older, min(BLOB_SAMPLE, len(older)))
 
@@ -773,21 +790,41 @@ def _check_blobs(
         path = layout.blob(sha, key_id)
         return _sha256(path) if opener is None else _sealed_digest(opener, path)
 
-    damaged = [sha for sha in rehash if sha not in missing and digest(sha) != sha]
-    # A damaged file is removed: the next backup copies it again from the instance.
-    for sha in damaged:
-        layout.blob(sha, key_id).unlink(missing_ok=True)
+    absent = set(missing)
+    damaged = [sha for sha in rehash if sha not in absent and digest(sha) != sha]
+    return missing, damaged, len(rehash)
+
+
+def _check_blobs(
+    config: BackupConfig,
+    layout: Layout,
+    manifest: dict[str, Any],
+    checks: _Checks,
+    opener: Sealing | None = None,
+    holder: Sealing | None = None,
+    *,
+    every: bool,
+) -> None:
+    """The proof of the attached files: see `_faulty_blobs`."""
+    missing, damaged, rehashed = _faulty_blobs(layout, manifest, opener, holder, every=every)
     problems = []
     if missing:
         problems.append(f"{len(missing)} missing")
-    if damaged:
-        problems.append(f"{len(damaged)} damaged, removed to be copied again")
+    # A damaged file is removed when the instance has it: the next backup copies it again.
+    # Otherwise it stays: this backup may hold its only copy (#959).
+    again = [sha for sha in damaged if _source_blob(config.files_dir, sha).is_file()]
+    for sha in again:
+        layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
+    if again:
+        problems.append(f"{len(again)} damaged, removed to be copied again")
+    if len(damaged) > len(again):
+        problems.append(f"{len(damaged) - len(again)} damaged")
     checks.add(
         "attached files",
         not problems,
         ", ".join(problems)
         if problems
-        else f"{len(blobs)} present, {len(rehash)} digests computed again",
+        else f"{len(manifest.get('blobs') or [])} present, {rehashed} digests computed again",
     )
 
 
@@ -795,12 +832,19 @@ def _check_blobs(
 
 
 async def restore_backup(
-    config: BackupConfig, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+    config: BackupConfig,
+    name: str,
+    *,
+    allow_clear: bool = False,
+    allow_unsigned: bool = False,
+    skip_faulty_files: bool = False,
 ) -> dict[str, int]:
     """Replaces the database and completes the instance's attached files from the backup.
-    `allow_clear`: see `_refuse_clear`; `allow_unsigned`: see `_refuse_unsigned`.
+    `allow_clear`: see `_refuse_clear`; `allow_unsigned`: see `_refuse_unsigned`;
+    `skip_faulty_files`: restores the rest when attached files are missing or damaged.
 
-    To run with the API and the worker stopped. Checks the dump and the expected files first."""
+    To run with the API and the worker stopped. Checks the dump and every attached file
+    first, and changes nothing in the backup."""
     layout = Layout(config.root)
     folder = layout.dir(name)
     manifest = read_json(folder / MANIFEST)
@@ -818,10 +862,18 @@ async def restore_backup(
                 "the key that reads this backup back is needed: TRAMEO_BACKUP_IDENTITY"
                 " (age), or TRAMEO_BACKUP_PRIVATE_KEY (former format)"
             )
-    checks = _Checks([], [])
-    await asyncio.to_thread(_check_blobs, layout, manifest, checks, opener, opener)
-    if checks.errors:
-        raise BackupError("; ".join(checks.errors))
+    missing, damaged, _ = await asyncio.to_thread(
+        _faulty_blobs, layout, manifest, opener, opener, every=True
+    )
+    for kind, found in (("missing", missing), ("damaged", damaged)):
+        for sha in found:
+            logger.warning("restore: attached file %s is %s in the backup", sha, kind)
+    if (missing or damaged) and not skip_faulty_files:
+        raise BackupError(
+            f"attached files: {len(missing)} missing, {len(damaged)} damaged (e.g. "
+            f"{(missing or damaged)[0]}). Nothing was changed. Another copy of the backup may"
+            " have them; add --skip-faulty-files to restore everything else"
+        )
     with _clear_dump(config, folder, manifest) as dump:
         if (
             dump is None
@@ -830,8 +882,14 @@ async def restore_backup(
         ):
             raise BackupError("dump missing or damaged")
         await _restore_dump(config, dump)
-    restored = await asyncio.to_thread(_restore_blobs, config, layout, manifest, opener)
-    return {"files_restored": restored, "files": len(manifest.get("blobs") or [])}
+    restored, left = await asyncio.to_thread(
+        _restore_blobs, config, layout, manifest, opener, {*missing, *damaged}
+    )
+    return {
+        "files_restored": restored,
+        "files": len(manifest.get("blobs") or []),
+        "files_skipped": left,
+    }
 
 
 async def _restore_dump(config: BackupConfig, dump: Path) -> None:
@@ -858,29 +916,42 @@ async def _restore_dump(config: BackupConfig, dump: Path) -> None:
 
 
 def _restore_blobs(
-    config: BackupConfig, layout: Layout, manifest: dict[str, Any], opener: Sealing | None
-) -> int:
-    count = 0
+    config: BackupConfig,
+    layout: Layout,
+    manifest: dict[str, Any],
+    opener: Sealing | None,
+    faulty: set[str],
+) -> tuple[int, int]:
+    """Copies back the attached files that the instance lacks or holds damaged, except the
+    faulty ones of the backup. Returns how many were copied, and how many the instance is
+    left without."""
+    copied = left = 0
     key_id = sealed_key(manifest)
     for sha, size in manifest.get("blobs") or []:
         target = _source_blob(config.files_dir, sha)
-        if target.is_file() and target.stat().st_size == size:
+        if target.is_file() and target.stat().st_size == size and _sha256(target) == sha:
             continue
+        if sha in faulty:
+            left += 1
+            continue
+        # The database is already replaced: a file that fails only now does not keep the
+        # following ones from being copied.
+        source = layout.blob(sha, key_id)
         target.parent.mkdir(parents=True, exist_ok=True)
-        if opener is not None:
-            try:
-                digest = opener.open_file(layout.blob(sha, key_id), target)
-            except CryptoError as exc:
-                raise BackupError(f"attached file {sha}: {exc}") from None
+        fresh = target.with_name(f".{sha}.restore")
+        try:
+            digest = opener.open_file(source, fresh) if opener else _copy_hashed(source, fresh)
             if digest != sha:
-                target.unlink(missing_ok=True)
-                raise BackupError(f"attached file {sha}: digest differs")
-        else:
-            tmp = target.with_name(f".{sha}.restore")
-            shutil.copyfile(layout.blob(sha), tmp)
-            os.replace(tmp, target)
-        count += 1
-    return count
+                raise BackupError("digest differs")
+            os.replace(fresh, target)
+        except (BackupError, CryptoError, OSError) as exc:
+            logger.warning("restore: attached file %s not copied back: %s", sha, exc)
+            left += 1
+            continue
+        finally:
+            fresh.unlink(missing_ok=True)
+        copied += 1
+    return copied, left
 
 
 # --- Cleanup ---------------------------------------------------------------------------------

@@ -137,17 +137,30 @@ class BackupService:
     ) -> BackupInfo:
         await asyncio.to_thread(remove_clear_leftovers, self.settings.backup)
         await verify_backup(
-            self.settings.backup, name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+            self.settings.backup,
+            name,
+            allow_clear=allow_clear,
+            allow_unsigned=allow_unsigned,
+            every_file=True,
         )
         await self.check()
         return self.layout.info(name)
 
     async def restore(
-        self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False
+        self,
+        name: str,
+        *,
+        allow_clear: bool = False,
+        allow_unsigned: bool = False,
+        skip_faulty_files: bool = False,
     ) -> dict[str, int]:
         await asyncio.to_thread(remove_clear_leftovers, self.settings.backup)
         return await restore_backup(
-            self.settings.backup, name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+            self.settings.backup,
+            name,
+            allow_clear=allow_clear,
+            allow_unsigned=allow_unsigned,
+            skip_faulty_files=skip_faulty_files,
         )
 
     def prune(self) -> list[str]:

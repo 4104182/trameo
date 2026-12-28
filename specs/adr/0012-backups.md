@@ -59,7 +59,7 @@ Right after each backup, then on demand, the worker:
    - Yjs documents rebuilt (latest snapshot and updates): all of them up to 1,000 documents, otherwise a sample of 1,000 that always includes the root document of each workspace. The content of each page is read back as on export;
 4. checks the files:
    - each expected file is present with the right size;
-   - the hash is recomputed for the files copied in this backup, and for a sample of 50 older ones (disk wear). A damaged file is removed from the folder, so that the next backup copies it again from the instance;
+   - the hash is recomputed for the files copied in this backup, and for a sample of 50 older ones (disk wear). A damaged file that the instance still has is removed from the folder, so that the next backup copies it again. `trameo backup verify` computes them all;
 5. drops the throwaway database, whatever happens.
 
 The result is written to `verification.json`. A backup is only "good" if its proof succeeded.
@@ -87,9 +87,9 @@ The PostgreSQL account must have the right to create a database, which the accou
 
 `trameo backup restore <nom>`, with the API and the worker stopped (the guide gives the Docker commands):
 
-1. checks the dump's hash and the presence of the expected files;
+1. checks the hash of the dump and of every attached file. When some are missing or damaged, it stops before it changes anything; `--skip-faulty-files` restores the rest. The backup itself is never changed;
 2. restores the database in one transaction (`pg_restore --clean --if-exists --single-transaction`);
-3. copies missing attached files back into the `files` volume.
+3. copies the missing or damaged attached files back into the `files` volume.
 
 The `--yes` option is mandatory: without it, the command describes what it will replace and stops.
 

@@ -90,7 +90,7 @@ The webhook receives:
   docker compose exec worker trameo backup verify 2026-12-01T033000Z
   ```
 
-  `run` makes a backup and proves it, showing each check. `verify` proves an existing backup again.
+  `run` makes a backup and proves it, showing each check. `verify` proves an existing backup again, and computes the digest of all its attached files.
 
 ### What the proof checks
 
@@ -228,7 +228,10 @@ A restore _replaces the whole database_ of the instance with the backup's, and c
 
 When the instance encrypts its backups, a backup in clear is refused unless you add `--allow-clear`. When it signs them, a backup it did not sign is refused unless you add `--allow-unsigned` (section 5).
 
-Before restoring, the command checks the digest of the dump and the presence of every expected attached file. If one is missing, it stops without touching anything.
+Before restoring, the command checks the digest of the dump and of every attached file; this takes a while when there are many. If a file is missing or damaged, it stops without touching anything, neither the instance nor the backup:
+
+- look for these files in another copy of the backups, and put them back in `blobs/`; the log gives their digests, which are also their names;
+- otherwise, add `--skip-faulty-files`: everything else is restored, and these files stay missing from the pages.
 
 ### What devices see after a restore
 
@@ -271,15 +274,15 @@ The automatic proof restores each backup, but not on a new machine. At least onc
 
 ## 7. Common problems
 
-| Message                                        | Cause and solution                                                                                                                                       |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                     |
-| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                          |
-| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                       |
-| `attached files: … damaged` (proof)            | the backups disk damaged a file: it is removed, and the next backup copies it again from the instance (run **Back up now**); check the state of the disk |
-| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                  |
-| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                       |
-| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                            |
-| `… signed …`, with `--allow-unsigned`          | the backup was not signed with the key of this instance: set the right `TRAMEO_BACKUP_SIGNING_KEY`, or see section 5                                     |
-| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                   |
-| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                   |
+| Message                                        | Cause and solution                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                                |
+| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                                     |
+| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                                  |
+| `attached files: … damaged` (proof)            | the backups disk damaged a file: it is removed if the instance still has it, and the next backup copies it again (run **Back up now**); check the state of the disk |
+| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                             |
+| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                                  |
+| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                                       |
+| `… signed …`, with `--allow-unsigned`          | the backup was not signed with the key of this instance: set the right `TRAMEO_BACKUP_SIGNING_KEY`, or see section 5                                                |
+| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                              |
+| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                              |

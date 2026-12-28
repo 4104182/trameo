@@ -687,3 +687,95 @@ async def test_clear_leftovers_are_removed(tmp_path: Path) -> None:
     assert remove_clear_leftovers(config) == 1
     assert not used.exists()
     assert (going / "db.dump").exists()
+
+
+@pytest.mark.parametrize("sealed", [False, True])
+async def test_restore_reads_every_attached_file_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sealed: bool
+) -> None:
+    """More files than the sample of a proof, two of them faulty: nothing is touched, then
+    everything else comes back when asked (#959)."""
+    from trameo.backup import run
+
+    sealer = sealer_from(new_secret_key(), None) if sealed else None
+    key_id = sealer.key_id if sealer else None
+    root, files = tmp_path / "backups", tmp_path / "files"
+    config = BackupConfig(dsn="", root=root, files_dir=files, sealer=sealer)
+    layout = Layout(root)
+    source = tmp_path / "source"
+    blobs = []
+    for i in range(3 * run.BLOB_SAMPLE):
+        data = f"file {i}".encode()
+        sha = hashlib.sha256(data).hexdigest()
+        source.write_bytes(data)
+        if sealer:
+            sealer.seal_file(source, layout.blob(sha, key_id))
+        else:
+            layout.blob(sha).parent.mkdir(parents=True, exist_ok=True)
+            layout.blob(sha).write_bytes(data)
+        blobs.append([sha, len(data)])
+    folder = root / "2026-12-01T033000Z"
+    folder.mkdir()
+    (folder / "db.dump").write_bytes(b"dump")
+    manifest: dict[str, Any] = {
+        "blobs": sorted(blobs),
+        "copied": [],
+        "dump_sha256": hashlib.sha256(b"dump").hexdigest(),
+    }
+    if sealer:
+        manifest["sealed"] = {"mode": sealer.mode_name, "key_id": sealer.key_id}
+        run._seal_dump(config, folder, manifest)
+    (folder / MANIFEST).write_text(json.dumps(manifest))
+
+    replaced: list[str] = []
+
+    async def restore_dump(_config: BackupConfig, dump: Path) -> None:
+        replaced.append(dump.name)
+
+    monkeypatch.setattr(run, "_restore_dump", restore_dump)
+
+    damaged, missing = sorted(blobs)[0][0], sorted(blobs)[1][0]
+    path = layout.blob(damaged, key_id)
+    content = bytearray(path.read_bytes())
+    content[-1] ^= 1
+    path.write_bytes(content)
+    layout.blob(missing, key_id).unlink()
+    for _ in range(2):
+        with pytest.raises(BackupError, match="1 missing, 1 damaged"):
+            await run.restore_backup(config, folder.name)
+    assert replaced == []
+    assert not files.exists()
+    # The backup may hold the only copy: it stays as it was.
+    assert path.read_bytes() == bytes(content)
+
+    # A file of the instance damaged with the right size is replaced too.
+    spoiled, size = sorted(blobs)[2]
+    held = files / "sha256" / spoiled[:2] / spoiled[2:4] / spoiled
+    held.parent.mkdir(parents=True)
+    held.write_bytes(b"x" * size)
+    result = await run.restore_backup(config, folder.name, skip_faulty_files=True)
+    assert len(replaced) == 1
+    assert result == {
+        "files": len(blobs),
+        "files_restored": len(blobs) - 2,
+        "files_skipped": 2,
+    }
+    found = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files.glob("*/*/*/*")}
+    assert set(found) == {sha for sha, _ in blobs} - {damaged, missing}
+    assert all(name == digest for name, digest in found.items())
+
+
+def test_a_proof_keeps_a_damaged_file_the_instance_does_not_have(tmp_path: Path) -> None:
+    from trameo.backup import run
+
+    config = BackupConfig(dsn="", root=tmp_path / "backups", files_dir=tmp_path / "files")
+    layout = Layout(config.root)
+    sha = hashlib.sha256(b"good").hexdigest()
+    path = layout.blob(sha)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"baad")
+    manifest = {"blobs": [[sha, 4]], "copied": []}
+    checks = run._Checks([], [])
+    run._check_blobs(config, layout, manifest, checks, every=True)
+    assert checks.errors == ["attached files : 1 damaged"]
+    assert path.exists()

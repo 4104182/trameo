@@ -132,7 +132,13 @@ def _with_identity(action: str, email: str | None = None) -> None:
 
 
 def _backup(
-    action: str, name: str | None, *, yes: bool, allow_clear: bool, allow_unsigned: bool
+    action: str,
+    name: str | None,
+    *,
+    yes: bool,
+    allow_clear: bool,
+    allow_unsigned: bool,
+    skip_faulty_files: bool,
 ) -> None:
     from trameo.backup import BackupBusy, BackupError, BackupInfo, BackupService, settings_from_env
     from trameo.backup.age import new_identity
@@ -204,7 +210,10 @@ def _backup(
                     logger.warning("the proof of this backup did not pass: %s", info.error)
                 try:
                     result = await service.restore(
-                        info.name, allow_clear=allow_clear, allow_unsigned=allow_unsigned
+                        info.name,
+                        allow_clear=allow_clear,
+                        allow_unsigned=allow_unsigned,
+                        skip_faulty_files=skip_faulty_files,
                     )
                 except BackupError as exc:
                     sys.exit(f"restore failed: {exc}")
@@ -213,6 +222,11 @@ def _backup(
                     f"files copied back out of {result['files']}. Restart the API (it will "
                     "migrate the database if needed)."
                 )
+                if result["files_skipped"]:
+                    print(
+                        f"{result['files_skipped']} attached files are missing: the backup does "
+                        "not have them, or holds them damaged. See the warnings above."
+                    )
 
     asyncio.run(run())
 
@@ -363,6 +377,11 @@ def main(argv: list[str] | None = None) -> None:
     restore = backup_sub.add_parser("restore", help="restore a backup (API stopped)")
     restore.add_argument("name")
     restore.add_argument("--yes", action="store_true", help="confirm the replacement")
+    restore.add_argument(
+        "--skip-faulty-files",
+        action="store_true",
+        help="restore the rest when attached files of the backup are missing or damaged",
+    )
     for command in (verify, restore):
         command.add_argument(
             "--allow-clear",
@@ -429,6 +448,7 @@ def main(argv: list[str] | None = None) -> None:
                 yes=getattr(args, "yes", False),
                 allow_clear=getattr(args, "allow_clear", False),
                 allow_unsigned=getattr(args, "allow_unsigned", False),
+                skip_faulty_files=getattr(args, "skip_faulty_files", False),
             )
         case "rewrite-page-links":
             _rewrite_page_links(yes=args.yes)
