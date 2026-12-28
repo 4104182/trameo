@@ -779,3 +779,53 @@ def test_a_proof_keeps_a_damaged_file_the_instance_does_not_have(tmp_path: Path)
     run._check_blobs(config, layout, manifest, checks, every=True)
     assert checks.errors == ["attached files : 1 damaged"]
     assert path.exists()
+
+
+async def test_an_unreadable_attached_file_counts_as_damaged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing disk raises an error: the other files come back all the same (#997)."""
+    from trameo.backup import run
+
+    root, files = tmp_path / "backups", tmp_path / "files"
+    config = BackupConfig(dsn="", root=root, files_dir=files)
+    layout = Layout(root)
+    blobs = []
+    for i in range(4):
+        data = f"file {i}".encode()
+        sha = hashlib.sha256(data).hexdigest()
+        layout.blob(sha).parent.mkdir(parents=True, exist_ok=True)
+        layout.blob(sha).write_bytes(data)
+        blobs.append([sha, len(data)])
+    blobs.sort()
+    folder = root / "2026-12-01T033000Z"
+    folder.mkdir()
+    (folder / "db.dump").write_bytes(b"dump")
+    manifest = {"blobs": blobs, "copied": [], "dump_sha256": hashlib.sha256(b"dump").hexdigest()}
+    (folder / MANIFEST).write_text(json.dumps(manifest))
+
+    # The first file of the backup, and the instance's own copy of the second.
+    held = files / "sha256" / blobs[1][0][:2] / blobs[1][0][2:4] / blobs[1][0]
+    held.parent.mkdir(parents=True)
+    held.write_bytes(b"x" * blobs[1][1])
+    unreadable = {layout.blob(blobs[0][0]), held}
+    real = run._sha256
+
+    def sha256(path: Path) -> str:
+        if path in unreadable:
+            raise OSError(5, "Input/output error")
+        return real(path)
+
+    async def restore_dump(_config: BackupConfig, _dump: Path) -> None: ...
+
+    monkeypatch.setattr(run, "_sha256", sha256)
+    monkeypatch.setattr(run, "_restore_dump", restore_dump)
+
+    checks = run._Checks([], [])
+    run._check_blobs(config, layout, manifest, checks, every=True)
+    assert checks.errors == ["attached files : 1 damaged"]
+    with pytest.raises(BackupError, match="0 missing, 1 damaged"):
+        await run.restore_backup(config, folder.name)
+    result = await run.restore_backup(config, folder.name, skip_faulty_files=True)
+    assert result == {"files": 4, "files_restored": 3, "files_skipped": 1}
+    assert real(held) == blobs[1][0]
