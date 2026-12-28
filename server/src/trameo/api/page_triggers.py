@@ -98,6 +98,8 @@ class PageTriggers:
         workspace_id = await self._workspace(update.doc_id)
         if workspace_id is None:
             return
+        # A page just created is only usable by an automation once it is projected (#958).
+        await self.services.projector.settle(workspace_id)
         root = await self.services.load_doc(root_doc_id(workspace_id))
         nodes = {n.id: n for n in read_tree(root)}
         properties = {p.id: p for p in read_properties(root)}

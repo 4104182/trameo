@@ -451,6 +451,10 @@ class TreeProjector:
     def pending(self, workspace_id: UUID) -> bool:
         return self._debouncer.scheduled(workspace_id)
 
+    async def settle(self, workspace_id: UUID) -> None:
+        """Waits until the changes of this tree known so far are projected."""
+        await self._debouncer.settle(workspace_id)
+
     async def flush(self) -> None:
         """Waits for the pending projections (process shutdown, tests)."""
         await self._debouncer.flush()
