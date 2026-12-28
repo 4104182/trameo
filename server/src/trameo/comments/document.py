@@ -39,6 +39,8 @@ MAX_DOCUMENT_BYTES: Final = 8 * 2**20
 # What resolving or reopening a thread may add past this size: its new state, and the trace
 # of the former ones.
 RESOLUTION_BYTES: Final = 2_000
+# And all of them together.
+MAX_RESOLUTIONS_BYTES: Final = 2**20
 # Instants, in milliseconds: those a date can hold.
 MAX_TIME_MS: Final = 253_402_300_799_000.0  # the end of 9999
 
@@ -466,7 +468,12 @@ def _outgrown(doc: Doc[Any], size_before: int, resolutions: int = 0) -> bool:
     """Whether the comments take more than a page may hold, and more than they did: what
     makes room is always accepted, and so are `resolutions`, threads resolved or reopened."""
     size = len(doc.get_update())
-    return size > MAX_DOCUMENT_BYTES and size > size_before + resolutions * RESOLUTION_BYTES
+    if size <= MAX_DOCUMENT_BYTES or size <= size_before:
+        return False
+    return (
+        size > MAX_DOCUMENT_BYTES + MAX_RESOLUTIONS_BYTES
+        or size > size_before + resolutions * RESOLUTION_BYTES
+    )
 
 
 def whole(doc: Doc[Any]) -> Doc[Any]:

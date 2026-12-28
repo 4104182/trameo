@@ -432,3 +432,15 @@ async def test_requests_to_connect_are_limited(client: httpx.AsyncClient) -> Non
         for _ in range(21)
     ]
     assert codes == [201] * 20 + [429]
+
+
+@pytest.mark.db
+async def test_the_addresses_of_one_host_count_together(app: FastAPI) -> None:
+    answers = []
+    for i in range(1, 22):
+        host = f"2001:db8:0:1::{i:x}" if i < 21 else "2001:db8:0:1:ffff::1"
+        transport = httpx.ASGITransport(app=app, client=(host, 4000))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as one:
+            asked = await one.post(CONNECTIONS, headers=ADDON, json={"name": "x"})
+            answers.append(asked.status_code)
+    assert answers == [201] * 20 + [429]

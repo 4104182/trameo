@@ -23,9 +23,9 @@ ICON_FILE = "file:"
 # Name of an image icon in an export: the web client stores icons as square PNGs.
 ICON_EXPORT_NAME = "icon.png"
 MAX_COVER_NAME = 255
-_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 # Name of a gallery cover (#29); one this version does not ship is kept, and not shown.
-GALLERY_NAME = re.compile(r"^[a-z0-9-]{1,64}$")
+GALLERY_NAME = re.compile(r"[a-z0-9-]{1,64}")
 # Namespace of the reference keys of covers (one per workspace).
 _COVER_REFS = UUID("6d1f5a3c-2b7e-4e0a-9c4d-8f3b2a1e0c5d")
 
@@ -42,7 +42,7 @@ def read_cover(raw: object) -> Cover | None:
         return None
     position = _position(raw.get("position"))
     file_id = raw.get("fileId")
-    if isinstance(file_id, str) and _UUID.match(file_id):
+    if isinstance(file_id, str) and _UUID.fullmatch(file_id):
         name = raw.get("name")
         return Cover(
             UUID(file_id), name[:MAX_COVER_NAME] if isinstance(name, str) else None, None, position
@@ -51,7 +51,7 @@ def read_cover(raw: object) -> Cover | None:
     if is_cover_url(url):
         return Cover(None, None, str(url), position)
     gallery = raw.get("gallery")
-    if isinstance(gallery, str) and GALLERY_NAME.match(gallery):
+    if isinstance(gallery, str) and GALLERY_NAME.fullmatch(gallery):
         return Cover(None, None, None, position, gallery)
     return None
 
@@ -63,7 +63,7 @@ def page_cover(doc: Doc[Any], page_id: UUID) -> Cover | None:
 
 def icon_file_id(icon: object) -> UUID | None:
     """The file of an image icon (`file:<uuid>`, #22), or None."""
-    if isinstance(icon, str) and icon.startswith(ICON_FILE) and _UUID.match(icon[5:]):
+    if isinstance(icon, str) and icon.startswith(ICON_FILE) and _UUID.fullmatch(icon[5:]):
         return UUID(icon[5:])
     return None
 
