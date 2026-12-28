@@ -274,15 +274,15 @@ The automatic proof restores each backup, but not on a new machine. At least onc
 
 ## 7. Common problems
 
-| Message                                        | Cause and solution                                                                                                                                       |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                     |
-| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                          |
-| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                       |
+| Message                                        | Cause and solution                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pg_dump failed: … server version mismatch`    | PostgreSQL client and server of different major versions; keep `pgvector/pgvector:1.0.0-pg19-trixie` (PostgreSQL 19) with this image                                |
+| `permission denied to create database`         | the PostgreSQL account cannot create the throwaway database: give it `CREATEDB`                                                                                     |
+| `… attached file(s) missing from the instance` | the `files` volume lost files: restore them from an earlier backup                                                                                                  |
 | `attached files: … damaged` (proof)            | the backups disk damaged a file: it is removed if the instance still has it, and the next backup copies it again (run **Back up now**); check the state of the disk |
-| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                  |
-| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                       |
-| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                            |
-| `… signed …`, with `--allow-unsigned`          | the backup was not signed with the key of this instance: set the right `TRAMEO_BACKUP_SIGNING_KEY`, or see section 5                                     |
-| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                   |
-| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                   |
+| `a backup is already running`                  | wait for the end; a lock older than 6 hours is ignored (worker stopped during a backup)                                                                             |
+| `sealed with the key … this instance …`        | the backup was encrypted for other recipients or with a former key: set them again to read it back                                                                  |
+| `… is needed: TRAMEO_BACKUP_IDENTITY …`        | encrypted backup: give `TRAMEO_BACKUP_IDENTITY` (or `TRAMEO_BACKUP_PRIVATE_KEY` for the former format) to the restore command                                       |
+| `… signed …`, with `--allow-unsigned`          | the backup was not signed with the key of this instance: set the right `TRAMEO_BACKUP_SIGNING_KEY`, or see section 5                                                |
+| `TRAMEO_BACKUP_RECIPIENTS: only post-quantum…` | a classic age recipient (`age1…`): create a post-quantum key with `trameo backup keys`                                                                              |
+| **Backup late**                                | the worker is not running, or the backups fail: `docker compose ps`, then `docker compose logs worker`                                                              |
