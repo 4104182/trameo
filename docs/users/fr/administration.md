@@ -110,7 +110,7 @@ Trameo redémarre en quelques secondes pour charger le module. Ses blocs apparai
 Chaque module installé affiche sa version, sa signature et son état : **En service**, **Désactivé**, ou la raison pour laquelle il n'est pas chargé, par exemple **Non chargé : son paquet a changé depuis son installation**.
 
 - **Activé** active ou désactive le module.
-- **Où il peut être utilisé** : **Tous les espaces**, ou seulement les espaces que vous cochez. Ailleurs, ses blocs restent visibles mais ne peuvent pas être insérés.
+- **Où il peut être utilisé** : **Tous les espaces**, ou seulement les espaces que vous cochez. Décochez le dernier, et rien ne change tant que vous n'en cochez pas un autre ou ne cliquez pas sur **Autoriser tous les espaces**. Ailleurs, ses blocs restent visibles mais ne peuvent pas être insérés.
 - **Supprimer** vous demande de taper l'identifiant du module. Ses blocs restent dans les pages, affichés comme non pris en charge, et les automatisations qui l'utilisent sont suspendues.
 
 Désactiver ou supprimer un module suspend aussi les automatisations qui l'utilisent. Le limiter à certains espaces suspend celles des autres espaces.

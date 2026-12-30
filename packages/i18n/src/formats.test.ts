@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FORMATS, dateTimeFormat, formatNumber, parseNumber, zonedDay } from "./formats.ts";
+import {
+  DEFAULT_FORMATS,
+  dateTimeFormat,
+  formatNumber,
+  parseNumber,
+  readNumber,
+  zonedDay,
+} from "./formats.ts";
 import { bestLocale } from "./locales.ts";
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
@@ -20,6 +27,42 @@ describe("formats", () => {
     expect(parseNumber("12.5", fr)).toBe(12.5);
     expect(parseNumber("1.234.567", fr)).toBe(1234567);
     expect(parseNumber("abc", fr)).toBeNull();
+  });
+
+  const en = DEFAULT_FORMATS;
+  const fr = { ...DEFAULT_FORMATS, locale: "fr-FR" as const };
+  const dots = { ...DEFAULT_FORMATS, numberStyle: "1.234,5" as const };
+  it.each([
+    ["1,234", en, 1234],
+    ["12,500", en, 12500],
+    ["1,234,567.5", en, 1234567.5],
+    ["1.234", en, 1.234],
+    ["1 234.5", en, 1234.5],
+    ["1’234", en, 1234],
+    ["-0.5", en, -0.5],
+    [".5", en, 0.5],
+    ["1e+21", en, 1e21],
+    ["3,5", en, null],
+    ["1,2345", en, null],
+    ["1.234,5", en, null],
+    ["1,234", fr, 1.234],
+    ["12,500", fr, 12.5],
+    ["1\u202f234,5", fr, 1234.5],
+    ["12.5", fr, 12.5],
+    ["1,234.5", fr, null],
+    ["1.234,5", dots, 1234.5],
+    ["1.234.567", dots, 1234567],
+    ["12.5", dots, 12.5],
+    ["1.234", dots, null],
+    ["1.234.5", dots, null],
+    ["1 2", en, null],
+    ["0x10", en, null],
+    ["12 €", en, null],
+    ["", en, null],
+    [".", en, null],
+    ["-", en, null],
+  ])("reads the number in the text %j only when it is sure (#986)", (text, settings, expected) => {
+    expect(readNumber(text, settings)).toBe(expected);
   });
 
   it("shows times in the person's zone and hour cycle", () => {

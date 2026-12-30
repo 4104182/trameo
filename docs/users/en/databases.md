@@ -274,7 +274,7 @@ A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front of it, 
 
 ## Limitations
 
-- A kanban groups rows by a select or person column only; a row with several people goes in the lane of the first one.
+- A kanban groups rows by a select or person column only; a row with several people goes in the lane of the first one. Dragging its card to another lane replaces that person and keeps the others; dragging it to the lane of the rows without a value removes everyone.
 - The calendar needs a date column.
 - In a record, the preview of the page is read only and does not show the databases it contains.
 - The CSV export holds the values of the rows, not their content.
