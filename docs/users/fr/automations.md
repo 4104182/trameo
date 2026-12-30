@@ -39,7 +39,7 @@ Une automatisation est **Suspendue** quand elle a échoué trop de fois de suite
 3. Sous **Alors**, **Ajouter une étape** :
    - une action, avec ses réglages ;
    - **Condition (si / alors / sinon)** : les étapes sous **Alors** s'exécutent quand la condition est remplie, celles sous **Sinon** quand elle ne l'est pas. **Ajouter une condition** permet d'exiger **Toutes les conditions** ou **Au moins une des conditions**.
-4. **Enregistrer**.
+4. **Enregistrer**. Si quelqu'un d'autre a modifié l'automatisation depuis que vous l'avez ouverte, Trameo demande confirmation avant de remplacer sa version par la vôtre.
 
 Les flèches montent ou descendent une étape ; la corbeille la retire.
 
