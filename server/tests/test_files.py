@@ -292,9 +292,102 @@ async def test_citing_a_foreign_file_id_does_not_grant_access(
     archive = zipfile.ZipFile(io.BytesIO(response.content))
     assert archive.namelist() == ["test.md"]
 
-    # Once Alice (who can read it) writes the page too, the citation is granted.
+    # Alice, who can read it, changes the page too: the citation is not hers.
+    await _project_refs(services, page, doc, uuid.UUID(alice.user_id))
+    assert (await client.get(f"/api/v1/files/{image}", headers=bob.headers)).status_code == 404
+
+    # The file removed, then cited by Alice: this one is granted.
+    await _project_refs(services, page, _page_doc({"type": "paragraph"}), uuid.UUID(bob.user_id))
     await _project_refs(services, page, doc, uuid.UUID(alice.user_id))
     assert (await client.get(f"/api/v1/files/{image}", headers=bob.headers)).status_code == 200
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("citing", ["alice", "bob", "nobody"])
+async def test_a_citation_belongs_to_the_account_that_wrote_it(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+    citing: str,
+) -> None:
+    """Two people write at the same time: the one who cites the file decides."""
+    services = _services(app)
+    image = (await _upload(client, alice)).json()["id"]
+    bob = await make_account()
+    page = uuid.UUID(await attach_page(migrated, bob.workspace_id))
+    doc = _page_doc({"type": "image", "attrs": {"fileId": image, "name": "image.png"}})
+    citation = doc.get_update()
+    other = _page_doc({"type": "paragraph"}).get_update()
+    services.references.delay = 0.05
+    try:
+        for name, account in (("alice", alice), ("bob", bob)):
+            update = citation if name == citing else other
+            services.references.notify(page, doc, uuid.UUID(account.user_id), update)
+        await services.references.flush()
+    finally:
+        services.references.delay = 2.0
+    granted = await services.files.granted_refs(page)
+    assert granted == ({uuid.UUID(image)} if citing == "alice" else set())
+
+
+@pytest.mark.db
+async def test_the_synced_changes_say_who_cites_a_file(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+) -> None:
+    services = _services(app)
+    first, second = [
+        (await _upload(client, alice, content=PNG + n)).json()["id"] for n in (b"a", b"b")
+    ]
+    bob = await make_account()
+    page = await attach_page(migrated, bob.workspace_id)
+    services.references.delay = 0.05
+    try:
+        for account, image in ((alice, first), (bob, second)):
+            doc = _page_doc({"type": "image", "attrs": {"fileId": image, "name": "image.png"}})
+            await services.hub.apply_server_update(
+                page, doc.get_update(), uuid.UUID(account.user_id)
+            )
+        await services.references.flush()
+    finally:
+        services.references.delay = 2.0
+    assert await page_refs(services, uuid.UUID(page)) == {uuid.UUID(first), uuid.UUID(second)}
+    assert await services.files.granted_refs(uuid.UUID(page)) == {uuid.UUID(first)}
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("citing", ["alice", "bob"])
+async def test_a_file_cited_before_its_upload_is_decided_after_it(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+    citing: str,
+) -> None:
+    services = _services(app)
+    bob = await make_account()
+    page = uuid.UUID(await attach_page(migrated, bob.workspace_id))
+    image = uuid.uuid4()
+    doc = _page_doc({"type": "image", "attrs": {"fileId": str(image), "name": "image.png"}})
+    author, other = (alice, bob) if citing == "alice" else (bob, alice)
+    typing = _page_doc({"type": "paragraph"}).get_update()
+    services.references.delay = 0
+    try:
+        services.references.notify(page, doc, uuid.UUID(author.user_id), doc.get_update())
+        await services.references.flush()
+        assert (await _upload(client, alice, file_id=str(image))).status_code in (200, 201)
+        services.references.notify(page, doc, uuid.UUID(other.user_id), typing)
+        await services.references.flush()
+    finally:
+        services.references.delay = 2.0
+    granted = await services.files.granted_refs(page)
+    assert granted == ({image} if citing == "alice" else set())
 
 
 @pytest.mark.db
