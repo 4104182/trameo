@@ -7,6 +7,7 @@ import {
   markEnded,
   setUnsent,
   unsentDocuments,
+  unsentMark,
 } from "./unsent.ts";
 
 beforeEach(() => localStorage.clear());
@@ -26,6 +27,23 @@ describe("changes kept after the end of a session (#860)", () => {
 
   it("survives an unreadable list", () => {
     localStorage.setItem("trameo.unsent.ada", "{");
+    expect(unsentDocuments("ada")).toEqual([]);
+  });
+
+  it("keeps a document changed again since the mark was read (#988)", () => {
+    setUnsent("ada", "page-a", true);
+    const mark = unsentMark("ada", "page-a") ?? "";
+    setUnsent("ada", "page-a", true);
+    setUnsent("ada", "page-a", false, mark);
+    expect(unsentDocuments("ada")).toEqual(["page-a"]);
+    setUnsent("ada", "page-a", false, unsentMark("ada", "page-a") ?? "");
+    expect(unsentDocuments("ada")).toEqual([]);
+  });
+
+  it("reads the list of a former version", () => {
+    localStorage.setItem("trameo.unsent.ada", '["page-a"]');
+    expect(unsentDocuments("ada")).toEqual(["page-a"]);
+    setUnsent("ada", "page-a", false, unsentMark("ada", "page-a") ?? "?");
     expect(unsentDocuments("ada")).toEqual([]);
   });
 

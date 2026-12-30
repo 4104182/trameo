@@ -10,7 +10,7 @@ import { isCommentsDocId, stampTransaction } from "@trameo/workspace";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
 import { native, nativeServer, nativeSyncUrl, syncTicket } from "./native.ts";
-import { setUnsent, unsentDocuments } from "./unsent.ts";
+import { setUnsent, unsentDocuments, unsentMark } from "./unsent.ts";
 
 export function syncUrl(): string {
   const server = nativeServer();
@@ -58,6 +58,7 @@ function heldBack(
     });
     return {
       whenSynced,
+      refresh: async () => inner?.refresh?.(),
       destroy: () => {
         destroyed = true;
         inner?.destroy();
@@ -87,7 +88,8 @@ export function startSync(accountId: string, holdLocal = false): SyncClient {
     ...(native ? { ticket: syncTicket } : {}),
     persistence: ready ? heldBack(local, ready) : local,
     onGeneration: (current) => onGeneration?.(current),
-    onUnsent: (docId, unsent) => setUnsent(accountId, docId, unsent),
+    onUnsent: (docId, unsent, mark) => setUnsent(accountId, docId, unsent, mark),
+    unsentMark: (docId) => unsentMark(accountId, docId),
     onLocalTransaction: (docId, doc, transaction) => {
       if (!stampRoot || isCommentsDocId(docId)) return;
       try {
