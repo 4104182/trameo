@@ -4,7 +4,7 @@
 
 Les pages que vous ouvrez sont gardées sur votre appareil. Quand le serveur est injoignable, le haut de la page affiche **Hors ligne** : vous pouvez continuer à lire et à écrire ces pages, et en créer de nouvelles. Vos modifications partent dès le retour de la connexion (**Synchronisation…**, puis **Synchronisé**).
 
-Les fichiers ajoutés hors ligne attendent sur votre appareil (« En attente du réseau · gardé sur cet appareil ») et partent au retour de la connexion.
+Les fichiers ajoutés hors ligne attendent sur votre appareil (« En attente du réseau · gardé sur cet appareil ») et partent au retour de la connexion. Si votre appareil n'a pas la place de garder un fichier, un message le dit : laissez la page ouverte jusqu'à son envoi.
 
 ![L'état « Hors ligne » en haut de la page](images/offline.png)
 
