@@ -546,7 +546,21 @@ export interface FormulaOptions {
   readonly titles?: (id: string) => string;
   readonly today?: string;
   readonly now?: string;
+  /** Shared by the pages computed together, a view for example; without it, no limit for all. */
+  readonly budget?: FormulaBudget;
 }
+
+/** What the formulas of the pages computed together have cost, in the units of `MAX_WORK`. */
+export interface FormulaBudget {
+  done: number;
+}
+
+/**
+ * What the formulas of the pages computed together may cost (`MAX_READER_WORK` on the
+ * server, which has more time): past it, the remaining ones give the error of a text that is
+ * too long. A database of 10,000 rows has 100 steps for each.
+ */
+export const MAX_VIEW_WORK = 50_000_000;
 
 /**
  * The formulas (`trees`, by property id), each after those it reads; then those in a cycle
@@ -689,6 +703,27 @@ export class PropertySnapshot {
   }
 
   /**
+   * Reads the values of several pages, by id: each page once, and all of them with one
+   * limit for their formulas (`MAX_VIEW_WORK`).
+   */
+  reader(
+    raw: (id: string) => Readonly<Record<string, unknown>> | undefined,
+    page: (id: string) => (PageStamps & { readonly title?: string }) | undefined,
+    options: FormulaOptions = {},
+  ): (id: string) => Map<string, PropertyValue> {
+    const shared = { ...options, budget: options.budget ?? { done: 0 } };
+    const cache = new Map<string, Map<string, PropertyValue>>();
+    return (id) => {
+      let found = cache.get(id);
+      if (!found) {
+        found = this.values(raw(id) ?? {}, page(id), shared);
+        cache.set(id, found);
+      }
+      return found;
+    };
+  }
+
+  /**
    * Results of the formulas, by property id, from the other values of the page (as given
    * by `values`). Errors are results too, shown in the cell.
    */
@@ -699,6 +734,8 @@ export class PropertySnapshot {
   ): Map<string, FormulaResult> {
     const results = new Map<string, FormulaResult>();
     const running = new Set<string>();
+    const { budget } = options;
+    const work = { done: 0 };
     const names = options.names ?? ((id: string) => id);
     const titles = options.titles ?? (() => "");
     const now = new Date();
@@ -709,6 +746,8 @@ export class PropertySnapshot {
       let out: FormulaResult;
       if (!tree) out = { value: null };
       else if (tree instanceof FormulaError) out = { error: tree };
+      else if (budget && budget.done + work.done > MAX_VIEW_WORK)
+        out = { error: new FormulaError("length") };
       else {
         running.add(property.id);
         out = runFormula(tree, context);
@@ -721,7 +760,7 @@ export class PropertySnapshot {
       title: page?.title?.trim() ?? "",
       today: options.today ?? localDay(),
       now: options.now ?? `${now.toISOString().slice(0, 16)}Z`,
-      work: { done: 0 },
+      work,
       prop: (name) => {
         const target = this.byName(name);
         if (!target) throw new FormulaError("property", name);
@@ -739,6 +778,7 @@ export class PropertySnapshot {
       const property = this.#byId.get(id);
       if (property) result(property);
     }
+    if (budget) budget.done += work.done;
     return results;
   }
 }

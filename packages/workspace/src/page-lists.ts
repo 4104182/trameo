@@ -4,6 +4,7 @@
  * (`server/src/trameo/documents/page_lists.py`), which writes the list into exports; the
  * open tasks are asked to the server.
  */
+import { type PageValues, pageValues } from "./collections.ts";
 import type { PropertySnapshot } from "./properties.ts";
 import type { PageRecord } from "./schema.ts";
 import type { TagSnapshot } from "./tags.ts";
@@ -49,12 +50,13 @@ function matches(
   value: string,
   properties: PropertySnapshot,
   tags: TagSnapshot,
+  values: PageValues,
 ): boolean {
   if (property === TAGS_FILTER) {
     const wanted = tags.get(value)?.id ?? value;
     return tags.resolve(page.tags).some((tag) => tag.id === wanted);
   }
-  const found = properties.values(page.props, page).get(property);
+  const found = values(page).get(property);
   if (typeof found === "boolean") return value === String(found);
   if (Array.isArray(found)) return found.map(String).includes(value);
   if (found === undefined || found === null) {
@@ -90,11 +92,12 @@ export function listedPages(
     const { property, value } = spec;
     if (!property || !value) return [];
     const out: PageRecord[] = [];
+    const values = pageValues(properties);
     // In the order of the tree, however deep it goes.
     const waiting = [...tree.children(null)].reverse();
     while (waiting.length > 0 && out.length < MAX_LIST_LIMIT) {
       const page = waiting.pop() as PageRecord;
-      if (shown(page) && matches(page, property, value, properties, tags)) out.push(page);
+      if (shown(page) && matches(page, property, value, properties, tags, values)) out.push(page);
       for (const child of [...tree.children(page.id)].reverse()) waiting.push(child);
     }
     return out;
