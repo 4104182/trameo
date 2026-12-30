@@ -110,7 +110,7 @@ Trameo restarts in a few seconds to load the module. Its blocks then appear in t
 Each installed module shows its version, its signature and its status: **In service**, **Disabled**, or why it is not loaded, for example **Not loaded: its package changed since it was installed**.
 
 - **Enabled** turns the module on or off.
-- **Where it can be used**: **Every workspace**, or only the workspaces you tick. Elsewhere, its blocks stay visible but cannot be inserted.
+- **Where it can be used**: **Every workspace**, or only the workspaces you tick. Untick the last one, and nothing changes until you tick another one or click **Allow every workspace**. Elsewhere, its blocks stay visible but cannot be inserted.
 - **Remove** asks you to type the module's id. Its blocks stay in the pages, shown as unsupported, and the automations that use it are suspended.
 
 Turning a module off or removing it also suspends the automations that use it. Limiting it to some workspaces suspends those of the other workspaces.
