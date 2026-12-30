@@ -134,10 +134,23 @@ async function probe(account: string, generation: string): Promise<LocalDocument
   }
 }
 
-/** Local copies of another generation: offer what the server lacks, then start over. */
+/**
+ * One tab at a time erases the local copies (#1048). Without the locks of the browser (page
+ * served over HTTP), the tabs only see what the others have finished.
+ */
+function alone(account: string, erase: () => Promise<void>): Promise<void> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  return locks ? locks.request(`trameo.start-over.${account}`, erase) : erase();
+}
+
+/**
+ * Local copies of another generation: offer what the server lacks, then start over. Another
+ * tab may do it first: the local copies are then its own, and must not be erased.
+ */
 async function startOver(account: string, generation: string): Promise<void> {
   stopSync();
   stopFiles();
+  const done = () => stored(account) === generation;
   let docs: LocalDocument[] | null;
   try {
     docs = await probe(account, generation);
@@ -147,20 +160,27 @@ async function startOver(account: string, generation: string): Promise<void> {
     return;
   }
   if (docs === null) return;
+  if (done()) {
+    location.reload();
+    return;
+  }
   const lost = docs.filter((d) => d.missing);
   const files = await pendingFileNames(account);
   if (lost.length > 0 || files.length > 0) {
     await ask({ lost, files, trees: trees(docs) });
   }
-  await clearLocalDocuments(account);
-  try {
-    for (const k of Object.keys(localStorage)) {
-      if (k.startsWith("trameo.") && !KEEP.has(k)) localStorage.removeItem(k);
+  await alone(account, async () => {
+    if (done()) return;
+    await clearLocalDocuments(account);
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("trameo.") && !KEEP.has(k)) localStorage.removeItem(k);
+      }
+    } catch {
+      // idem
     }
-  } catch {
-    // idem
-  }
-  store(account, generation);
+    store(account, generation);
+  });
   location.reload();
 }
 
