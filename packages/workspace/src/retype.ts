@@ -12,6 +12,7 @@ import {
   addOption,
   type FileValue,
   isComputedType,
+  isDate,
   type KnownPropertyType,
   MAX_TEXT_VALUE,
   normalizeValue,
@@ -38,7 +39,6 @@ const TRUE = new Set(["oui", "vrai", "true", "yes", "x", "1", "✓"]);
 const FALSE = new Set(["non", "faux", "false", "no", "0", ""]);
 const URL = /^https?:\/\/\S+$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ISO_DATE = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}Z)?$/;
 const FR_DATE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/;
 
 /** A member of the workspace, for person values. */
@@ -95,14 +95,14 @@ export function valueText(
   }
 }
 
+/** A date written as text; none for a day that does not exist, such as 31/02 (#967). */
 function parseDate(text: string): { start: string } | undefined {
-  const iso = ISO_DATE.exec(text);
-  if (iso) return { start: text };
+  if (isDate(text)) return { start: text };
   const fr = FR_DATE.exec(text);
   if (!fr) return undefined;
   const [, d, m, y] = fr;
   const start = `${y}-${(m ?? "").padStart(2, "0")}-${(d ?? "").padStart(2, "0")}`;
-  return Number.isNaN(Date.parse(start)) ? undefined : { start };
+  return isDate(start) ? { start } : undefined;
 }
 
 type Converted =
