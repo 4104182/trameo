@@ -39,7 +39,7 @@ An automation is **Suspended** when it failed too many times in a row, when it w
 3. Under **Then**, **Add a step**:
    - an action, with its settings;
    - **Condition (if / then / else)**: the steps under **Then** run when the condition holds, those under **Otherwise** when it does not. **Add a condition** lets you require **All the conditions** or **Any of the conditions**.
-4. **Save**.
+4. **Save**. If someone else changed the automation since you opened it, Trameo asks before it replaces their version with yours.
 
 The arrows move a step up or down; the bin removes it.
 

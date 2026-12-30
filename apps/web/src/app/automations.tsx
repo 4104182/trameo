@@ -71,6 +71,7 @@ import {
   variablesFor,
   withoutSecrets,
 } from "./automation-model.ts";
+import { saveAutomation } from "./automation-save.ts";
 import { CopyField } from "./CopyField.tsx";
 import { t } from "./i18n.ts";
 import { errorMessage, useUser } from "./session.tsx";
@@ -455,12 +456,17 @@ function HookUrl({ automation }: { automation: Automation | null }) {
     return <p className="text-[12px] text-fg-muted">{t("Save the automation to get its URL.")}</p>;
   const make = async () => {
     setBusy(true);
-    const { data, error: failed } = await api.POST("/api/v1/automations/{automation_id}/hook", {
-      params: { path: { automation_id: automation.id } },
-    });
-    setBusy(false);
-    setError(failed ? errorMessage(failed) : null);
-    if (data) setUrl(data.url);
+    try {
+      const { data, error: failed } = await api.POST("/api/v1/automations/{automation_id}/hook", {
+        params: { path: { automation_id: automation.id } },
+      });
+      setError(failed ? errorMessage(failed) : null);
+      if (data) setUrl(data.url);
+    } catch {
+      setError(t("Cannot reach the server."));
+    } finally {
+      setBusy(false);
+    }
   };
   const has = automation.has_hook || url !== null;
   return (
@@ -548,20 +554,16 @@ function AutomationEditor({
       steps,
       offline_mode: (mixed ? offline : "online") as "online" | "partial",
     };
-    const result = automation
-      ? await api.PUT("/api/v1/automations/{automation_id}", {
-          params: { path: { automation_id: automation.id } },
-          body,
-        })
-      : await api.POST("/api/v1/workspaces/{workspace_id}/automations", {
-          params: { path: { workspace_id: workspaceId } },
-          body,
-        });
+    const failed = await saveAutomation(workspaceId, automation, body, () =>
+      window.confirm(
+        t(
+          "Someone else changed this automation since you opened it. Replace their version with yours?",
+        ),
+      ),
+    );
     setSaving(false);
-    if (result.error) {
-      setError(errorMessage(result.error));
-      return;
-    }
+    setError(failed);
+    if (failed !== null) return;
     await queryClient.invalidateQueries({ queryKey: ["automations", workspaceId] });
     onDone();
   };
