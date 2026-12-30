@@ -31,6 +31,10 @@ Select text: the formatting bar appears.
 
 ![The formatting bar over a selected word](images/formatting-toolbar.png)
 
+When you select text by touch, on a phone or a tablet, the bar is at the bottom of the screen, just above the keyboard when it is open. The menu of the device (**Cut**, **Copy**, **Paste**) stays next to the text. Slide the bar sideways to see all its buttons.
+
+![On a phone, the formatting bar at the bottom of the screen](images/formatting-toolbar-phone.png)
+
 | Button                     | Shortcut                                          |
 | -------------------------- | ------------------------------------------------- |
 | **Bold**                   | <kbd>Ctrl</kbd> + <kbd>B</kbd>                    |
