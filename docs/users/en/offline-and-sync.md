@@ -14,7 +14,7 @@ The same page can be open on several devices, or by several members of a workspa
 
 ## After the server was restored
 
-If your server was restored from a backup, a device that holds changes the server no longer has shows the window **The instance was restored**. It lists the **Changed pages** and the files not sent yet. Click **Download (Markdown)** to keep a copy of those changes, then **Continue**; or **Continue without downloading**. The device then starts again from the restored server.
+If your server was restored from a backup, a device first checks the pages it keeps: a window says so, and pages cannot be edited until the server has answered. A device that holds changes the server no longer has shows the window **The instance was restored**. It lists the **Changed pages** and the files not sent yet. Click **Download (Markdown)** to keep a copy of those changes, then **Continue**; or **Continue without downloading**. The device then starts again from the restored server.
 
 ## When the session ends
 

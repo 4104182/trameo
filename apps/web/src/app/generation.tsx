@@ -67,6 +67,7 @@ let checks = 0;
 export function forgetGenerationCheck(): void {
   checking = null;
   checks += 1;
+  if (shown === "checking") show(null);
 }
 
 /**
@@ -152,6 +153,8 @@ async function startOver(account: string, generation: string): Promise<void> {
   stopFiles();
   const done = () => stored(account) === generation;
   let docs: LocalDocument[] | null;
+  // What is typed from now on would be stored nowhere (#1049).
+  show("checking");
   try {
     docs = await probe(account, generation);
   } catch {
@@ -270,20 +273,25 @@ interface Question {
   done: () => void;
 }
 
-let question: Question | null = null;
+/** What the window shows: nothing, the check in progress, or its result. */
+let shown: Question | "checking" | null = null;
 const listeners = new Set<() => void>();
+
+function show(next: typeof shown): void {
+  shown = next;
+  for (const listener of listeners) listener();
+}
 
 function ask(q: Omit<Question, "done">): Promise<void> {
   return new Promise((resolve) => {
-    question = {
+    show({
       ...q,
       done: () => {
-        question = null;
-        for (const listener of listeners) listener();
+        // The window stays until the reload: the page must not be edited meanwhile.
+        show("checking");
         resolve();
       },
-    };
-    for (const listener of listeners) listener();
+    });
   });
 }
 
@@ -298,17 +306,36 @@ function download(text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** The window shown when local copies hold changes the restored instance lacks. */
+/**
+ * The window shown while the local copies are checked, then when they hold changes the
+ * restored instance lacks. It cannot be closed: the page is not saved under it.
+ */
 export function GenerationDialog() {
   const q = useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => question,
+    () => shown,
   );
   const [saved, setSaved] = useState(false);
   if (!q) return null;
+  if (q === "checking") {
+    return (
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title={t("The instance was restored")}
+        description={t(
+          "Trameo is checking the pages kept on this device. This may take a moment, or last until the server answers.",
+        )}
+      >
+        <p role="status" className="text-fg-muted">
+          {t("Checking…")}
+        </p>
+      </Dialog>
+    );
+  }
   const names = q.lost.map((doc) => describe(doc, q.trees).title);
   return (
     <Dialog
