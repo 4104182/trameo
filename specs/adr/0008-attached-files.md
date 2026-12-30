@@ -86,7 +86,7 @@ Five blocks of the core module, with a common `fileId` attribute:
 
 The rule above trusted any citation: knowing a file id was enough to read the file, by writing it in a page of one's own workspace (or in a zip export). A former member of a workspace kept access to every file they had seen.
 
-- A citation (`attachment_refs`) of a file from another workspace now gives read access only once **granted**: every account that wrote the page during the projection window could read the file at that moment. A citation not granted is checked again at the next change of the page; a granted one stays granted (the copy keeps working, as before).
+- A citation (`attachment_refs`) of a file from another workspace now gives read access only once **granted**: every account that wrote it could read the file when it was recorded. A citation is decided once, for those who made it: a later change of the page by someone else does not grant it. To grant it, remove the file from the page, then have someone who can read it cite it again. A file cited before its upload is decided after it. A granted citation stays granted (the copy keeps working, as before).
 - The server writes for nobody but itself; an import writes for the account that started it, so an archive cannot cite a foreign file either.
 - The zip export of a page leaves out a file of another workspace that the reader cannot read.
 - Citations recorded before this change start ungranted.

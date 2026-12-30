@@ -359,7 +359,7 @@ function Install({ onInstalled }: { onInstalled: () => void }) {
   );
 }
 
-function Scope({ module }: { module: Module }) {
+export function Scope({ module }: { module: Module }) {
   const queryClient = useQueryClient();
   const workspaces = useQuery({
     queryKey: workspacesKey,
@@ -383,6 +383,13 @@ function Scope({ module }: { module: Module }) {
     onError: (e) => setError(shownMessage(e, t("An error occurred."))),
   });
   const chosen = new Set(module.workspace_ids);
+  // The last workspace unticked: an empty list would open the module to every workspace, so
+  // nothing is saved before another one is ticked or that is confirmed (#916).
+  const [cleared, setCleared] = useState(false);
+  const change = (ids: string[]) => {
+    setCleared(false);
+    save.mutate(ids);
+  };
   return (
     <fieldset className="flex flex-col gap-1 text-[12px]">
       <legend className="font-medium">{t("Where it can be used")}</legend>
@@ -392,7 +399,7 @@ function Scope({ module }: { module: Module }) {
           checked={chosen.size === 0}
           disabled={save.isPending}
           onChange={(event) => {
-            if (event.target.checked) save.mutate([]);
+            if (event.target.checked) change([]);
           }}
         />
         {t("Every workspace")}
@@ -401,18 +408,34 @@ function Scope({ module }: { module: Module }) {
         <label key={workspace.id} className="flex items-center gap-2 pl-4">
           <input
             type="checkbox"
-            checked={chosen.has(workspace.id)}
+            checked={!cleared && chosen.has(workspace.id)}
             disabled={save.isPending}
             onChange={(event) => {
-              const next = new Set(chosen);
+              const next = new Set(cleared ? [] : chosen);
               if (event.target.checked) next.add(workspace.id);
               else next.delete(workspace.id);
-              save.mutate([...next]);
+              if (next.size === 0) setCleared(true);
+              else change([...next]);
             }}
           />
           {workspace.name}
         </label>
       ))}
+      {cleared && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="min-w-0 flex-1 basis-60">
+            {t(
+              "Nothing is saved yet: tick another workspace. Without any, the module can be used in every workspace.",
+            )}
+          </span>
+          <Button size="sm" onClick={() => change([])}>
+            {t("Allow every workspace")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setCleared(false)}>
+            {t("Cancel")}
+          </Button>
+        </div>
+      )}
       <FormError>{error}</FormError>
     </fieldset>
   );

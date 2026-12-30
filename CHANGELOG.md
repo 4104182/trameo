@@ -6,6 +6,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-30
+
+Fixes for changes that could be lost, touch screens and the dark theme. [Notes](docs/releases/v0.5.1.md)
+
+### Changed
+
+- The formatting bar is at the bottom of the screen on touch devices (#1042).
+- Selected text has the colors of Trameo (#1044), and highlights are brighter in the dark theme (#1045).
+- Removing an option used by pages asks first (#917), as does replacing an automation changed by someone else (#920).
+
+### Fixed
+
+- Changes made offline keep their "not sent" mark until they are sent (#988).
+- Text added to an empty page being deleted is kept (#919), and a moved row keeps its latest values (#918).
+- A file that cannot be sent no longer holds back the others (#904), and the list of files of a page stays the most recent (#896).
+- Rows in the trash keep their values when their database moves (#898).
+- After a restore, the apps no longer reload in a loop (#1000), and the check of the local copies is safe with several tabs (#1048, #1049).
+- **Open** is under the pointer at the end of a row (#1012).
+- Escape cancels a change of value (#912), and a click in a number keeps its decimals (#913).
+- A text changed to a number reads thousands separators (#986); to a date, it counts dates that do not exist as lost (#967).
+- A card dropped on a board by person keeps its other people (#915).
+- A module stays limited when its last workspace is unticked (#916).
+- The guide says what a restore on a new machine needs besides the backup (#905).
+
+### Security
+
+- Two weaknesses of low severity, described in the security advisories of this release.
+- `minimatch` and `zbus` are raised to their fixed versions (#1015).
+
 ## [0.5.0] - 2026-12-28
 
 A reading list for web pages, a browser add-on that fills it, and signed backups. [Notes](docs/releases/v0.5.0.md)
@@ -194,7 +223,8 @@ The first release. [Notes](docs/releases/v0.1.0.md)
 - Block editor, nested pages, folders, tags, properties, templates, databases, search, comments, AI assistant.
 - Workspaces with members and roles, imports and exports, offline work, administration, proven backups.
 
-[Unreleased]: https://github.com/amigne/trameo/compare/v0.5.0...dev
+[Unreleased]: https://github.com/amigne/trameo/compare/v0.5.1...dev
+[0.5.1]: https://github.com/amigne/trameo/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/amigne/trameo/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/amigne/trameo/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/amigne/trameo/compare/v0.4.1...v0.4.2

@@ -432,7 +432,7 @@ def build_services(engine: AsyncEngine, settings: Settings) -> Services:
 
     comment_projector = CommentProjector(comments, page_readers)
 
-    def on_change(doc_id: str, doc: Doc[Any], principal: object | None) -> None:
+    def on_change(doc_id: str, doc: Doc[Any], principal: object | None, update: bytes) -> None:
         commented = parse_comments_doc_id(doc_id)
         if commented is not None:
             comment_projector.notify(commented, doc)
@@ -446,13 +446,13 @@ def build_services(engine: AsyncEngine, settings: Settings) -> Services:
             link_projector.notify_root(workspace_id, doc)
             key = cover_ref_key(workspace_id)
             cover_keys[key] = workspace_id
-            covers.notify(key, doc, writer)
+            covers.notify(key, doc, writer, update)
             return
         try:
             page_id = UUID(doc_id)
         except ValueError:
             return
-        references.notify(page_id, doc, writer)
+        references.notify(page_id, doc, writer, update)
         indexer.notify_page(page_id, doc)
         link_projector.notify_page(page_id, doc)
 

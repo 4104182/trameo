@@ -124,13 +124,12 @@ export function draftFormulas(
   const columns = readProperties(db);
   const rows = databaseRows(readTree(root), databaseId);
   const entries = pagesOf(db);
+  const options = { ...(today ? { today } : {}), budget: { done: 0 } };
   return rows.map((row) => {
     const entry = entries.get(row.id);
-    const values = columns.values(entry instanceof Y.Map ? rawValues(entry) : {}, row, {
-      ...(today ? { today } : {}),
-    });
+    const values = columns.values(entry instanceof Y.Map ? rawValues(entry) : {}, row, options);
     const out: Record<string, FormulaResult> = {};
-    for (const [id, result] of columns.formulas(values, row, today ? { today } : {})) {
+    for (const [id, result] of columns.formulas(values, row, options)) {
       const property = columns.properties.find((p) => p.id === id);
       if (property) out[property.name] = result;
     }

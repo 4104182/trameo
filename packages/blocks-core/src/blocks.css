@@ -341,6 +341,34 @@ body.trameo-resizing {
   --trc-purple: #9065b0;
   --trc-pink: #c14c8a;
   --trc-red: #d44c47;
+  /* Share of the color in a highlight and in the background of a cell. */
+  --trc-fill: 26%;
+  --trc-cell: 18%;
+  /* Share kept by the color of a text or a link over them, the rest being white. */
+  --trc-on-fill: 100%;
+  --trc-on-cell: 100%;
+}
+
+/*
+ * Dark theme (#1045): brighter backgrounds, with lighter colors over them to stay easy to
+ * read. On screen only: printing uses the light theme.
+ */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --trc-fill: 45%;
+    --trc-cell: 30%;
+    --trc-on-fill: 50%;
+    --trc-on-cell: 70%;
+  }
+}
+
+@media screen {
+  :root[data-theme="dark"] {
+    --trc-fill: 45%;
+    --trc-cell: 30%;
+    --trc-on-fill: 50%;
+    --trc-on-cell: 70%;
+  }
 }
 
 [data-text-color="gray"],
@@ -381,14 +409,20 @@ body.trameo-resizing {
 }
 
 .trameo-text-color {
-  color: color-mix(in srgb, var(--trc, var(--tr-text)) 82%, var(--tr-text));
+  color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--trc, var(--tr-text)) 82%, var(--tr-text)) var(--trc-share, 100%),
+    white
+  );
 }
 
 .trameo-highlight {
-  color: inherit;
+  --trc-share: var(--trc-on-fill);
+  /* The color of the text around it, a link or a colored text included. */
+  color: color-mix(in srgb, currentcolor var(--trc-on-fill), white);
   border-radius: 3px;
   padding: 0 1px;
-  background: color-mix(in srgb, var(--trc, var(--trc-yellow)) 26%, var(--tr-bg));
+  background: color-mix(in srgb, var(--trc, var(--trc-yellow)) var(--trc-fill), var(--tr-bg));
 }
 
 .trameo-colors {
@@ -431,7 +465,7 @@ body.trameo-resizing {
 }
 
 .trameo-color-swatch[data-kind="background"] {
-  background: color-mix(in srgb, var(--trc, var(--tr-bg)) 26%, var(--tr-bg));
+  background: color-mix(in srgb, var(--trc, var(--tr-bg)) var(--trc-fill), var(--tr-bg));
   color: var(--tr-text);
 }
 
@@ -932,7 +966,8 @@ body.trameo-resizing {
 
 .trameo-prose td[data-background],
 .trameo-prose th[data-background] {
-  background: color-mix(in srgb, var(--trc, transparent) 18%, var(--tr-bg));
+  --trc-share: var(--trc-on-cell);
+  background: color-mix(in srgb, var(--trc, transparent) var(--trc-cell), var(--tr-bg));
 }
 
 .trameo-prose td[data-background="gray"],

@@ -6,9 +6,10 @@
  *
  * The erase is completed by any device of a member who may write, once the time is over:
  * by the one that deleted the item, at the end of the Undo time, or later, at the next
- * start, or once back online. Its documents are read again first (loaded and synced): an
- * item found not empty loses its mark and stays in the trash; an item that cannot be read
- * yet (offline) keeps it, until it can be.
+ * start, or once back online. Its documents are always read again first (loaded and
+ * synced), since someone else may have written into them meanwhile (#919): an item found
+ * not empty loses its mark and stays in the trash; an item that cannot be read yet
+ * (offline) keeps it, until it can be.
  */
 import {
   clearErasure,
@@ -60,6 +61,9 @@ async function emptinessOf(root: Y.Doc, id: string): Promise<Emptiness> {
 
 /** Items of this device whose erase is already scheduled (with their message). */
 const scheduled = new Set<string>();
+
+/** Told that this device leaves an erase it could not complete to `useErasures`. */
+const leftovers = new Set<() => void>();
 
 /** Deletes items: empty ones for good after the Undo time, the others to the trash. */
 export function deleteItems(root: Y.Doc, ids: Iterable<string>): void {
@@ -113,8 +117,8 @@ export function deleteItems(root: Y.Doc, ids: Iterable<string>): void {
         () => {
           for (const id of empty) scheduled.delete(id);
           if (undone) return;
-          root.transact(() => {
-            for (const id of empty) if (stillMarked(id)) purgePage(root, id);
+          void completeErasures(root, Date.now(), new Set(empty)).finally(() => {
+            for (const wake of leftovers) wake();
           });
         },
         Math.max(0, eraseAt - Date.now()),
@@ -126,10 +130,16 @@ export function deleteItems(root: Y.Doc, ids: Iterable<string>): void {
 /**
  * Completes the erases whose time is over and that no message of this device handles:
  * deleted on another device, before a reload, or offline. Each item is read again first.
+ * `only`: these items alone (the end of their Undo time).
  */
-export async function completeErasures(root: Y.Doc, now = Date.now()): Promise<void> {
+export async function completeErasures(
+  root: Y.Doc,
+  now = Date.now(),
+  only?: ReadonlySet<string>,
+): Promise<void> {
   const due = pendingErasures(root).filter(
-    (pending) => pending.eraseAt <= now && !scheduled.has(pending.id),
+    (pending) =>
+      pending.eraseAt <= now && !scheduled.has(pending.id) && (!only || only.has(pending.id)),
   );
   for (const { id, eraseAt } of due) {
     scheduled.add(id);
@@ -185,10 +195,12 @@ export function useErasures(root: Y.Doc | null, canWrite: boolean, settled: bool
     schedule();
     // A deletion on another device brings a new mark.
     root.on("update", schedule);
+    leftovers.add(schedule);
     return () => {
       stopped = true;
       window.clearTimeout(timer);
       root.off("update", schedule);
+      leftovers.delete(schedule);
     };
   }, [root, canWrite, settled, connection]);
 }

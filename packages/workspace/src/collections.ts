@@ -206,11 +206,27 @@ export function isActiveRule(
   return properties.get(rule.property) !== undefined;
 }
 
+/** The values of pages of the tree, each read once (`PropertySnapshot.reader`). */
+export type PageValues = (page: PageRecord) => ReadonlyMap<string, PropertyValue>;
+
+export function pageValues(properties: PropertySnapshot): PageValues {
+  const pages = new Map<string, PageRecord>();
+  const read = properties.reader(
+    (id) => pages.get(id)?.props,
+    (id) => pages.get(id),
+  );
+  return (page) => {
+    pages.set(page.id, page);
+    return read(page.id);
+  };
+}
+
 export function matchesRule(
   rule: ViewFilter,
   page: PageRecord,
   properties: PropertySnapshot,
   tags: TagSnapshot,
+  values: PageValues = pageValues(properties),
 ): boolean {
   if (rule.property === TITLE_COLUMN) {
     return matchesFilter(rule, page.title.trim() || undefined, undefined);
@@ -225,18 +241,18 @@ export function matchesRule(
     return matchesFilter(resolved, ids.length ? ids : undefined, TAGS_PROPERTY);
   }
   const property = properties.get(rule.property);
-  return matchesFilter(rule, properties.values(page.props, page).get(rule.property), property);
+  return matchesFilter(rule, values(page).get(rule.property), property);
 }
 
 function sortValue(
   page: PageRecord,
   property: string,
-  properties: PropertySnapshot,
+  values: PageValues,
 ): PropertyValue | undefined {
   if (property === TITLE_COLUMN) return page.title.trim() || undefined;
   if (property === CREATED_COLUMN) return page.createdAt;
   if (property === KIND_COLUMN) return page.kind;
-  return properties.values(page.props, page).get(property);
+  return values(page).get(property);
 }
 
 /** Pages sorted by `sort` (empty values last), tree order otherwise. */
@@ -245,6 +261,7 @@ export function sortPages(
   sort: ViewSort | null,
   properties: PropertySnapshot,
   personName: (id: string) => string = (id) => id,
+  values: PageValues = pageValues(properties),
 ): PageRecord[] {
   if (!sort) return [...pages];
   const property =
@@ -253,8 +270,8 @@ export function sortPages(
       : properties.get(sort.property);
   const indexed = pages.map((page, index) => ({ page, index }));
   indexed.sort((x, y) => {
-    const a = sortValue(x.page, sort.property, properties);
-    const b = sortValue(y.page, sort.property, properties);
+    const a = sortValue(x.page, sort.property, values);
+    const b = sortValue(y.page, sort.property, values);
     const c = compareValues(a, b, property, personName);
     if (c !== 0) return a === undefined || b === undefined || sort.direction === "asc" ? c : -c;
     return x.index - y.index;
@@ -275,6 +292,7 @@ export function collectionPages(
   personName: (id: string) => string = (id) => id,
 ): PageRecord[] {
   const rules = collection.rules.filter((r) => isActiveRule(r, properties, tags));
+  const values = pageValues(properties);
   const all: PageRecord[] = [];
   // Without recursion: a tree may be deeper than the call stack.
   const todo = [...tree.children(null)].reverse();
@@ -288,8 +306,8 @@ export function collectionPages(
     if (page.kind !== "page" || page.isTemplate || tree.isInTrash(page.id)) return false;
     if (collection.pages.has(page.id)) return true;
     if (rules.length === 0) return false;
-    const test = (rule: ViewFilter) => matchesRule(rule, page, properties, tags);
+    const test = (rule: ViewFilter) => matchesRule(rule, page, properties, tags, values);
     return collection.match === "any" ? rules.some(test) : rules.every(test);
   });
-  return sortPages(shown, collection.sort, properties, personName);
+  return sortPages(shown, collection.sort, properties, personName, values);
 }

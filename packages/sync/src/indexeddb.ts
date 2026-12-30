@@ -1,4 +1,4 @@
-import { IndexeddbPersistence } from "y-indexeddb";
+import { fetchUpdates, IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import type { LocalPersistence } from "./client.ts";
 
@@ -12,7 +12,14 @@ const PREFIX = "trameo:";
 export function indexeddbPersistence(
   account: string,
 ): (docId: string, doc: Y.Doc) => LocalPersistence {
-  return (docId, doc) => new IndexeddbPersistence(`${PREFIX}${account}:${docId}`, doc);
+  return (docId, doc) => {
+    const persistence = new IndexeddbPersistence(`${PREFIX}${account}:${docId}`, doc);
+    return {
+      whenSynced: persistence.whenSynced,
+      refresh: () => fetchUpdates(persistence),
+      destroy: () => persistence.destroy(),
+    };
+  };
 }
 
 async function databaseNames(prefix: string): Promise<string[]> {

@@ -1,3 +1,4 @@
+import { DEFAULT_FORMATS, setFormats } from "@trameo/i18n";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createPage } from "./ops.ts";
@@ -22,7 +23,7 @@ describe("type change", () => {
     const doc = new Y.Doc();
     const [a, b, c] = [createPage(doc), createPage(doc), createPage(doc)];
     const p = createProperty(doc, "Valeur", "text");
-    setPropertyValue(doc, a, p, "3,5");
+    setPropertyValue(doc, a, p, "3.5");
     setPropertyValue(doc, b, p, "beaucoup");
     addPropertyToPage(doc, c, p);
 
@@ -42,6 +43,49 @@ describe("type change", () => {
     retype(doc, p, "date");
     expect(raw(doc, b)[p]).toEqual({ start: "2026-12-24" });
     expect(raw(doc, a)[p]).toBeNull();
+  });
+
+  it("counts a text naming a day that does not exist as lost (#967)", () => {
+    const doc = new Y.Doc();
+    const p = createProperty(doc, "Échéance", "text");
+    const texts = ["31/02/2026", "2026-02-30", "29.02.2026", "2026-13-01", "29/02/2028"];
+    const pages = texts.map((text) => {
+      const page = createPage(doc);
+      setPropertyValue(doc, page, p, text);
+      return page;
+    });
+    expect(planRetype(doc, p, "date")).toMatchObject({ converted: 1, lost: 4 });
+    retype(doc, p, "date");
+    expect(pages.map((page) => raw(doc, page)[p])).toEqual([
+      null,
+      null,
+      null,
+      null,
+      { start: "2028-02-29" },
+    ]);
+  });
+
+  it("reads numbers in the reader's format, an ambiguous text counts as lost (#986)", () => {
+    const written = (texts: string[]) => {
+      const doc = new Y.Doc();
+      const p = createProperty(doc, "Amount", "text");
+      const pages = texts.map((text) => {
+        const page = createPage(doc);
+        setPropertyValue(doc, page, p, text);
+        return page;
+      });
+      const { lost } = planRetype(doc, p, "number");
+      retype(doc, p, "number");
+      return { lost, values: pages.map((page) => raw(doc, page)[p]) };
+    };
+    const texts = ["1,234", "12,500", "3,5"];
+    expect(written(texts)).toEqual({ lost: 1, values: [1234, 12500, null] });
+    setFormats({ ...DEFAULT_FORMATS, locale: "fr-FR" });
+    try {
+      expect(written(texts)).toEqual({ lost: 0, values: [1.234, 12.5, 3.5] });
+    } finally {
+      setFormats(DEFAULT_FORMATS);
+    }
   });
 
   it("turns choices into text and back, and several choices into one", () => {

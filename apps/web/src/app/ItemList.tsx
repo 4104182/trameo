@@ -13,7 +13,9 @@ import {
   DEFAULT_LIST_COLUMNS,
   KIND_COLUMN,
   type PageRecord,
+  type PageValues,
   type PropertySnapshot,
+  pageValues,
   TAGS_COLUMN,
   type TagSnapshot,
   TITLE_COLUMN,
@@ -145,6 +147,7 @@ export function ItemList({
   /** Given: the headers sort the list. */
   onSort?: ((sort: ViewSort | null) => void) | undefined;
 }) {
+  const values = properties && pageValues(properties);
   return (
     <div className="overflow-x-auto">
       <table aria-label={label} className="w-full min-w-[520px] border-collapse text-[13px]">
@@ -178,6 +181,7 @@ export function ItemList({
                 showLocation={showLocation}
                 columns={columns}
                 properties={properties}
+                values={values}
               />
             </RowBoundary>
           ))}
@@ -195,6 +199,7 @@ function ItemRow({
   showLocation,
   columns,
   properties,
+  values: valuesOf,
 }: {
   item: PageRecord;
   tree: TreeSnapshot;
@@ -202,6 +207,8 @@ function ItemRow({
   showLocation: boolean;
   columns: readonly string[];
   properties: PropertySnapshot | null;
+  /** Reads the values of the items: one limit for the formulas of the whole list. */
+  values: PageValues | null;
 }) {
   const location = showLocation
     ? tree
@@ -209,7 +216,7 @@ function ItemRow({
         .map((p) => pageLabel(p.title))
         .join(" › ")
     : "";
-  const values = properties ? properties.values(item.props, item) : null;
+  const values = valuesOf?.(item) ?? null;
   return (
     <tr
       className="cursor-pointer border-b border-border hover:bg-bg-hover"

@@ -70,6 +70,8 @@ export function rollupErrorMessage(code: string): string {
       return t("This function does not apply to the type of the column");
     case "cycle":
       return t("A rollup cannot read another rollup, nor a formula that reads one");
+    case "length":
+      return t("Formulas of the linked rows go past the limit of a view");
     default:
       return t("Choose what this rollup computes");
   }
