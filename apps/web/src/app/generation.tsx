@@ -9,7 +9,7 @@ import { yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap";
 import type { BlockNode } from "@trameo/editor";
 import { currentFormats, dateTimeFormat } from "@trameo/i18n";
 import { clearLocalDocuments, localDocumentIds } from "@trameo/sync/indexeddb";
-import { type LocalDocument, probeLocalDocuments } from "@trameo/sync/probe";
+import { type LocalDocument, ProbeRefused, probeLocalDocuments } from "@trameo/sync/probe";
 import { Button, Dialog } from "@trameo/ui";
 import { DATABASE_KIND, readTree, type TreeSnapshot } from "@trameo/workspace";
 import { useState, useSyncExternalStore } from "react";
@@ -60,10 +60,13 @@ export function hasGeneration(account: string): boolean {
 }
 
 let checking: string | null = null;
+/** Counts the checks of local copies: one that waits ends when another starts. */
+let checks = 0;
 
 /** Sync stopped (sign-out, other account): the next start checks again. */
 export function forgetGenerationCheck(): void {
   checking = null;
+  checks += 1;
 }
 
 /**
@@ -102,24 +105,48 @@ export async function startWithGeneration(account: string): Promise<void> {
   await startOver(account, current);
 }
 
+/** Longest wait before the local copies are compared again. */
+const MAX_PROBE_WAIT_MS = 60_000;
+
+/**
+ * The local copies compared with the server, tried again after a pause as long as it cannot
+ * answer: a server that gave no ticket made the page reload in a loop (#1000). Null when the
+ * account left meanwhile.
+ */
+async function probe(account: string, generation: string): Promise<LocalDocument[] | null> {
+  checks += 1;
+  const mine = checks;
+  for (let wait = 2000; ; wait = Math.min(wait * 2, MAX_PROBE_WAIT_MS)) {
+    try {
+      return await probeLocalDocuments({
+        url: syncUrl(),
+        generation,
+        account,
+        // As the sync does: without it, a native client was refused and reloaded forever (#960).
+        ...(native ? { ticket: syncTicket } : {}),
+      });
+    } catch (error) {
+      if (error instanceof ProbeRefused) throw error;
+      console.warn("local copies not compared with the server", error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    if (mine !== checks) return null;
+  }
+}
+
 /** Local copies of another generation: offer what the server lacks, then start over. */
 async function startOver(account: string, generation: string): Promise<void> {
   stopSync();
   stopFiles();
-  let docs: LocalDocument[] = [];
+  let docs: LocalDocument[] | null;
   try {
-    docs = await probeLocalDocuments({
-      url: syncUrl(),
-      generation,
-      account,
-      // As the sync does: without it, a native client was refused and reloaded forever (#960).
-      ...(native ? { ticket: syncTicket } : {}),
-    });
+    docs = await probe(account, generation);
   } catch {
     // Session gone or another restore meanwhile: the next start checks again.
     location.reload();
     return;
   }
+  if (docs === null) return;
   const lost = docs.filter((d) => d.missing);
   const files = await pendingFileNames(account);
   if (lost.length > 0 || files.length > 0) {
