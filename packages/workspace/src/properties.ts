@@ -393,7 +393,8 @@ export function optionNames(options: readonly OptionRecord[]): ReadonlyMap<strin
 }
 
 /** A day that exists, with a time or not. */
-function isDate(value: unknown): value is string {
+/** A date value: a day that exists, with a time in UTC or not. */
+export function isDate(value: unknown): value is string {
   return typeof value === "string" && DATE_VALUE.test(value) && isDay(value.slice(0, 10));
 }
 

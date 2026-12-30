@@ -45,6 +45,26 @@ describe("type change", () => {
     expect(raw(doc, a)[p]).toBeNull();
   });
 
+  it("counts a text naming a day that does not exist as lost (#967)", () => {
+    const doc = new Y.Doc();
+    const p = createProperty(doc, "Échéance", "text");
+    const texts = ["31/02/2026", "2026-02-30", "29.02.2026", "2026-13-01", "29/02/2028"];
+    const pages = texts.map((text) => {
+      const page = createPage(doc);
+      setPropertyValue(doc, page, p, text);
+      return page;
+    });
+    expect(planRetype(doc, p, "date")).toMatchObject({ converted: 1, lost: 4 });
+    retype(doc, p, "date");
+    expect(pages.map((page) => raw(doc, page)[p])).toEqual([
+      null,
+      null,
+      null,
+      null,
+      { start: "2028-02-29" },
+    ]);
+  });
+
   it("reads numbers in the reader's format, an ambiguous text counts as lost (#986)", () => {
     const written = (texts: string[]) => {
       const doc = new Y.Doc();
