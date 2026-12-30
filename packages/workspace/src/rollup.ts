@@ -17,6 +17,7 @@ import {
   type DateRange,
   type FileValue,
   type FormulaOptions,
+  formulaErrorOf,
   normalizeValue,
   optionNames,
   type PropertyRecord,
@@ -45,8 +46,11 @@ export const ROLLUP_FUNCTIONS = [
 ] as const;
 export type RollupFunction = (typeof ROLLUP_FUNCTIONS)[number];
 export type RollupType = "number" | "date" | "text";
-/** Errors of a rollup column: relation, column, type, cycle or an unknown function. */
-export type RollupErrorCode = "relation" | "column" | "type" | "cycle" | "function";
+/**
+ * Errors of a rollup column: relation, column, type, cycle, an unknown function, or a linked
+ * formula past a limit (`length`): a result without it would be wrong.
+ */
+export type RollupErrorCode = "relation" | "column" | "type" | "cycle" | "function" | "length";
 
 export function isRollupFunction(fn: string): fn is RollupFunction {
   return (ROLLUP_FUNCTIONS as readonly string[]).includes(fn);
@@ -322,6 +326,30 @@ export interface RollupView {
   readonly hidden: ReadonlySet<string>;
 }
 
+/** Rows of a linked database: a row is computed once, and only when a rollup reads it. */
+interface LinkedRows {
+  readonly has: (id: string) => boolean;
+  readonly read: (id: string) => ReadonlyMap<string, PropertyValue>;
+}
+
+function linkedRows(
+  doc: Y.Doc,
+  columns: PropertySnapshot,
+  rows: ReturnType<typeof databaseRows>,
+  formulas: FormulaOptions,
+): LinkedRows {
+  const entries = pagesOf(doc);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const raw = (id: string) => {
+    const entry = entries.get(id);
+    return entry instanceof Y.Map ? rawValues(entry) : {};
+  };
+  return {
+    has: (id) => byId.has(id),
+    read: columns.reader(raw, (id) => byId.get(id), formulas),
+  };
+}
+
 /** Values, types and errors of the rollups of a database (ADR 0055). */
 export function rollupView(input: RollupInput): RollupView {
   const { tree, columns, docs } = input;
@@ -331,7 +359,7 @@ export function rollupView(input: RollupInput): RollupView {
   const rows = databaseRows(tree, input.databaseId);
   // One limit for the formulas of all the linked rows.
   const formulas = { ...input.formulas, budget: { done: 0 } };
-  const linkedCache = new Map<string, Map<string, ReadonlyMap<string, PropertyValue>>>();
+  const linkedCache = new Map<string, LinkedRows>();
   // The columns of each linked database, read once (#569).
   const columnsCache = new Map<Y.Doc, PropertySnapshot>();
   // Linked rows of each row by relation, read once however many rollups read it.
@@ -376,25 +404,9 @@ export function rollupView(input: RollupInput): RollupView {
       fail(type.error);
       continue;
     }
-    const percent =
-      column.rollup.fn === "percentChecked" || column.rollup.fn === "percentUnchecked";
-    shown.push({
-      ...column,
-      rollupType: type,
-      rollupError: null,
-      // A share (0 to 1) reads as a percentage unless another format is chosen.
-      numberFormat: percent && column.numberFormat === "plain" ? "percent" : column.numberFormat,
-    });
-    // Values of the linked rows, computed once per linked database.
     let linked = linkedCache.get(target);
     if (!linked) {
-      linked = new Map();
-      const entries = pagesOf(doc);
-      for (const row of databaseRows(tree, target)) {
-        const entry = entries.get(row.id);
-        const raw = entry instanceof Y.Map ? rawValues(entry) : {};
-        linked.set(row.id, targetColumns.values(raw, row, formulas));
-      }
+      linked = linkedRows(doc, targetColumns, databaseRows(tree, target), formulas);
       linkedCache.set(target, linked);
     }
     const text = (value: PropertyValue) => rollupText(read, value, input.names, input.titles);
@@ -410,20 +422,40 @@ export function rollupView(input: RollupInput): RollupView {
       }
       idsOf.set(relation.id, lists);
     }
+    const found = new Map<string, PropertyValue>();
+    let partial = false;
     for (const row of rows) {
       if (listed > MAX_LISTED) break;
-      const list = lists.get(row.id) ?? [];
-      const result = runRollup(
-        column.rollup.fn,
-        valueType,
-        list.map((id) => linked.get(id)?.get(read.id)),
-        text,
-      );
+      const inputs = (lists.get(row.id) ?? []).map((id) => {
+        // A count of the linked rows reads none of them.
+        if (column.rollup?.fn === "count") return undefined;
+        const value = linked.read(id);
+        if (formulaErrorOf(value, read.id)?.code === "length") partial = true;
+        return value.get(read.id);
+      });
+      if (partial) break;
+      const result = runRollup(column.rollup.fn, valueType, inputs, text);
       if (result === undefined) continue;
       if (column.rollup.fn === "list" && typeof result === "string") listed += result.length;
-      const entry = values.get(row.id) ?? {};
+      found.set(row.id, result);
+    }
+    if (partial) {
+      fail("length");
+      continue;
+    }
+    const percent =
+      column.rollup.fn === "percentChecked" || column.rollup.fn === "percentUnchecked";
+    shown.push({
+      ...column,
+      rollupType: type,
+      rollupError: null,
+      // A share (0 to 1) reads as a percentage unless another format is chosen.
+      numberFormat: percent && column.numberFormat === "plain" ? "percent" : column.numberFormat,
+    });
+    for (const [id, result] of found) {
+      const entry = values.get(id) ?? {};
       entry[column.id] = result;
-      values.set(row.id, entry);
+      values.set(id, entry);
     }
   }
   return { columns: shown, values, hidden };

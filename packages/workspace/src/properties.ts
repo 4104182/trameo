@@ -558,9 +558,9 @@ export interface FormulaBudget {
 /**
  * What the formulas of the pages computed together may cost (`MAX_READER_WORK` on the
  * server, which has more time): past it, the remaining ones give the error of a text that is
- * too long. A database of 10,000 rows has 100 steps for each.
+ * too long. Ordinary formulas do not reach it: 10,000 rows with 12 of them stay below (#1050).
  */
-export const MAX_VIEW_WORK = 50_000_000;
+export const MAX_VIEW_WORK = 150_000_000;
 
 /**
  * The formulas (`trees`, by property id), each after those it reads; then those in a cycle
