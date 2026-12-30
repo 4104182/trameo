@@ -1459,6 +1459,8 @@ function NumberValue({
     return <span className="flex h-7 items-center px-1.5">{formatted}</span>;
   }
   const commit = () => {
+    // The field shows 10 decimals at most: unchanged, it does not round the value (#913).
+    if (draft === shown) return;
     const n = parseTyped(draft);
     if (n === null) {
       if (value !== undefined) onChange(undefined);
