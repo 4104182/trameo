@@ -31,7 +31,7 @@ Sélectionnez du texte : la barre de mise en forme apparaît.
 
 ![La barre de mise en forme au-dessus d'un mot sélectionné](images/formatting-toolbar.png)
 
-Quand vous sélectionnez du texte au doigt, sur un téléphone ou une tablette, la barre est en bas de l'écran, juste au-dessus du clavier s'il est ouvert. Le menu de l'appareil (**Couper**, **Copier**, **Coller**) reste à côté du texte. Faites glisser la barre sur le côté pour voir tous ses boutons.
+Quand vous sélectionnez du texte au doigt, sur un téléphone ou une tablette, la barre est en bas de l'écran, juste au-dessus du clavier s'il est ouvert. Le menu de l'appareil (« Couper », « Copier », « Coller ») reste à côté du texte. Faites glisser la barre sur le côté pour voir tous ses boutons.
 
 ![Sur un téléphone, la barre de mise en forme en bas de l'écran](images/formatting-toolbar-phone.png)
 
