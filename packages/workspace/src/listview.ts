@@ -14,6 +14,7 @@ import {
   isActiveRule,
   KIND_COLUMN,
   matchesRule,
+  pageValues,
   sortPages,
   TAGS_COLUMN,
 } from "./collections.ts";
@@ -100,7 +101,10 @@ export function listItems(
   personName: (id: string) => string = (id) => id,
 ): PageRecord[] {
   const rules = view.filters.filter((r) => isActiveRule(r, properties, tags));
-  const shown = items.filter((item) => rules.every((r) => matchesRule(r, item, properties, tags)));
+  const values = pageValues(properties);
+  const shown = items.filter((item) =>
+    rules.every((r) => matchesRule(r, item, properties, tags, values)),
+  );
   const sort =
     view.sort &&
     (view.sort.property === TITLE_COLUMN ||
@@ -109,5 +113,5 @@ export function listItems(
       properties.get(view.sort.property) !== undefined)
       ? view.sort
       : null;
-  return sortPages(shown, sort, properties, personName);
+  return sortPages(shown, sort, properties, personName, values);
 }

@@ -329,6 +329,8 @@ export function rollupView(input: RollupInput): RollupView {
   const hidden = new Set<string>();
   const values = new Map<string, Record<string, PropertyValue>>();
   const rows = databaseRows(tree, input.databaseId);
+  // One limit for the formulas of all the linked rows.
+  const formulas = { ...input.formulas, budget: { done: 0 } };
   const linkedCache = new Map<string, Map<string, ReadonlyMap<string, PropertyValue>>>();
   // The columns of each linked database, read once (#569).
   const columnsCache = new Map<Y.Doc, PropertySnapshot>();
@@ -391,7 +393,7 @@ export function rollupView(input: RollupInput): RollupView {
       for (const row of databaseRows(tree, target)) {
         const entry = entries.get(row.id);
         const raw = entry instanceof Y.Map ? rawValues(entry) : {};
-        linked.set(row.id, targetColumns.values(raw, row, input.formulas));
+        linked.set(row.id, targetColumns.values(raw, row, formulas));
       }
       linkedCache.set(target, linked);
     }

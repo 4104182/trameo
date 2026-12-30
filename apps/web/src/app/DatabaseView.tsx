@@ -122,16 +122,12 @@ function OtherView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the filters change.
   useEffect(() => setAdded(new Set()), [filterKey]);
   const read = useMemo(() => {
-    const cache = new Map<string, ReturnType<PropertySnapshot["values"]>>();
     const byId = new Map(rows.map((row) => [row.id, row]));
-    return (id: string) => {
-      let found = cache.get(id);
-      if (!found) {
-        found = columns.values(values.get(id) ?? {}, byId.get(id), { names: members.name, titles });
-        cache.set(id, found);
-      }
-      return found;
-    };
+    return columns.reader(
+      (id) => values.get(id),
+      (id) => byId.get(id),
+      { names: members.name, titles },
+    );
   }, [columns, values, rows, members.name, titles]);
   const shownRows = useMemo(
     () => applyView(rows, read, columns, view, added, (id) => titles(id) || members.name(id)),
@@ -450,18 +446,19 @@ function DatabaseTable({
   // Column being dragged by its header, and where it would land.
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ column: string; after: boolean } | null>(null);
-  const rows = useMemo(() => {
+  const valuesOf = useMemo(() => {
     const byId = new Map(allRows.map((row) => [row.id, row]));
-    return applyView(
-      allRows,
-      (id) =>
-        allColumns.values(values.get(id) ?? {}, byId.get(id), { names: members.name, titles }),
-      allColumns,
-      view,
-      added,
-      (id) => titles(id) || members.name(id),
+    return allColumns.reader(
+      (id) => values.get(id),
+      (id) => byId.get(id),
+      { names: members.name, titles },
     );
-  }, [allRows, allColumns, values, view, added, members, titles]);
+  }, [allRows, allColumns, values, members.name, titles]);
+  const rows = useMemo(
+    () =>
+      applyView(allRows, valuesOf, allColumns, view, added, (id) => titles(id) || members.name(id)),
+    [allRows, allColumns, valuesOf, view, added, members, titles],
+  );
   // Width being dragged (shown at once, saved on release).
   const [dragging, setDragging] = useState<{ column: string; width: number } | null>(null);
   const widthOf = (column: string) =>
@@ -666,10 +663,7 @@ function DatabaseTable({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const rowValues = allColumns.values(values.get(row.id) ?? {}, row, {
-              names: members.name,
-              titles,
-            });
+            const rowValues = valuesOf(row.id);
             return (
               <tr
                 key={row.id}
