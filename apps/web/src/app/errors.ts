@@ -19,6 +19,8 @@ const MESSAGES: Record<string, (params: Params) => string> = {
           module: String(p.message ?? ""),
         })
       : t("This automation is not valid ({{where}}).", { where: String(p.where ?? "") }),
+  automation_changed: () =>
+    t("Not saved: someone else changed this automation since you opened it."),
   too_many_automations: () => t("This workspace holds too many automations: delete some first."),
   button_refused: () => t("This button cannot be used."),
   comment_not_own: () => t("Only its author may do this."),

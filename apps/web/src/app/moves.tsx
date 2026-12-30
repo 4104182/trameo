@@ -95,6 +95,23 @@ async function isKnown(id: string, document: OpenDocument): Promise<boolean> {
   return known();
 }
 
+/** Whether a move needs no question, or only what `asked` showed and `decisions` settle. */
+function isAnswered(
+  { batch, properties }: { batch: BatchPlan; properties: PropertySnapshot },
+  asked: BatchPlan | null,
+  decisions: MoveDecisions,
+): boolean {
+  if (isSilent(batch)) return true;
+  if (!asked) return false;
+  const matches = new Map(asked.matches.map((m) => [m.from.id, m.to.id]));
+  const losses = new Set(asked.losses.map((l) => l.property.id));
+  return (
+    batch.matches.every((m) => matches.get(m.from.id) === m.to.id) &&
+    batch.losses.every((l) => losses.has(l.property.id)) &&
+    missingAfter(batch, properties, decisions).length === 0
+  );
+}
+
 /**
  * Moves pages to one place, one after the other, carrying their custom values when their
  * source changes, with one question for all. `target.index` counts the siblings without
@@ -147,31 +164,39 @@ export async function movePagesWithValues(
     }
     const docOf = (id: string | null) => (id === null ? root : (held.get(id)?.doc ?? root));
     const destination = docOf(to);
-    const properties = readProperties(destination);
-    const plans = new Map<string, MovePlan>();
-    for (const id of ids) {
-      const from = sources.get(id) ?? null;
-      if (from === to) continue;
-      const source = docOf(from);
-      plans.set(id, planMove(readProperties(source), valuesIn(source, id), properties));
-    }
-    const batch = mergePlans([...plans.values()]);
+    const plan = () => {
+      const properties = readProperties(destination);
+      const plans = new Map<string, MovePlan>();
+      for (const id of ids) {
+        const from = sources.get(id) ?? null;
+        if (from === to) continue;
+        const source = docOf(from);
+        plans.set(id, planMove(readProperties(source), valuesIn(source, id), properties));
+      }
+      return { properties, plans, batch: mergePlans([...plans.values()]) };
+    };
+    let current = plan();
     let decisions: MoveDecisions = {};
-    if (!isSilent(batch)) {
+    // Values may change while the question is open: they are read again after the answer
+    // (#918), and what the answer does not cover is asked.
+    for (let asked: BatchPlan | null = null; !isAnswered(current, asked, decisions); ) {
+      asked = current.batch;
       const answer = await ask({
         page:
           ids.length === 1
             ? t("“{{title}}”", { title: pageLabel(tree.get(ids[0] ?? "")?.title ?? "") })
             : t("{{count}} items", { count: ids.length }),
-        count: plans.size,
+        count: current.plans.size,
         destination: to ? pageLabel(tree.get(to)?.title ?? "") : null,
-        plan: batch,
-        properties,
+        plan: asked,
+        properties: current.properties,
         doc: destination,
       });
       if (answer === null) return 0;
       decisions = answer;
+      current = plan();
     }
+    const { properties, plans } = current;
     return movePages(root, ids, target, (id, place) => {
       const plan = plans.get(id);
       if (!plan) return movePage(root, id, place);

@@ -3451,6 +3451,12 @@ export interface components {
              * @default true
              */
             can_manage: boolean;
+            /**
+             * Revision
+             * @description Changes with its definition; sent back as `base_revision` when it is changed. Empty when the viewer may not change it.
+             * @default
+             */
+            revision: string;
         };
         /** AutomationRefOut */
         AutomationRefOut: {
@@ -3461,6 +3467,39 @@ export interface components {
             id: string;
             /** Name */
             name: string | null;
+        };
+        /** AutomationUpdateIn */
+        AutomationUpdateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Trigger
+             * @description {type, config}: an entry of the catalog.
+             */
+            trigger: {
+                [key: string]: unknown;
+            };
+            /**
+             * Steps
+             * @description Actions {id, type: 'action', action, config, catch?} and branches {id, type: 'if', condition, then, else}. Secret settings: {'secret': true} keeps the stored value.
+             */
+            steps?: unknown[];
+            /**
+             * Offline Mode
+             * @default online
+             * @enum {string}
+             */
+            offline_mode: "online" | "partial";
+            /**
+             * Base Revision
+             * @description The `revision` the change was made from: refused (409, `automation_changed`) when the automation was changed since. None: replaces it anyway.
+             */
+            base_revision?: string | null;
         };
         /** AutomationsGrantIn */
         AutomationsGrantIn: {
@@ -12796,7 +12835,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AutomationIn"];
+                "application/json": components["schemas"]["AutomationUpdateIn"];
             };
         };
         responses: {

@@ -546,6 +546,10 @@ class ReferenceProjector:
     A citation of a file from another workspace is granted only if every writer of the
     batch may read that file (`may_read`); `None` as a writer is the server itself.
     Ungranted citations are checked again at the next change of the page.
+
+    An import or a transfer gives the list again once the page is in the tree of its
+    workspace. It was read before: someone may have changed the page since, and the list
+    read from the document, waiting or already recorded, is then the one kept (#896).
     """
 
     service: FileService
@@ -554,7 +558,9 @@ class ReferenceProjector:
     may_read: Callable[[UUID, AttachmentInfo], Awaitable[bool]]
     delay: float = 2.0
     _writers: dict[UUID, set[UUID | None]] = field(default_factory=dict)
+    # The last list of each page: settled, or to be checked again.
     _known: dict[UUID, frozenset[UUID]] = field(default_factory=dict)
+    _unsettled: dict[UUID, frozenset[UUID]] = field(default_factory=dict)
     _debouncer: Debouncer[UUID, Any] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -563,7 +569,10 @@ class ReferenceProjector:
     def notify(self, page_id: UUID, doc: Any, writer: UUID | None) -> None:
         """`doc`: the document, or the files it cites (a frozenset, from `extract`)."""
         self._writers.setdefault(page_id, set()).add(writer)
-        self._debouncer.put(page_id, doc)
+        if isinstance(doc, frozenset):
+            self._debouncer.put_if_absent(page_id, doc)
+        else:
+            self._debouncer.put(page_id, doc)
 
     async def _granted(
         self,
@@ -571,9 +580,11 @@ class ReferenceProjector:
         workspace_id: UUID | None,
         ids: frozenset[UUID],
         writers: set[UUID | None],
+        written: frozenset[UUID],
     ) -> set[UUID]:
         """The citations that give read access: files of the page's own workspace, those
-        already granted, and those every writer could read."""
+        already granted, and those every writer could read, among those they wrote
+        (`written`)."""
         before = await self.service.granted_refs(page_id)
         found = await self.service.get_many(ids)
         granted: set[UUID] = set()
@@ -583,6 +594,8 @@ class ReferenceProjector:
                 continue  # not uploaded yet: decided at a later change
             if info.workspace_id == workspace_id or attachment_id in before:
                 granted.add(attachment_id)
+                continue
+            if attachment_id not in written:
                 continue
             for writer in writers:
                 if writer is not None and not await self.may_read(writer, info):
@@ -594,17 +607,27 @@ class ReferenceProjector:
     async def _record(self, page_id: UUID, doc: Any) -> None:
         try:
             writers = self._writers.pop(page_id, set())
-            ids = doc if isinstance(doc, frozenset) else frozenset(self.extract(doc))
+            if isinstance(doc, frozenset):
+                written = doc
+                ids = self._known.get(page_id, self._unsettled.get(page_id, written))
+            else:
+                written = ids = frozenset(self.extract(doc))
             if self._known.get(page_id) == ids:
                 return
             workspace_id = await self.workspace_of(page_id)
-            granted = await self._granted(page_id, workspace_id, ids, writers)
+            granted = await self._granted(page_id, workspace_id, ids, writers, written)
             await self.service.replace_refs(page_id, workspace_id, ids, granted)
             # Settled: every citation is granted, nothing to check again until it changes.
             if workspace_id is not None and ids <= granted:
                 if len(self._known) > 50_000:
                     self._known.clear()
                 self._known[page_id] = ids
+                self._unsettled.pop(page_id, None)
+            else:
+                if len(self._unsettled) > 50_000:
+                    self._unsettled.clear()
+                self._unsettled[page_id] = ids
+                self._known.pop(page_id, None)
         except Exception:
             logger.exception("recording the attached files of page %s failed", page_id)
 

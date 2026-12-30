@@ -24,6 +24,11 @@ backups/
 - Attached files are copied only once: a backup copies only the new ones.
 - The _14 latest proven backups_ are kept. Failures are removed as soon as a more recent backup is proven.
 
+What a backup does _not_ hold; keep a copy of it elsewhere:
+
+- the `.env` file, with its keys. Without the `TRAMEO_SECRETS_KEY` of the instance, the secrets stored in a restored database cannot be read: keys of the AI providers, settings of the notification channels and of the automations;
+- the packages of the [modules](administration.md#modules) installed: they are in the `modules` volume, to copy with the `backups` one (section 4).
+
 ## 2. Settings
 
 In the `.env` file, next to `docker-compose.yml`:
@@ -244,14 +249,14 @@ Nothing is merged automatically: the restored state wins. A tab left open, an ol
 
 ### On a new machine
 
-1. Install Trameo as usual (`.env` with the _same_ `POSTGRES_PASSWORD` or a new one, it does not matter), without starting it. For encrypted backups, set the same `TRAMEO_BACKUP_RECIPIENTS` again, and give the identity to the restore (section 6, step 3). For signed backups, set the same `TRAMEO_BACKUP_SIGNING_KEY` again.
+1. Install Trameo as usual (`.env` with the _same_ `POSTGRES_PASSWORD` or a new one, it does not matter), without starting it. Set the same `TRAMEO_SECRETS_KEY` as on the former server: without it, the keys of the AI providers and the settings of the notification channels and of the automations must be entered again. For encrypted backups, set the same `TRAMEO_BACKUP_RECIPIENTS` again, and give the identity to the restore (section 6, step 3). For signed backups, set the same `TRAMEO_BACKUP_SIGNING_KEY` again.
 2. Create the volumes, without starting anything:
 
    ```bash
    docker compose create
    ```
 
-   Then copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`).
+   Then copy the backups back into the `backups` volume (for example with `restic restore` or `rsync` into the path given by `docker volume inspect`), and the copy of the `modules` volume into the volume of the same name.
 3. Start only the database, then restore and start everything:
 
    ```bash
@@ -267,6 +272,8 @@ Nothing is merged automatically: the restored state wins. A tab left open, an ol
    ```
 
 Accounts, passwords, workspaces and permissions are the backup's.
+
+A module that shows **Not loaded: its package is missing** in **Administration** › **Modules** was not copied back: copy the `modules` volume, then restart the API and the worker (`docker compose restart api worker`).
 
 ### Restore drill
 

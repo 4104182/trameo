@@ -6,6 +6,7 @@ const CODES: [string, Record<string, unknown>][] = [
   ["already_installed", {}],
   ["automation_invalid", { where: "steps.2.config", message: "a page" }],
   ["automation_invalid", { where: "module", message: "gauges" }],
+  ["automation_changed", {}],
   ["button_refused", { reason: "not_allowed" }],
   ["comment_not_own", {}],
   ["invalid_comment", {}],

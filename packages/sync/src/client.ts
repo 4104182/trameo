@@ -37,6 +37,11 @@ export const CLOSE_GENERATION = 4410;
 export interface LocalPersistence {
   /** Resolved when the local content is loaded into the document. */
   readonly whenSynced: Promise<unknown>;
+  /**
+   * Reads the local content again: loads what another tab of the device stored since, whose
+   * changes this one does not have (#988).
+   */
+  refresh?(): Promise<unknown>;
   destroy(): unknown;
 }
 
@@ -63,9 +68,16 @@ export interface SyncClientOptions {
   onLocalTransaction?: (docId: string, doc: Y.Doc, transaction: Y.Transaction) => void;
   /**
    * Called when a document holds changes of this device the server has not received
-   * (`true`), then once it was sent everything (`false`) (#860).
+   * (`true`), then once it was sent everything (`false`) (#860). `mark`: for `false`, the
+   * mark that is lifted (see `unsentMark`); undefined when the server refuses the changes.
    */
-  onUnsent?: (docId: string, unsent: boolean) => void;
+  onUnsent?: (docId: string, unsent: boolean, mark?: string) => void;
+  /**
+   * The mark a document carries while changes stored on this device wait, by any tab, or
+   * null. It changes with each new change: only the one read before the local copy was sent
+   * is lifted (#988).
+   */
+  unsentMark?: (docId: string) => string | null;
   /**
    * Native clients (ADR 0041): a single-use ticket fetched before each connection, added to
    * the URL. Resolves to null when the credentials are no longer valid (the client then
@@ -126,12 +138,18 @@ export class SyncClient {
   readonly #options: Required<
     Omit<
       SyncClientOptions,
-      "persistence" | "generation" | "onGeneration" | "onLocalTransaction" | "onUnsent" | "ticket"
+      | "persistence"
+      | "generation"
+      | "onGeneration"
+      | "onLocalTransaction"
+      | "onUnsent"
+      | "unsentMark"
+      | "ticket"
     >
   > &
     Pick<
       SyncClientOptions,
-      "persistence" | "onGeneration" | "onLocalTransaction" | "onUnsent" | "ticket"
+      "persistence" | "onGeneration" | "onLocalTransaction" | "onUnsent" | "unsentMark" | "ticket"
     >;
   #generation: string | null;
   readonly #entries = new Map<string, Entry>();
@@ -390,11 +408,34 @@ export class SyncClient {
 
   /**
    * Everything is sent once the server has said what it lacks and the local copy is loaded,
-   * in either order: what is loaded after the answer is sent as it comes.
+   * in either order: what is loaded after the answer is sent as it comes. When the document
+   * is marked as waiting, the local copy is read again first: the changes may be those of
+   * another tab, closed since, which this one never loaded (#988).
    */
   #whenSent(entry: Entry): void {
     if (!entry.loaded || !entry.answered) return;
-    this.#options.onUnsent?.(entry.id, false);
+    const mark = this.#options.unsentMark?.(entry.id);
+    const refresh = entry.persistence?.refresh?.bind(entry.persistence);
+    if (typeof mark !== "string" || !refresh) {
+      this.#sent(entry, mark ?? undefined);
+      return;
+    }
+    const ws = this.#ws;
+    refresh().then(
+      () => {
+        // Dropped or freed meanwhile: the next exchange does it again.
+        if (this.#ws !== ws || !entry.answered || this.#entries.get(entry.id) !== entry) return;
+        // Just sent: in doubt if the connection drops now.
+        entry.changedAt = Date.now();
+        this.#sent(entry, mark);
+      },
+      // Unreadable: nothing says that all was sent, the mark stays.
+      (error) => console.warn("sync: local copy not read again", error),
+    );
+  }
+
+  #sent(entry: Entry, mark: string | undefined): void {
+    this.#options.onUnsent?.(entry.id, false, mark);
     for (const listener of [...entry.sentListeners]) listener();
   }
 

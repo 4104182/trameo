@@ -205,6 +205,112 @@ describe("changes the server has not received (#860)", () => {
   });
 });
 
+describe("changes that another tab of the device stored (#988)", () => {
+  /** The local copy that two tabs share, and the mark, renewed by each change. */
+  function device() {
+    const stored: Uint8Array[] = [];
+    let mark: string | null = null;
+    const change = (text: string) => {
+      const doc = new Y.Doc();
+      doc.getText("t").insert(0, text);
+      stored.push(Y.encodeStateAsUpdate(doc));
+      mark = `mark-${stored.length}`;
+    };
+    let reading: Promise<void> | null = null;
+    const load = (doc: Y.Doc) => {
+      for (const update of stored) Y.applyUpdate(doc, update, "indexeddb");
+    };
+    const tab = () =>
+      client({
+        persistence: (_id, doc) => {
+          load(doc);
+          return {
+            whenSynced: Promise.resolve(),
+            refresh: async () => {
+              load(doc);
+              await reading;
+            },
+            destroy: () => {},
+          };
+        },
+        unsentMark: () => mark,
+        onUnsent: (_id, unsent, lifted) => {
+          if (!unsent && lifted === mark) mark = null;
+          if (unsent) mark = "doubt";
+        },
+      });
+    return {
+      change,
+      tab,
+      mark: () => mark,
+      hold: (promise: Promise<void>) => {
+        reading = promise;
+      },
+    };
+  }
+
+  const answer = () => {
+    last().open();
+    last().receive(step1("page-a"));
+    last().receive(step2("page-a"));
+  };
+  const text = (socket: FakeSocket) => received(socket, "page-a").getText("t").toString();
+
+  it("are sent by the tab that never loaded them, before the mark is lifted", async () => {
+    const shared = device();
+    const sync = shared.tab();
+    const page = sync.open("page-a");
+    await page.whenLoaded;
+    // The other tab changes the page offline, and is closed.
+    shared.change("offline");
+    sync.connect();
+    answer();
+    expect(shared.mark()).not.toBeNull();
+    await vi.waitFor(() => expect(shared.mark()).toBeNull());
+    expect(text(last())).toBe("offline");
+    // Sent just before the connection drops: in doubt again.
+    last().close();
+    expect(shared.mark()).toBe("doubt");
+    sync.destroy();
+  });
+
+  it("keep the mark when one comes while the local copy is read", async () => {
+    const shared = device();
+    const sync = shared.tab();
+    const page = sync.open("page-a");
+    await page.whenLoaded;
+    shared.change("first");
+    let read = () => {};
+    shared.hold(new Promise((resolve) => (read = resolve)));
+    sync.connect();
+    answer();
+    shared.change("second");
+    const sent = vi.fn();
+    page.onSent(sent);
+    read();
+    await vi.waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(shared.mark()).toBe("mark-2");
+    sync.destroy();
+  });
+
+  it("keep the mark when the connection drops before they are sent", async () => {
+    const shared = device();
+    const sync = shared.tab();
+    const page = sync.open("page-a");
+    await page.whenLoaded;
+    shared.change("offline");
+    let read = () => {};
+    shared.hold(new Promise((resolve) => (read = resolve)));
+    sync.connect();
+    answer();
+    last().close();
+    read();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(shared.mark()).toBe("mark-1");
+    sync.destroy();
+  });
+});
+
 describe("sync client resilience (#553)", () => {
   it("backs off from a server that accepts and drops at once", () => {
     const sync = client();

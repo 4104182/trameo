@@ -1355,6 +1355,7 @@ function TextValue({
   onChange: (value: PropertyValue | undefined) => void;
 }) {
   const [draft, setDraft] = useState(value);
+  const cancelled = useRef(false);
   useEffect(() => setDraft(value), [value]);
   // Only web, mail and phone addresses become links; any other value stays plain text.
   const href = type === "url" && value ? safeLinkHref(value) : null;
@@ -1391,10 +1392,15 @@ function TextValue({
           type === "url" && value && "text-accent",
         )}
         onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
+        onBlur={() => {
+          if (!cancelled.current) commit();
+          cancelled.current = false;
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key === "Escape") {
+            // Leaving the field saves what `draft` still holds at that time (#912).
+            cancelled.current = true;
             setDraft(value);
             event.currentTarget.blur();
           }
@@ -1446,12 +1452,15 @@ function NumberValue({
   const [draft, setDraft] = useState(shown);
   // Formatted ("450,00 €") until edited, where the plain number is typed.
   const [focused, setFocused] = useState(false);
+  const cancelled = useRef(false);
   useEffect(() => setDraft(shown), [shown]);
   const formatted = value === undefined ? "" : formatNumber(value, format);
   if (!editable) {
     return <span className="flex h-7 items-center px-1.5">{formatted}</span>;
   }
   const commit = () => {
+    // The field shows 10 decimals at most: unchanged, it does not round the value (#913).
+    if (draft === shown) return;
     const n = parseTyped(draft);
     if (n === null) {
       if (value !== undefined) onChange(undefined);
@@ -1470,11 +1479,13 @@ function NumberValue({
       onFocus={() => setFocused(true)}
       onBlur={() => {
         setFocused(false);
-        commit();
+        if (!cancelled.current) commit();
+        cancelled.current = false;
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key === "Escape") {
+          cancelled.current = true;
           setDraft(shown);
           event.currentTarget.blur();
         }

@@ -135,3 +135,30 @@ export function parseNumber(text: string, settings: FormatSettings): number | nu
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : null;
 }
+
+/**
+ * Reads a number found in a text that was not typed as a number (#986): with the person's
+ * separators, as `parseNumber`, but only where they belong. Null for a text that another
+ * format reads as another number: `3,5` when `,` separates thousands, or `1.234` when `.`
+ * does (it is also how a plain number writes its decimals).
+ */
+export function readNumber(text: string, settings: FormatSettings): number | null {
+  const plain = text
+    .trim()
+    .replace(/[\u00a0\u202f\u2009]/g, " ")
+    .replace(/’/g, "'");
+  const sample = formatNumber(1234567.5, settings, { useGrouping: true });
+  const comma = sample.at(-2) === ",";
+  const thousands = sample.includes(comma ? "." : ",") ? (comma ? "." : ",") : "";
+  if (thousands === "." && /^[-+]?\d{1,3}\.\d{3}$/.test(plain)) return null;
+  // Spaces and apostrophes only separate thousands; a plain "." is always read as decimals.
+  const written = new RegExp(
+    `^([-+]?)(\\d{1,3}([ '${thousands}])\\d{3}(?:\\3\\d{3})*|\\d*)(?:([.${comma ? "," : ""}])(\\d*))?(e[-+]?\\d+)?$`,
+    "i",
+  ).exec(plain);
+  if (!written) return null;
+  const [, sign = "", whole = "", group, decimal, decimals = "", exponent = ""] = written;
+  if ((whole === "" && decimals === "") || (group && group === decimal)) return null;
+  const n = Number(`${sign}${whole.replace(/\D/g, "") || "0"}.${decimals || "0"}${exponent}`);
+  return Number.isFinite(n) ? n : null;
+}

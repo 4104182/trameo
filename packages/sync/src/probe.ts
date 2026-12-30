@@ -40,7 +40,13 @@ export function hasNoNewItems(update: Uint8Array): boolean {
   return Y.decodeUpdate(update).structs.length === 0;
 }
 
-/** Local documents of an account, each marked when the server lacks part of it. */
+/** The session has ended or the server has another generation: trying again is useless. */
+export class ProbeRefused extends Error {}
+
+/**
+ * Local documents of an account, each marked when the server lacks part of it. Rejects with
+ * `ProbeRefused`, or with the error that kept the ticket from being fetched.
+ */
 export async function probeLocalDocuments(options: ProbeOptions): Promise<LocalDocument[]> {
   const ids = (await localDocumentIds(options.account)).filter((id) => DOC_ID_PATTERN.test(id));
   const docs = new Map<string, Y.Doc>();
@@ -53,7 +59,7 @@ export async function probeLocalDocuments(options: ProbeOptions): Promise<LocalD
   let url = withGeneration(options.url, options.generation);
   if (options.ticket) {
     const ticket = await options.ticket();
-    if (ticket === null) throw new Error("unauthorized");
+    if (ticket === null) throw new ProbeRefused("unauthorized");
     url = withTicket(url, ticket);
   }
   const answers = await askStateVectors(options, url, docs);
@@ -111,8 +117,8 @@ function askStateVectors(
     ws.onerror = () => ws.close();
     ws.onclose = (event: CloseEvent) => {
       clearTimeout(timer);
-      if (event.code === CLOSE_UNAUTHORIZED) reject(new Error("unauthorized"));
-      else if (event.code === CLOSE_GENERATION) reject(new Error("generation changed"));
+      if (event.code === CLOSE_UNAUTHORIZED) reject(new ProbeRefused("unauthorized"));
+      else if (event.code === CLOSE_GENERATION) reject(new ProbeRefused("generation changed"));
       else resolve(answers);
     };
   });
