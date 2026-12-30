@@ -206,7 +206,8 @@ async def test_history_leaves_out_other_workspaces(
         await services.hub.apply_server_update(
             account.root_doc_id, root.get_update(before), UUID(account.user_id)
         )
-    await services.projector.flush()
+        # One at a time: the page belongs to the first workspace projected.
+        await services.projector.flush()
     response = await client.get(f"/api/v1/pages/{page}/history", headers=admin.headers)
     assert response.status_code == 200, response.text
     versions = response.json()["versions"]
