@@ -321,6 +321,50 @@ async def test_a_batch_with_one_unauthorized_writer_grants_nothing(
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "waiting"])
+@pytest.mark.parametrize("settled", [True, False], ids=["in the tree", "not in the tree yet"])
+async def test_a_list_read_earlier_does_not_replace_the_document(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    recorded: bool,
+    settled: bool,
+) -> None:
+    """An import gives the files of a page again once it is in the tree: the page may have
+    been changed since they were read (#896)."""
+    services = _services(app)
+    first, second = [
+        uuid.UUID(
+            (await _upload(client, alice, name=f"{n.decode()}.png", content=PNG + n)).json()["id"]
+        )
+        for n in (b"a", b"b")
+    ]
+    writer = uuid.UUID(alice.user_id)
+    page = uuid.uuid4()
+    if settled:
+        page = uuid.UUID(await attach_page(migrated, alice.workspace_id))
+    doc = _page_doc({"type": "image", "attrs": {"fileId": str(second), "name": "b.png"}})
+    services.references.delay = 0
+    try:
+        services.references.notify(page, doc, writer)
+        if recorded:
+            await services.references.flush()
+        services.references.notify(page, frozenset({first}), writer)
+        await services.references.flush()
+        assert await page_refs(services, page) == {second}
+        # Also once every file was removed from the page.
+        services.references.notify(page, _page_doc({"type": "paragraph"}), writer)
+        if recorded:
+            await services.references.flush()
+        services.references.notify(page, frozenset({first}), writer)
+        await services.references.flush()
+        assert await page_refs(services, page) == set()
+    finally:
+        services.references.delay = 2.0
+
+
+@pytest.mark.db
 async def test_image_listed_after_a_cleanup_before_its_use(
     app: FastAPI, client: httpx.AsyncClient, migrated: str, alice: Account
 ) -> None:
