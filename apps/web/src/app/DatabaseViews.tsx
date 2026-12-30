@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
+import { peopleAfterDrop } from "./board-drop.ts";
 import { RowBoundary } from "./boundaries.tsx";
 import { dayKey, daysOf, moveToDay } from "./calendar.ts";
 import { t } from "./i18n.ts";
@@ -345,7 +346,17 @@ export function BoardView(props: ViewProps) {
                 const id = rowIdOf(event);
                 if (!id || !editable) return;
                 event.preventDefault();
-                setValue(db, id, group.id, laneValue(lane.id));
+                const row = rows.find((r) => r.id === id);
+                // Dropped back in its own column: nothing changes (#915).
+                if (row && laneOf(row) === lane.id) return;
+                setValue(
+                  db,
+                  id,
+                  group.id,
+                  byPerson
+                    ? peopleAfterDrop(values(id).get(group.id), lane.id)
+                    : laneValue(lane.id),
+                );
               }}
               className={cn(
                 "flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-bg-subtle p-2",

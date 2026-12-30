@@ -276,7 +276,7 @@ Un texte qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant lui
 
 ## Limitations
 
-- Un kanban ne regroupe les lignes que par une colonne sélection ou personne ; une ligne avec plusieurs personnes va dans le couloir de la première.
+- Un kanban ne regroupe les lignes que par une colonne sélection ou personne ; une ligne avec plusieurs personnes va dans le couloir de la première. Glisser sa carte dans un autre couloir remplace cette personne et garde les autres ; la glisser dans le couloir des lignes sans valeur retire tout le monde.
 - Le calendrier a besoin d'une colonne date.
 - Dans une fiche, l'aperçu de la page est en lecture seule et n'affiche pas les bases de données qu'elle contient.
 - L'export CSV contient les valeurs des lignes, pas leur contenu.
