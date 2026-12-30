@@ -166,7 +166,8 @@
 }
 
 .trameo-prose a {
-  color: var(--tr-accent);
+  /* Lighter over a highlight or a colored cell of the dark theme (blocks.css). */
+  color: color-mix(in srgb, var(--tr-accent) var(--trc-share, 100%), white);
   text-decoration: underline;
   text-underline-offset: 2px;
   /* A click opens the link (links.ts), even while editing. */
