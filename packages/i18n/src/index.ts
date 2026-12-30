@@ -9,6 +9,7 @@ export {
   NUMBER_STYLES,
   type NumberStyle,
   parseNumber,
+  readNumber,
   relativeTimeFormat,
   zonedDay,
 } from "./formats.ts";

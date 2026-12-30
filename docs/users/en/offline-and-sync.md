@@ -4,7 +4,7 @@
 
 The pages you open are kept on your device. When the server cannot be reached, the top of the page shows **Offline**: you can keep reading and writing those pages, and create new ones. Your changes are sent as soon as the connection is back (**Syncing…**, then **Synced**).
 
-Files added offline wait on your device (“Waiting for the network · kept on this device”) and are sent when the connection is back.
+Files added offline wait on your device (“Waiting for the network · kept on this device”) and are sent when the connection is back. If your device has no room to keep a file, a message says so: leave the page open until the file is sent.
 
 ![The status “Offline” at the top of the page](images/offline.png)
 

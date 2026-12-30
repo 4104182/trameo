@@ -9,31 +9,50 @@ import { pendingFileNames } from "./files.ts";
 const PREFIX = "trameo.unsent.";
 const ENDED = "trameo.session-ended";
 
-function read(account: string): Set<string> {
+/** The mark of each document that waits. Before 0.5.1, a list of ids without marks. */
+function read(account: string): Map<string, string> {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(PREFIX + account) ?? "[]");
-    return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
+    const stored: unknown = JSON.parse(localStorage.getItem(PREFIX + account) ?? "[]");
+    const entries: [string, unknown][] = Array.isArray(stored)
+      ? stored.map((id) => [id, ""])
+      : Object.entries(stored ?? {});
+    return new Map(
+      entries.filter(
+        (entry): entry is [string, string] =>
+          typeof entry[0] === "string" && typeof entry[1] === "string",
+      ),
+    );
   } catch {
-    return new Set();
+    return new Map();
   }
 }
 
-/** Records that a document holds changes to send, or none any more. */
-export function setUnsent(account: string, docId: string, unsent: boolean): void {
-  const ids = read(account);
-  if (ids.has(docId) === unsent) return;
-  if (unsent) ids.add(docId);
-  else ids.delete(docId);
+/**
+ * Records that a document holds changes to send, or none any more. Each change gives it a
+ * new mark. `mark`: the document stops waiting only if it still has this one: another tab
+ * changed it otherwise, after what was sent (#988).
+ */
+export function setUnsent(account: string, docId: string, unsent: boolean, mark?: string): void {
+  const marks = read(account);
+  if (unsent) marks.set(docId, Math.random().toString(36).slice(2));
+  else if (mark !== undefined && marks.get(docId) !== mark) return;
+  else if (!marks.delete(docId)) return;
   try {
-    if (ids.size > 0) localStorage.setItem(PREFIX + account, JSON.stringify([...ids]));
+    if (marks.size > 0)
+      localStorage.setItem(PREFIX + account, JSON.stringify(Object.fromEntries(marks)));
     else localStorage.removeItem(PREFIX + account);
   } catch {
     // Storage unavailable (private browsing): do without.
   }
 }
 
+/** The mark of a document that waits, or null. */
+export function unsentMark(account: string, docId: string): string | null {
+  return read(account).get(docId) ?? null;
+}
+
 export function unsentDocuments(account: string): string[] {
-  return [...read(account)];
+  return [...read(account).keys()];
 }
 
 export async function hasUnsent(account: string): Promise<boolean> {

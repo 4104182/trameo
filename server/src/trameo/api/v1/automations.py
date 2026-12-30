@@ -105,6 +105,15 @@ class AutomationIn(BaseModel):
         )
 
 
+class AutomationUpdateIn(AutomationIn):
+    base_revision: str | None = Field(
+        default=None,
+        max_length=64,
+        description="The `revision` the change was made from: refused (409, "
+        "`automation_changed`) when the automation was changed since. None: replaces it anyway.",
+    )
+
+
 class AutomationOut(BaseModel):
     id: UUID
     workspace_id: UUID
@@ -130,6 +139,11 @@ class AutomationOut(BaseModel):
         description="Whether the viewer may change, run, pause or delete it: false for an "
         "automation of another member when the viewer manages only their own (#211); its "
         "trigger then holds only its type, and its steps are left out.",
+    )
+    revision: str = Field(
+        default="",
+        description="Changes with its definition; sent back as `base_revision` when it is "
+        "changed. Empty when the viewer may not change it.",
     )
 
 
@@ -226,6 +240,7 @@ def _out(
         has_hook=automation.has_hook,
         button=services.automations.personal(automation),
         can_manage=can_manage,
+        revision=automation.revision if can_manage else "",
     )
 
 
@@ -349,14 +364,16 @@ async def get_automation(
 
 @router.put("/automations/{automation_id}", operation_id="updateAutomation")
 async def update_automation(
-    automation_id: UUID, body: AutomationIn, services: ServicesDep, user: CurrentUser
+    automation_id: UUID, body: AutomationUpdateIn, services: ServicesDep, user: CurrentUser
 ) -> AutomationOut:
     current = await _managed(services, user, automation_id)
     await _check_modules(services, current.workspace_id, body)
     try:
         return _out(
             services,
-            await services.automations.update(automation_id, body.draft(), user.user.id),
+            await services.automations.update(
+                automation_id, body.draft(), user.user.id, body.base_revision
+            ),
         )
     except DefinitionError as exc:
         raise _invalid(exc) from exc

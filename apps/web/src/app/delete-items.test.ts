@@ -5,6 +5,7 @@
  */
 import {
   createPage,
+  ERASE_AFTER,
   erasureOf,
   markErasure,
   pagesOf,
@@ -12,7 +13,7 @@ import {
   restorePage,
   trashPage,
 } from "@trameo/workspace";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 interface Held {
@@ -33,7 +34,7 @@ vi.mock("./sync.ts", () => ({
 }));
 vi.mock("./toasts.tsx", () => ({ notify: () => {} }));
 
-const { completeErasures } = await import("./delete-items.ts");
+const { completeErasures, deleteItems } = await import("./delete-items.ts");
 
 function written(): Y.Doc {
   const doc = new Y.Doc();
@@ -108,5 +109,42 @@ describe("completeErasures", () => {
     expect(pagesOf(root).has(restored)).toBe(true);
     expect(pagesOf(root).has(titled)).toBe(true);
     expect(erasureOf(root, titled)).toBeNull();
+  });
+});
+
+describe("deleteItems", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("erases an empty item at the end of the Undo time", async () => {
+    const root = new Y.Doc();
+    const id = createPage(root, {});
+    deleteItems(root, [id]);
+    await vi.advanceTimersByTimeAsync(ERASE_AFTER - 1);
+    expect(pagesOf(root).has(id)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(pagesOf(root).has(id)).toBe(false);
+  });
+
+  it("keeps in the trash an item that someone wrote into during the Undo time (#919)", async () => {
+    const root = new Y.Doc();
+    const id = createPage(root, {});
+    deleteItems(root, [id]);
+    await vi.advanceTimersByTimeAsync(ERASE_AFTER / 2);
+    documents.set(id, { synced: true, denied: null, doc: written() });
+    await vi.advanceTimersByTimeAsync(ERASE_AFTER);
+    expect(pagesOf(root).has(id)).toBe(true);
+    expect(erasureOf(root, id)).toBeNull();
+  });
+
+  it("does not erase an item that can no longer be read (#919)", async () => {
+    const root = new Y.Doc();
+    const id = createPage(root, {});
+    deleteItems(root, [id]);
+    await vi.advanceTimersByTimeAsync(ERASE_AFTER / 2);
+    documents.set(id, { synced: false, denied: null, doc: new Y.Doc() });
+    await vi.advanceTimersByTimeAsync(ERASE_AFTER);
+    expect(pagesOf(root).has(id)).toBe(true);
+    expect(erasureOf(root, id)).not.toBeNull();
   });
 });

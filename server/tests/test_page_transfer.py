@@ -237,7 +237,7 @@ def test_source_cleared_and_relations_rewritten() -> None:
     _page(source, stays, None, "Stays", **{f"prop:{prop}": [moved]})
     selection = select_items(read_tree(source), [UUID(moved)])
     new = _id()
-    assert clear_source(source, selection, {moved: new}) is not None
+    assert clear_source(source, selection, {moved: new}, {}, ALICE) is not None
     pages = source.get(PAGES, type=Map)
     assert moved not in pages
     assert pages[stays][f"prop:{prop}"] == [new]
@@ -507,6 +507,83 @@ async def test_copied_database_leaves_out_the_values_of_rows_in_the_trash(
     assert set(rows.keys()) == {under["Kept"]}
     assert rows[under["Kept"]]["note"] == "visible"
     assert "left behind" not in str(rows.to_py())
+
+
+@pytest.mark.db
+async def test_rows_in_the_trash_keep_their_values_when_their_database_moves(
+    client: httpx.AsyncClient, alice: Account
+) -> None:
+    """#898: they stay in the workspace, where they can still be restored."""
+    services = client._transport.app.state.services  # type: ignore[attr-defined]
+    team = await _shared(client, alice)
+    home = alice.workspace_id
+    db, kept, trashed, other = _id(), _id(), _id(), _id()
+    image = (await _upload(client, alice)).json()["id"]
+
+    def tree(doc: Doc[Any]) -> None:
+        _page(doc, db, None, "Tasks", kind="database", aiAccess="off")
+        _page(doc, kept, db, "Kept")
+        _page(doc, trashed, db, "Trashed", trashedAt=5.0)
+        _page(doc, other, None, "Contacts", kind="database")
+        # The workspace has a property of this name, with one of the options.
+        doc.get(PROPERTIES, type=Map)["home-status"] = Map(
+            {
+                "name": "Status",
+                "type": "select",
+                "options": Map({"home-open": Map({"name": "Open", "order": "a0"})}),
+            }
+        )
+
+    def values(doc: Doc[Any]) -> None:
+        columns = doc.get(PROPERTIES, type=Map)
+        columns["note"] = Map({"name": "Note", "type": "text"})
+        columns["who"] = Map({"name": "Who", "type": "relation", "relationTo": other})
+        columns["shots"] = Map({"name": "Shots", "type": "files"})
+        columns["status"] = Map(
+            {
+                "name": "Status",
+                "type": "select",
+                "options": Map({"open": Map({"name": "Open", "order": "a0"})}),
+            }
+        )
+        rows = doc.get(PAGES, type=Map)
+        rows[kept] = Map({"prop:note": "visible"})
+        rows[trashed] = Map(
+            {
+                "prop:note": "still here",
+                "prop:status": "open",
+                "prop:who": [kept],
+                "prop:shots": [{"fileId": image, "name": "a.png"}],
+            }
+        )
+
+    await _apply(services, root_doc_id(UUID(home)), tree)
+    await _apply(services, db, values)
+    await services.projector.flush()
+    moved = await client.post(
+        f"/api/v1/workspaces/{home}/transfers",
+        headers=alice.headers,
+        json={"page_ids": [db], "destination_workspace_id": team, "mode": "move"},
+    )
+    assert moved.status_code == 200, moved.text
+    root = await services.load_doc(root_doc_id(UUID(home)))
+    pages = root.get(PAGES, type=Map)
+    assert {trashed, other} <= set(pages.keys())
+    assert not {db, kept} & set(pages.keys())
+    row, columns = pages[trashed], root.get(PROPERTIES, type=Map)
+    assert row["trashedAt"] == 5.0
+    assert (row["prop:note"], columns["note"]["name"]) == ("still here", "Note")
+    assert row["prop:home-status"] == "home-open"
+    assert columns["who"]["relationTo"] == other
+    assert row["prop:shots"][0]["fileId"] == image
+    await services.covers.flush()
+    assert (await client.get(f"/api/v1/files/{image}", headers=alice.headers)).status_code == 200
+    # As restricted as its database was.
+    assert row["aiAccess"] == "off"
+    # Nothing of it goes to the other workspace.
+    new_db = moved.json()["ids"][db]
+    assert "still here" not in str((await services.load_doc(new_db)).get(PAGES, type=Map).to_py())
+    assert {n.title for n in (await _tree(services, team)).values()} == {"Tasks", "Kept"}
 
 
 def test_ai_access_goes_along() -> None:

@@ -274,11 +274,13 @@ function RowTitle({
 }
 
 /**
- * Open and Move to the trash for a row of the table (#193), over the end of its first cell:
- * they take no room from the title. A narrow zone at the end of the cell shows them on
- * hover, keyboard focus shows them too; on touch screens a handle opens them as a menu.
+ * Move to the trash and Open for a row of the table (#193), over the end of its first cell:
+ * they take no room from the title. Open fills the zone at the end of the cell that shows
+ * them on hover, and gives it its width: wherever the pointer comes in, it is over Open,
+ * never over Move to the trash, which appears beside the zone (#1012). Keyboard focus shows
+ * them too; on touch screens a handle opens them as a menu.
  */
-function RowActions({
+export function RowActions({
   name,
   onOpen,
   onTrash,
@@ -287,37 +289,51 @@ function RowActions({
   onOpen: () => void;
   onTrash: (() => void) | null;
 }) {
+  const shown =
+    "opacity-0 transition-opacity group-focus-within/actions:opacity-100 group-hover/actions:opacity-100";
   return (
     <>
       <div
         data-row-actions
-        className="group/actions absolute inset-y-0 right-0 w-8 [@media(hover:none)]:hidden"
+        className="group/actions absolute inset-y-0 right-0 [@media(hover:none)]:hidden"
       >
-        <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity group-focus-within/actions:pointer-events-auto group-focus-within/actions:opacity-100 group-hover/actions:pointer-events-auto group-hover/actions:opacity-100">
-          <div className="flex items-center gap-1 rounded-md border border-border bg-bg p-0.5 shadow-sm">
-            <button
-              type="button"
-              aria-label={t("Open {{name}}", { name })}
-              title={t("Open as page")}
-              onClick={onOpen}
-              className="flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-fg-muted hover:bg-bg-hover hover:text-fg"
-            >
+        {onTrash && (
+          <button
+            type="button"
+            aria-label={t("Move {{name}} to the trash", { name })}
+            title={t("Move to the trash")}
+            onClick={onTrash}
+            className={cn(
+              "group/trash pointer-events-none absolute inset-y-0 right-full flex items-center group-focus-within/actions:pointer-events-auto group-hover/actions:pointer-events-auto",
+              shown,
+            )}
+          >
+            <span className="flex h-7 items-center rounded-l-md border border-r-0 border-border bg-bg pl-0.5 shadow-sm">
+              <span className="grid size-6 shrink-0 place-items-center rounded text-fg-faint group-hover/trash:bg-bg-hover group-hover/trash:text-fg">
+                <Trash2 className="size-3.5" />
+              </span>
+            </span>
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={t("Open {{name}}", { name })}
+          title={t("Open as page")}
+          onClick={onOpen}
+          className={cn("group/open flex h-full items-center pr-1", shown)}
+        >
+          <span
+            className={cn(
+              "flex h-7 items-center rounded-r-md border border-border bg-bg px-0.5 shadow-sm",
+              onTrash ? "border-l-0" : "rounded-l-md",
+            )}
+          >
+            <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium text-fg-muted group-hover/open:bg-bg-hover group-hover/open:text-fg">
               <Maximize2 className="size-3" />
               {t("Open")}
-            </button>
-            {onTrash && (
-              <button
-                type="button"
-                aria-label={t("Move {{name}} to the trash", { name })}
-                title={t("Move to the trash")}
-                onClick={onTrash}
-                className="grid size-6 shrink-0 place-items-center rounded text-fg-faint hover:bg-bg-hover hover:text-fg"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+            </span>
+          </span>
+        </button>
       </div>
       <div className="absolute inset-y-0 right-1 hidden items-center [@media(hover:none)]:flex">
         <Menu>

@@ -6,6 +6,7 @@
  * Person values (#23) convert through names: `people` gives the members of the workspace.
  * Relation values (#318) convert through the pages' titles (`titles`).
  */
+import { currentFormats, readNumber } from "@trameo/i18n";
 import * as Y from "yjs";
 import { t } from "./i18n.ts";
 import {
@@ -137,8 +138,8 @@ function convert(
     case "email":
       return EMAIL.test(text) ? { kind: "value", value: text } : { kind: "lost" };
     case "number": {
-      const n = Number(text.replace(/[\s  ]/g, "").replace(",", "."));
-      return text !== "" && Number.isFinite(n) ? { kind: "value", value: n } : { kind: "lost" };
+      const n = readNumber(text, currentFormats());
+      return n === null ? { kind: "lost" } : { kind: "value", value: n };
     }
     case "checkbox": {
       const key = text.toLowerCase();
