@@ -21,6 +21,8 @@
   --tr-accent-hover: #3451c6;
   --tr-accent-subtle: #edf1fd;
   --tr-accent-text: #ffffff;
+  --tr-selection: #a5baf9;
+  --tr-selection-text: #1f1f1e;
   --tr-success: #2f9e44;
   --tr-warning: #e8590c;
   --tr-danger: #e03131;
@@ -43,6 +45,8 @@
     --tr-accent-hover: #91a6f7;
     --tr-accent-subtle: #232a45;
     --tr-accent-text: #111111;
+    --tr-selection: #4560c8;
+    --tr-selection-text: #ffffff;
     --tr-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
@@ -62,6 +66,8 @@
   --tr-accent-hover: #91a6f7;
   --tr-accent-subtle: #232a45;
   --tr-accent-text: #111111;
+  --tr-selection: #4560c8;
+  --tr-selection-text: #ffffff;
   --tr-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
@@ -87,6 +93,35 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/*
+ * Selected text (#1044): the same colors everywhere, whatever the color of the text, so that
+ * links, code and colored text stay easy to read. Out of the layers: the rules of a block
+ * must not win over them.
+ */
+::selection {
+  /* Not quite opaque: Chromium mixes an opaque color with white, wrong in the dark theme. */
+  background: color-mix(in srgb, var(--tr-selection) 99%, transparent);
+  color: var(--tr-selection-text);
+  text-shadow: none;
+}
+
+/* A selected picture is tinted, not covered. */
+:is(img, video, canvas, svg, iframe, embed, object)::selection {
+  background: color-mix(in srgb, var(--tr-selection) 40%, transparent);
+}
+
+/* The editor hides the selection of a whole block, which has a frame: the text keeps its color. */
+.ProseMirror-hideselection *::selection {
+  color: currentcolor;
+}
+
+@media (forced-colors: active) {
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 @layer base {
