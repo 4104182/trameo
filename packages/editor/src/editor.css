@@ -1019,6 +1019,40 @@
   border-color: var(--tr-danger);
 }
 
+/* Text selected by touch (#1042): across the bottom of the visible area. */
+.trameo-bubble[data-docked] {
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 12%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.trameo-bubble[data-docked] > .trameo-bubble-row {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.trameo-bubble[data-docked] > .trameo-bubble-row > * {
+  flex: none;
+}
+
+.trameo-bubble[data-docked] .trameo-bubble-button {
+  min-width: 40px;
+  height: 40px;
+}
+
+.trameo-bubble[data-docked] .trameo-bubble-input {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* --- Block handle ------------------------------------------------------- */
 
 .trameo-handle {

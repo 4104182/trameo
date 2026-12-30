@@ -3876,6 +3876,26 @@ async function phoneScene(lang, t, data, out) {
     );
     await phone.goto(`${BASE}/p/${trip}`);
     await phone.locator(".ProseMirror").first().waitFor({ timeout: 60_000 });
+
+    // The formatting bar of a word selected by touch, at the bottom of the screen (#1042).
+    const paragraph = phone.locator(".ProseMirror p").first();
+    const word = (await paragraph.textContent()).split(/[\s,.]+/).find((w) => w.length > 4);
+    await paragraph.evaluate((p) => {
+      p.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      p.closest(".ProseMirror").focus({ preventScroll: true });
+    });
+    // The editor restores its own selection just after the focus.
+    await phone.waitForTimeout(100);
+    await selectText(phone, word);
+    await phone.locator(".trameo-bubble[data-docked]").waitFor();
+    await settle(phone);
+    await phone.screenshot({ path: join(out, "formatting-toolbar-phone.png") });
+    console.log(`  ${lang}/images/formatting-toolbar-phone.png`);
+    await phone.evaluate(() => {
+      getSelection().collapseToEnd();
+      document.activeElement?.blur();
+    });
+
     await phone
       .getByRole("button", { name: t("Expand the sidebar") })
       .first()

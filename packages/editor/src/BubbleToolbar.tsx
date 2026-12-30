@@ -2,7 +2,7 @@
  * Formatting bar that appears on a text selection.
  */
 import type { Editor } from "@tiptap/core";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, PluginKey } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { ExternalLink, Link, Link2, Link2Off, Pencil } from "lucide-react";
@@ -12,6 +12,9 @@ import type { ToolbarItem } from "./contract.ts";
 import { shown } from "./entries.ts";
 import { t } from "./i18n.ts";
 import { closeLinkMenu, LINK_BUBBLE, linkMenuOpen, openHref } from "./links.ts";
+import { SelectionMenu } from "./SelectionMenu.tsx";
+
+const FORMATTING_BAR = new PluginKey("trameoFormattingBar");
 
 /** Address accepted for a link; executable schemes (javascript:…) are refused. */
 function normalizeHref(input: string): string | null {
@@ -128,16 +131,12 @@ export function BubbleToolbar({
   });
 
   return (
-    <BubbleMenu
+    <SelectionMenu
       editor={editor}
-      className="trameo-bubble"
-      options={{
-        placement: "top",
-        offset: 8,
-        onHide: () => {
-          setEditingLink(false);
-          setPanel(null);
-        },
+      pluginKey={FORMATTING_BAR}
+      onHide={() => {
+        setEditingLink(false);
+        setPanel(null);
       }}
       shouldShow={({ editor: e, state: s, from, to }) => {
         if (!e.isEditable || from === to) return false;
@@ -231,7 +230,7 @@ export function BubbleToolbar({
           )}
         </div>
       )}
-    </BubbleMenu>
+    </SelectionMenu>
   );
 }
 

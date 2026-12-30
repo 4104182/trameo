@@ -291,6 +291,8 @@ jobs:
         run: node scripts/e2e/narrow-columns.mjs
       - name: Buttons at the end of a table row (#1012)
         run: node scripts/e2e/row-actions.mjs
+      - name: Formatting bar of a selection made by touch (#1042)
+        run: node scripts/e2e/touch-formatting-bar.mjs
       - name: Title focus after a creation from the sidebar (#434)
         run: node scripts/e2e/title-focus.mjs
       - name: Empty items deleted for good, with Undo (#435)
