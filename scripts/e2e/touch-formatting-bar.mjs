@@ -79,6 +79,8 @@ try {
   }
   await writer.waitForTimeout(1500);
   const address = writer.url();
+  // Its cursor would be shown in the page, and could split a word to select.
+  await desktop.close();
 
   const context = await browser.newContext({
     baseURL: BASE,
