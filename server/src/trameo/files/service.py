@@ -402,15 +402,19 @@ class FileService:
                     )
                 )
 
-    async def granted_refs(self, page_id: UUID) -> set[UUID]:
-        """Files this page cites with a granted citation."""
+    async def recorded_refs(self, page_id: UUID) -> dict[UUID, bool]:
+        """Files this page cites, and whether the citation is granted."""
         async with self._engine.connect() as conn:
             rows = await conn.execute(
-                select(AttachmentRef.attachment_id).where(
-                    AttachmentRef.page_id == page_id, AttachmentRef.granted.is_(True)
+                select(AttachmentRef.attachment_id, AttachmentRef.granted).where(
+                    AttachmentRef.page_id == page_id
                 )
             )
-            return {row[0] for row in rows}
+            return {row[0]: row[1] for row in rows}
+
+    async def granted_refs(self, page_id: UUID) -> set[UUID]:
+        """Files this page cites with a granted citation."""
+        return {i for i, granted in (await self.recorded_refs(page_id)).items() if granted}
 
     async def collect_garbage(
         self,
@@ -536,6 +540,30 @@ class FileService:
             return None
 
 
+# A file id as it is written in an update: a citation holds it in one piece.
+_WRITTEN_ID = re.compile(rb"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
+class _Writers:
+    """Who wrote in a page since the last projection, and which file ids."""
+
+    def __init__(self) -> None:
+        # Those whose change is not known: they may have written any id.
+        self._unknown: set[UUID | None] = set()
+        self._by_id: dict[UUID, set[UUID | None]] = {}
+
+    def add(self, writer: UUID | None, update: bytes | None) -> None:
+        if update is None:
+            self._unknown.add(writer)
+            return
+        for found in set(_WRITTEN_ID.findall(update)):
+            self._by_id.setdefault(UUID(found.decode()), set()).add(writer)
+
+    def of(self, attachment_id: UUID) -> set[UUID | None]:
+        """The accounts that may have cited this file; empty when nobody is known to."""
+        return self._by_id.get(attachment_id, set()) | self._unknown
+
+
 @dataclass(slots=True)
 class ReferenceProjector:
     """Records the attached files of a page shortly after each change of its content.
@@ -543,9 +571,11 @@ class ReferenceProjector:
     Bursts (typing) are grouped: one read of the document per page and per window of
     `delay` seconds, and a write only if the list changed.
 
-    A citation of a file from another workspace is granted only if every writer of the
-    batch may read that file (`may_read`); `None` as a writer is the server itself.
-    Ungranted citations are checked again at the next change of the page.
+    A citation of a file from another workspace is granted only if every account that wrote
+    it in the batch may read that file (`may_read`); `None` as a writer is the server itself.
+    Once refused, it stays so whoever changes the page next: the file must be removed from
+    the page, then cited again by someone who can read it. A file cited before its upload is
+    decided at the first change that follows it, for those who cited it.
 
     An import or a transfer gives the list again once the page is in the tree of its
     workspace. It was read before: someone may have changed the page since, and the list
@@ -557,18 +587,23 @@ class ReferenceProjector:
     workspace_of: Callable[[UUID], Awaitable[UUID | None]]
     may_read: Callable[[UUID, AttachmentInfo], Awaitable[bool]]
     delay: float = 2.0
-    _writers: dict[UUID, set[UUID | None]] = field(default_factory=dict)
+    _writers: dict[UUID, _Writers] = field(default_factory=dict)
     # The last list of each page: settled, or to be checked again.
     _known: dict[UUID, frozenset[UUID]] = field(default_factory=dict)
     _unsettled: dict[UUID, frozenset[UUID]] = field(default_factory=dict)
+    # Who cited the files that are not uploaded yet, by page.
+    _awaited: dict[UUID, dict[UUID, set[UUID | None]]] = field(default_factory=dict)
     _debouncer: Debouncer[UUID, Any] = field(init=False)
 
     def __post_init__(self) -> None:
         self._debouncer = Debouncer(self._record, lambda: self.delay)
 
-    def notify(self, page_id: UUID, doc: Any, writer: UUID | None) -> None:
-        """`doc`: the document, or the files it cites (a frozenset, from `extract`)."""
-        self._writers.setdefault(page_id, set()).add(writer)
+    def notify(
+        self, page_id: UUID, doc: Any, writer: UUID | None, update: bytes | None = None
+    ) -> None:
+        """`doc`: the document, or the files it cites (a frozenset, from `extract`).
+        `update`: what `writer` changed; without it, they may have written any citation."""
+        self._writers.setdefault(page_id, _Writers()).add(writer, update)
         if isinstance(doc, frozenset):
             self._debouncer.put_if_absent(page_id, doc)
         else:
@@ -579,34 +614,45 @@ class ReferenceProjector:
         page_id: UUID,
         workspace_id: UUID | None,
         ids: frozenset[UUID],
-        writers: set[UUID | None],
+        writers: _Writers,
         written: frozenset[UUID],
     ) -> set[UUID]:
         """The citations that give read access: files of the page's own workspace, those
-        already granted, and those every writer could read, among those they wrote
-        (`written`)."""
-        before = await self.service.granted_refs(page_id)
+        already granted, and the new ones whose every writer could read the file, among
+        those written in the batch (`written`)."""
+        before = await self.service.recorded_refs(page_id)
         found = await self.service.get_many(ids)
         granted: set[UUID] = set()
+        awaited = self._awaited.pop(page_id, {})
+        waiting: dict[UUID, set[UUID | None]] = {}
         for attachment_id in ids:
             info = found.get(attachment_id)
+            # Refused before: whoever changed the page since did not make this citation.
+            refused = attachment_id in before and attachment_id not in awaited
+            authors = awaited.get(attachment_id, set()) | writers.of(attachment_id)
             if info is None:
-                continue  # not uploaded yet: decided at a later change
-            if info.workspace_id == workspace_id or attachment_id in before:
+                if authors and not refused:
+                    waiting[attachment_id] = authors
+                continue
+            if info.workspace_id == workspace_id or before.get(attachment_id):
                 granted.add(attachment_id)
                 continue
-            if attachment_id not in written:
+            if refused or not authors or attachment_id not in written:
                 continue
-            for writer in writers:
+            for writer in authors:
                 if writer is not None and not await self.may_read(writer, info):
                     break
             else:
                 granted.add(attachment_id)
+        if waiting:
+            if len(self._awaited) > 50_000:
+                self._awaited.clear()
+            self._awaited[page_id] = waiting
         return granted
 
     async def _record(self, page_id: UUID, doc: Any) -> None:
         try:
-            writers = self._writers.pop(page_id, set())
+            writers = self._writers.pop(page_id, _Writers())
             if isinstance(doc, frozenset):
                 written = doc
                 ids = self._known.get(page_id, self._unsettled.get(page_id, written))

@@ -84,8 +84,8 @@ Decision = Literal["allow", "deny", "pending"]
 Authorize = Callable[[object, str, Action], Awaitable[Decision]]
 # Called (without waiting) after each applied update, for the projections. The third
 # argument is the principal of the writer, or the one given for a server update (None: the
-# server itself).
-OnChange = Callable[[str, Doc[Any], object | None], None]
+# server itself), the last one the update.
+OnChange = Callable[[str, Doc[Any], object | None, bytes], None]
 # Checks the content of an update a connection may write, before it is applied (comments,
 # ADR 0031): (principal, document id, document as it is, update) -> the update to apply, None
 # to refuse it. The document must be left untouched.
@@ -621,7 +621,7 @@ class SyncHub:
                 other.send(message)
         if self._on_change is not None:
             try:
-                self._on_change(room.doc_id, room.doc, principal)
+                self._on_change(room.doc_id, room.doc, principal, payload)
             except Exception:
                 logger.exception("sync: change callback failed for %s", room.doc_id)
         if room.updates_since_snapshot >= SNAPSHOT_EVERY:
