@@ -274,13 +274,14 @@ A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front of it, 
 
 ## Limitations
 
-- A kanban groups rows by a select or person column only; a row with several people goes in the lane of the first one.
+- A kanban groups rows by a select or person column only; a row with several people goes in the lane of the first one. Dragging its card to another lane replaces that person and keeps the others; dragging it to the lane of the rows without a value removes everyone.
 - The calendar needs a date column.
 - In a record, the preview of the page is read only and does not show the databases it contains.
 - The CSV export holds the values of the rows, not their content.
 - A formula reads the columns of its own database only. In exports, `today()` and `now()` are the day and time of the server, in UTC.
 - Formula results are not found by search.
 - A formula cannot build a text longer than 100,000 characters: the cell then shows an error.
+- The formulas of a view have a limit for all its rows together: past it, the cells of the remaining rows show the same error, a filter on these formulas leaves these rows out, and a rollup that reads them shows **Error**. Only very long texts, or tens of thousands of rows with many formulas, reach it.
 - A reverse relation column is read only, and is not shown until the database of its relation is available on the device.
 - A relation that links to any page has no reverse column.
 - A rollup cannot read another rollup, nor a formula that reads one. It is not shown until the linked database is available on the device.

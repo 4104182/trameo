@@ -24,6 +24,11 @@ backups/
 - Les fichiers joints ne sont copiés qu'une fois : une sauvegarde ne copie que les nouveaux.
 - Les _14 dernières sauvegardes prouvées_ sont gardées. Les échecs sont retirés dès qu'une sauvegarde plus récente est prouvée.
 
+Ce qu'une sauvegarde ne contient _pas_ ; gardez-en une copie ailleurs :
+
+- le fichier `.env`, avec ses clés. Sans la `TRAMEO_SECRETS_KEY` de l'instance, les secrets gardés dans une base restaurée sont illisibles : clés des fournisseurs d'IA, réglages des canaux de notification et des automatisations ;
+- les paquets des [modules](administration.md#modules) installés : ils sont dans le volume `modules`, à copier avec le volume `backups` (§ 4).
+
 ## 2. Réglages
 
 Dans le fichier `.env`, à côté de `docker-compose.yml` :
@@ -244,14 +249,14 @@ Rien n'est fusionné automatiquement : l'état restauré l'emporte. Un onglet re
 
 ### Sur une nouvelle machine
 
-1. Installer Trameo comme d'habitude (`.env` avec le _même_ `POSTGRES_PASSWORD` ou un nouveau, peu importe), sans le démarrer. Pour des sauvegardes chiffrées, remettre les mêmes `TRAMEO_BACKUP_RECIPIENTS`, et donner l'identité à la restauration (§ 6, étape 3). Pour des sauvegardes signées, remettre la même `TRAMEO_BACKUP_SIGNING_KEY`.
+1. Installer Trameo comme d'habitude (`.env` avec le _même_ `POSTGRES_PASSWORD` ou un nouveau, peu importe), sans le démarrer. Remettre la même `TRAMEO_SECRETS_KEY` que sur l'ancien serveur : sans elle, les clés des fournisseurs d'IA et les réglages des canaux de notification et des automatisations sont à saisir à nouveau. Pour des sauvegardes chiffrées, remettre les mêmes `TRAMEO_BACKUP_RECIPIENTS`, et donner l'identité à la restauration (§ 6, étape 3). Pour des sauvegardes signées, remettre la même `TRAMEO_BACKUP_SIGNING_KEY`.
 2. Créer les volumes, sans rien démarrer :
 
    ```bash
    docker compose create
    ```
 
-   Puis recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`).
+   Puis recopier les sauvegardes dans le volume `backups` (par exemple avec `restic restore` ou `rsync` dans le chemin donné par `docker volume inspect`), et la copie du volume `modules` dans le volume du même nom.
 3. Démarrer seulement la base, puis restaurer et tout démarrer :
 
    ```bash
@@ -267,6 +272,8 @@ Rien n'est fusionné automatiquement : l'état restauré l'emporte. Un onglet re
    ```
 
 Les comptes, mots de passe, espaces et droits sont ceux de la sauvegarde.
+
+Un module qui affiche **Non chargé : son paquet est introuvable** dans **Administration** › **Modules** n'a pas été recopié : recopiez le volume `modules`, puis redémarrez l'API et le worker (`docker compose restart api worker`).
 
 ### Exercice de restauration
 

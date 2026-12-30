@@ -10,6 +10,7 @@ import asyncio
 import base64
 import copy
 import hashlib
+import json
 import logging
 import math
 import secrets
@@ -196,6 +197,13 @@ class AutomationInfo:
     updated_at: datetime
     # Whether it has an incoming webhook URL (#215).
     has_hook: bool = False
+
+    @property
+    def revision(self) -> str:
+        """Changes with what the editor saves, and only with it (#920): pausing it or giving
+        it a new URL leaves the revision as it is, unlike `updated_at`."""
+        definition = [self.name, self.description, self.trigger, self.steps, self.offline_mode]
+        return hashlib.sha256(json.dumps(definition, sort_keys=True).encode()).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -576,13 +584,35 @@ class AutomationService:
             ).one()
         return _info(row)
 
-    async def update(self, automation_id: UUID, draft: Draft, editor_id: UUID) -> AutomationInfo:
+    async def update(
+        self,
+        automation_id: UUID,
+        draft: Draft,
+        editor_id: UUID,
+        base_revision: str | None = None,
+    ) -> AutomationInfo:
         """The manager who edits it becomes its author (#543): runs without a person behind
-        them then act with the rights of who decided what they do, as after `reassign`."""
+        them then act with the rights of who decided what they do, as after `reassign`.
+
+        `base_revision`: the revision the change was made from; refused when the automation
+        is no longer at it, so that nobody's change is overwritten unseen (#920)."""
         self._check(draft)
-        previous = await self.get(automation_id)
-        trigger, steps = self._seal(automation_id, draft, previous)
         async with self._engine.begin() as conn:
+            # Locked: of two changes sent together, the second one sees the first.
+            current = (
+                await conn.execute(
+                    select(Automation).where(Automation.id == automation_id).with_for_update()
+                )
+            ).first()
+            if current is None:
+                raise NotFound(automation_id)
+            previous = _info(current)
+            if base_revision is not None and base_revision != previous.revision:
+                raise Refused(
+                    "automation_changed",
+                    "Someone else changed this automation since you opened it.",
+                )
+            trigger, steps = self._seal(automation_id, draft, previous)
             row = (
                 await conn.execute(
                     update(Automation)

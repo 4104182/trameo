@@ -1013,6 +1013,35 @@ async def test_a_workspace_holds_so_many_automations(
     assert (await client.post(url, headers=alice.headers, json=body)).status_code == 201
 
 
+async def test_a_change_made_since_is_not_overwritten(client: Any, alice: Any) -> None:
+    """Two managers edit the same automation (#920)."""
+    url = f"/api/v1/workspaces/{alice.workspace_id}/automations"
+    body = {"name": "One", "trigger": {"type": "core.manual"}, "steps": []}
+    opened = (await client.post(url, headers=alice.headers, json=body)).json()
+    one = f"/api/v1/automations/{opened['id']}"
+
+    def save(name: str, base: str | None) -> Any:
+        data = {**body, "name": name, "base_revision": base}
+        return client.put(one, headers=alice.headers, json=data)
+
+    # Paused, or given a URL: its definition is the same.
+    await client.post(f"{one}/pause", headers=alice.headers)
+    await client.post(f"{one}/hook", headers=alice.headers)
+    first = await save("First", opened["revision"])
+    assert first.status_code == 200, first.text
+    second = await save("Second", opened["revision"])
+    assert (second.status_code, second.json()["code"]) == (409, "automation_changed")
+    current = (await client.get(one, headers=alice.headers)).json()
+    assert (current["name"], current["revision"]) == ("First", first.json()["revision"])
+    assert (await save("Second", current["revision"])).json()["name"] == "Second"
+    # Sent together: one of them only.
+    base = (await client.get(one, headers=alice.headers)).json()["revision"]
+    answers = await asyncio.gather(save("Third", base), save("Fourth", base))
+    assert sorted(a.status_code for a in answers) == [200, 409]
+    # Without a base, as before.
+    assert (await save("Last", None)).status_code == 200
+
+
 async def test_nothing_runs_for_a_disabled_account(
     engine_of: Any, services: Any, make_account: MakeAccount
 ) -> None:

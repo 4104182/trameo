@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Trameo",
-    "version": "0.5.0"
+    "version": "0.5.1.dev0"
   },
   "paths": {
     "/healthz": {
@@ -7724,7 +7724,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AutomationIn"
+                "$ref": "#/components/schemas/AutomationUpdateIn"
               }
             }
           }
@@ -9506,6 +9506,12 @@
             "title": "Can Manage",
             "description": "Whether the viewer may change, run, pause or delete it: false for an automation of another member when the viewer manages only their own (#211); its trigger then holds only its type, and its steps are left out.",
             "default": true
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision",
+            "description": "Changes with its definition; sent back as `base_revision` when it is changed. Empty when the viewer may not change it.",
+            "default": ""
           }
         },
         "type": "object",
@@ -9551,6 +9557,62 @@
           "name"
         ],
         "title": "AutomationRefOut"
+      },
+      "AutomationUpdateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "trigger": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trigger",
+            "description": "{type, config}: an entry of the catalog."
+          },
+          "steps": {
+            "items": {},
+            "type": "array",
+            "title": "Steps",
+            "description": "Actions {id, type: 'action', action, config, catch?} and branches {id, type: 'if', condition, then, else}. Secret settings: {'secret': true} keeps the stored value."
+          },
+          "offline_mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "partial"
+            ],
+            "title": "Offline Mode",
+            "default": "online"
+          },
+          "base_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Revision",
+            "description": "The `revision` the change was made from: refused (409, `automation_changed`) when the automation was changed since. None: replaces it anyway."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "trigger"
+        ],
+        "title": "AutomationUpdateIn"
       },
       "AutomationsGrantIn": {
         "properties": {

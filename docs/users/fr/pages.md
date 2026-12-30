@@ -194,7 +194,7 @@ Dans **Déplacer vers…**, choisissez dans la liste du haut un autre espace où
 
 Ce qui suit : le contenu, le titre, l'icône, la couverture, les propriétés, les tags, les fichiers joints et les lignes d'une base ; lors d'un déplacement, aussi les commentaires, le verrou et la date de révision. Les propriétés et les tags sont associés par leur nom dans l'autre espace, et y sont créés s'ils manquent. Dans l'autre espace, les pages prennent le jour du déplacement comme date de création.
 
-Ce qui ne suit pas : l'historique, les abonnés et les automations liées aux pages. Les blocs synchronisés sont copiés : ils ne sont plus synchronisés avec les pages restées dans cet espace.
+Ce qui ne suit pas : l'historique, les abonnés et les automations liées aux pages. Les lignes d'une base qui sont à la corbeille restent dans la corbeille d'ici, avec leurs valeurs. Les blocs synchronisés sont copiés : ils ne sont plus synchronisés avec les pages restées dans cet espace.
 
 Limites :
 

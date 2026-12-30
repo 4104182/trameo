@@ -4,20 +4,18 @@
  */
 import type { Editor } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
-import { BubbleMenu } from "@tiptap/react/menus";
 import { MessageSquarePlus } from "lucide-react";
 import { type CommentHost, selectionAnchor } from "./comments.ts";
 import { t } from "./i18n.ts";
+import { SelectionMenu } from "./SelectionMenu.tsx";
 
 const COMMENT_BUBBLE = new PluginKey("trameoCommentBubble");
 
 export function CommentBubble({ editor, host }: { editor: Editor; host: CommentHost }) {
   return (
-    <BubbleMenu
+    <SelectionMenu
       editor={editor}
       pluginKey={COMMENT_BUBBLE}
-      className="trameo-bubble"
-      options={{ placement: "top", offset: 8 }}
       shouldShow={({ editor: e, state, from, to }) =>
         !e.isEditable &&
         from !== to &&
@@ -39,6 +37,6 @@ export function CommentBubble({ editor, host }: { editor: Editor; host: CommentH
           <span>{t("Comment")}</span>
         </button>
       </div>
-    </BubbleMenu>
+    </SelectionMenu>
   );
 }

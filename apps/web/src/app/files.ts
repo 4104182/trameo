@@ -3,8 +3,8 @@
  *
  * An added file is kept in IndexedDB (`trameo:<account>:fichiers`) until the server has
  * received it, and shown from that copy. Uploads go one by one, resume when the network
- * comes back and on reload. Uploads can be replayed on the server: two tabs uploading the
- * same file make no duplicate.
+ * comes back and on reload; a file that keeps failing lets the others pass (#904). Uploads
+ * can be replayed on the server: two tabs uploading the same file make no duplicate.
  */
 import { type FileHost, type FileRecord, type FileStatus, newUuid } from "@trameo/editor";
 import { useMemo, useRef } from "react";
@@ -59,6 +59,9 @@ function openDb(name: string, onClose?: () => void): Promise<IDBDatabase> {
 /** Longest wait for the queue's database before an account starts (ADR 0019 check). */
 const PENDING_NAMES_TIMEOUT_MS = 3000;
 
+/** After this many failures in a row, a file goes behind the others (#904). */
+const TRIES_BEFORE_NEXT = 3;
+
 /** Result of an upload: `retry` for a passing error (network, server). */
 type Outcome = { kind: "done" } | { kind: "error"; message: string } | { kind: "retry" | "auth" };
 
@@ -74,7 +77,8 @@ async function upload(item: Pending, onProgress: (ratio: number) => void): Promi
       onProgress,
     );
   } catch {
-    return { kind: "retry" };
+    if (await readable(item.blob)) return { kind: "retry" };
+    return { kind: "error", message: t("This file can no longer be read: add it again.") };
   }
   const status = answer.status;
   if (status === 200 || status === 201) return { kind: "done" };
@@ -101,7 +105,20 @@ async function upload(item: Pending, onProgress: (ratio: number) => void): Promi
   if (status === 403 || status === 404) {
     return { kind: "error", message: t("You can no longer add files to this workspace.") };
   }
+  if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+    return { kind: "error", message: t("The server refused this file.") };
+  }
   return { kind: "retry" };
+}
+
+/** Whether the bytes of a file can be read: not once it changed or left the disk. */
+async function readable(blob: Blob): Promise<boolean> {
+  try {
+    await blob.slice(0, 1).arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function sleep(ms: number, signal: { stopped: boolean; wake?: () => void }): Promise<void> {
@@ -126,6 +143,10 @@ class FileQueue {
   readonly #urls = new Map<string, string>();
   readonly #status = new Map<string, FileStatus>();
   readonly #listeners = new Map<string, Set<() => void>>();
+  /** Failures in a row of the files that wait for another try. */
+  readonly #failures = new Map<string, number>();
+  /** Files without a copy on the device, as long as nobody was told. */
+  readonly #unsaved = new Set<string>();
   #running = false;
   /** Nothing is sent before `resume()`: the restore generation is checked first (ADR 0019). */
   #held = true;
@@ -173,7 +194,10 @@ class FileQueue {
 
   #setOnline(online: boolean): void {
     this.#online = online;
-    for (const id of this.#pending.keys()) this.#update(id);
+    for (const id of this.#pending.keys()) {
+      this.#update(id);
+      if (!online) this.#warnUnsaved(id);
+    }
     if (online) {
       this.#signal.wake?.();
       this.#kick();
@@ -212,10 +236,51 @@ class FileQueue {
     this.#pending.set(item.id, item);
     this.#urls.set(item.id, URL.createObjectURL(file));
     this.#update(item.id);
-    void this.#store("readwrite", (s) => s.put(item))
-      .catch((error) => console.warn("local copy of the file impossible", error))
-      .finally(() => this.#kick());
+    void this.#keep(item).finally(() => {
+      // A file just added does not wait for the next try of another one.
+      this.#signal.wake?.();
+      this.#kick();
+    });
     return { fileId: item.id, name: item.name, mime: item.mime, size: item.size };
+  }
+
+  /** Writes the copy on the device, then sends that copy: the file on the disk may change. */
+  async #keep(item: Pending): Promise<void> {
+    try {
+      await this.#store("readwrite", (s) => s.put(item));
+    } catch (error) {
+      console.warn("local copy of the file impossible", error);
+      this.#unsaved.add(item.id);
+      if (!this.#online) this.#warnUnsaved(item.id);
+      return;
+    }
+    try {
+      const kept = (await this.#store("readonly", (s) => s.get(item.id))) as Pending | undefined;
+      if (kept) item.blob = kept.blob;
+    } catch {
+      // The file itself is sent.
+    }
+  }
+
+  /** A file that cannot leave now and would be lost with the page: said once. */
+  #warnUnsaved(id: string): void {
+    const item = this.#pending.get(id);
+    if (!this.#unsaved.delete(id) || !item) return;
+    notify(
+      t("“{{name}}” could not be kept on this device: leave this page open until it is sent.", {
+        name: item.name,
+      }),
+      "error",
+    );
+  }
+
+  /** The next file to send: the oldest one, those that keep failing after the others. */
+  #next(): Pending | undefined {
+    const turn = (item: Pending) =>
+      Math.floor((this.#failures.get(item.id) ?? 0) / TRIES_BEFORE_NEXT);
+    return [...this.#pending.values()]
+      .filter((item) => !item.error)
+      .sort((a, b) => turn(a) - turn(b) || a.createdAt - b.createdAt)[0];
   }
 
   url(fileId: string, download = false): string {
@@ -261,27 +326,31 @@ class FileQueue {
   async #drain(): Promise<void> {
     let failures = 0;
     while (!this.#signal.stopped) {
-      const next = [...this.#pending.values()]
-        .filter((item) => !item.error)
-        .sort((a, b) => a.createdAt - b.createdAt)[0];
+      const next = this.#next();
       if (!next || !this.#online) return;
       const outcome = await upload(next, (ratio) => this.#update(next.id, ratio));
       if (this.#signal.stopped) return;
       if (outcome.kind === "done") {
         failures = 0;
         this.#pending.delete(next.id);
+        this.#failures.delete(next.id);
+        this.#unsaved.delete(next.id);
         await this.#store("readwrite", (s) => s.delete(next.id)).catch(() => undefined);
         this.#update(next.id);
       } else if (outcome.kind === "error") {
         next.error = outcome.message;
+        this.#failures.delete(next.id);
         await this.#store("readwrite", (s) => s.put(next)).catch(() => undefined);
         this.#update(next.id);
       } else if (outcome.kind === "auth") {
         // Session expired: signing in again will restart the upload.
         this.#update(next.id);
+        this.#warnUnsaved(next.id);
         return;
       } else {
         failures += 1;
+        this.#failures.set(next.id, (this.#failures.get(next.id) ?? 0) + 1);
+        this.#warnUnsaved(next.id);
         this.#update(next.id);
         await sleep(Math.min(1000 * 2 ** failures, 60_000), this.#signal);
       }
@@ -301,7 +370,7 @@ class FileQueue {
     window.removeEventListener("offline", this.#onOffline);
     for (const url of this.#urls.values()) URL.revokeObjectURL(url);
     this.#urls.clear();
-    void this.#db?.then((db) => db.close());
+    void this.#db?.then((db) => db.close()).catch(() => undefined);
   }
 }
 

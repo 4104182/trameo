@@ -276,13 +276,14 @@ Un texte qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant lui
 
 ## Limitations
 
-- Un kanban ne regroupe les lignes que par une colonne sélection ou personne ; une ligne avec plusieurs personnes va dans le couloir de la première.
+- Un kanban ne regroupe les lignes que par une colonne sélection ou personne ; une ligne avec plusieurs personnes va dans le couloir de la première. Glisser sa carte dans un autre couloir remplace cette personne et garde les autres ; la glisser dans le couloir des lignes sans valeur retire tout le monde.
 - Le calendrier a besoin d'une colonne date.
 - Dans une fiche, l'aperçu de la page est en lecture seule et n'affiche pas les bases de données qu'elle contient.
 - L'export CSV contient les valeurs des lignes, pas leur contenu.
 - Une formule ne lit que les colonnes de sa propre base. Dans les exports, `today()` et `now()` sont le jour et l'heure du serveur, en UTC.
 - Les résultats des formules ne sont pas trouvés par la recherche.
 - Une formule ne peut pas construire un texte de plus de 100 000 caractères : la cellule affiche alors une erreur.
+- Les formules d'une vue ont une limite pour toutes ses lignes ensemble : au-delà, les cellules des lignes restantes affichent la même erreur, un filtre sur ces formules écarte ces lignes, et une agrégation qui les lit affiche **Erreur**. Seuls des textes très longs, ou des dizaines de milliers de lignes avec beaucoup de formules, l'atteignent.
 - Une colonne relation inverse est en lecture seule, et ne s'affiche pas tant que la base de sa relation n'est pas disponible sur l'appareil.
 - Une relation qui lie à n'importe quelle page n'a pas de colonne inverse.
 - Une agrégation ne peut lire ni une autre agrégation, ni une formule qui en lit une. Elle ne s'affiche pas tant que la base liée n'est pas disponible sur l'appareil.
