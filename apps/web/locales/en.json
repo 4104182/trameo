@@ -574,6 +574,7 @@
   "Default model": "Default model",
   "Default model of {{label}}": "Default model of {{label}}",
   "Delete": "Delete",
+  "Delete “{{name}}” and clear it on {{uses}}?": "Delete “{{name}}” and clear it on {{uses}}?",
   "Delete “{{name}}” and its values on {{uses}}?": "Delete “{{name}}” and its values on {{uses}}?",
   "Delete {{count}} items for good?_one": "Delete this item for good?",
   "Delete {{count}} items for good?_other": "Delete these {{count}} items for good?",

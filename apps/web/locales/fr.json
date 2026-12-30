@@ -618,6 +618,7 @@
   "Default model": "Modèle par défaut",
   "Default model of {{label}}": "Modèle par défaut de {{label}}",
   "Delete": "Supprimer",
+  "Delete “{{name}}” and clear it on {{uses}}?": "Supprimer « {{name}} » et la retirer de {{uses}} ?",
   "Delete “{{name}}” and its values on {{uses}}?": "Supprimer « {{name}} » et ses valeurs sur {{uses}} ?",
   "Delete {{count}} items for good?_one": "Supprimer définitivement cet élément ?",
   "Delete {{count}} items for good?_many": "Supprimer définitivement ces {{count}} éléments ?",

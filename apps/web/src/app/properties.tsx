@@ -1875,21 +1875,12 @@ function OptionPicker({
               />
             )}
             {editing === option.id && (
-              <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
-                <ColorPicker
-                  value={option.color}
-                  onChange={(color) => setOptionColor(doc, property.id, option.id, color)}
-                />
-                <button
-                  type="button"
-                  aria-label={t("Delete the option {{name}}", { name: option.name })}
-                  title={t("Delete the option (on all pages)")}
-                  className="grid size-7 place-items-center rounded-md text-danger hover:bg-danger/10"
-                  onClick={() => deleteOption(doc, property.id, option.id)}
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </div>
+              <OptionSettings
+                doc={doc}
+                propertyId={property.id}
+                option={option}
+                count={usage.get(option.id) ?? 0}
+              />
             )}
           </li>
         ))}
@@ -1921,6 +1912,66 @@ function useOptionUsage(doc: Y.Doc, propertyId: string): ReadonlyMap<string, num
     return () => pages.unobserveDeep(refresh);
   }, [doc, propertyId]);
   return usage;
+}
+
+/** Colour of a choice, and its removal: confirmed when pages use it (#917). */
+export function OptionSettings({
+  doc,
+  propertyId,
+  option,
+  count,
+}: {
+  doc: Y.Doc;
+  propertyId: string;
+  option: OptionRecord;
+  /** Pages that have this choice. */
+  count: number;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const remove = () => deleteOption(doc, propertyId, option.id);
+  if (confirm) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-1 px-1.5 pb-1 text-[12px]">
+        <span className="min-w-0 flex-1 basis-full">
+          {t("Delete “{{name}}” and clear it on {{uses}}?", {
+            name: option.name,
+            uses: count === 1 ? t("1 page") : t("{{count}} pages", { count }),
+          })}
+        </span>
+        <button
+          type="button"
+          className="rounded-md bg-danger/10 px-1.5 py-0.5 text-danger hover:bg-danger/20"
+          onClick={remove}
+        >
+          {t("Yes, delete")}
+        </button>
+        <button
+          type="button"
+          className="rounded-md px-1.5 py-0.5 text-fg-muted hover:bg-bg-hover"
+          onClick={() => setConfirm(false)}
+        >
+          {t("Cancel")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
+      <ColorPicker
+        value={option.color}
+        onChange={(color) => setOptionColor(doc, propertyId, option.id, color)}
+      />
+      <button
+        type="button"
+        aria-label={t("Delete the option {{name}}", { name: option.name })}
+        title={t("Delete the option (on all pages)")}
+        className="grid size-7 place-items-center rounded-md text-danger hover:bg-danger/10"
+        onClick={() => (count === 0 ? remove() : setConfirm(true))}
+      >
+        <Trash2 className="size-3.5" />
+      </button>
+    </div>
+  );
 }
 
 /** The name of a choice, renamed on Enter or when leaving the field; Escape cancels (#392). */
