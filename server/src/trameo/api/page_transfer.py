@@ -10,9 +10,10 @@ content is stored once.
 What follows the pages: content, title, icon, cover, properties (matched by name in the
 destination, created there otherwise), tags (same), attachments, comments, synced blocks
 (copied: no longer synced with the pages left behind), the rows of a database; on a move,
-also the lock and the review date. What does not: history (the copies start from the
-current state), watchers, automations bound to the pages. The creation date is the date of
-the move.
+also the lock and the review date. A row in the trash stays in its workspace, with the
+values it had in a moved database as its own properties. What does not follow: history (the
+copies start from the current state), watchers, automations bound to the pages. The creation
+date is the date of the move.
 
 Copies are prepared first; then, for the time of a last reading and of the writing, the
 hub keeps the moved documents as they are, so that nothing written meanwhile is lost.
@@ -470,16 +471,56 @@ def write_entries(
     return update if update != baseline else None
 
 
+def _keep_values(
+    source: Doc[Any], selection: Selection, databases: Mapping[UUID, Doc[Any]], user: UUID
+) -> None:
+    """The rows of the moved databases that stay, in the trash: the values they had there
+    become properties of their pages, so that a restored row has them (#898)."""
+    carried = set(selection.ids)
+    nodes = read_tree(source)
+    staying = [
+        (n.id, n.parent_id)
+        for n in nodes
+        if n.parent_id is not None and n.parent_id in databases and n.id not in carried
+    ]
+    if not staying:
+        return
+    pages = _entries(source, PAGES)
+    levels = ai_levels(nodes, effective_parents(nodes))
+    # Everything stays where it is: the ids are the same.
+    writer = _RootWriter(source, {i: i for i in pages}, user, float(time.time() * 1000))
+    columns = {db_id: _entries(db, PROPERTIES) for db_id, db in databases.items()}
+    values = {db_id: _entries(db, PAGES) for db_id, db in databases.items()}
+    for row_id, db_id in staying:
+        entry = pages[str(row_id)]
+        # Restricted by the database or by what it was in, which it leaves.
+        if levels.get(row_id, "all") != "all":
+            entry[AI_ACCESS] = levels[row_id]
+        row = values[db_id].get(str(row_id))
+        for key, value in row.items() if row is not None else ():
+            if not key.startswith(PROP_PREFIX):
+                continue
+            prop = writer.property(columns[db_id], key[len(PROP_PREFIX) :])
+            if prop is not None:
+                entry[PROP_PREFIX + prop.id] = writer.value(prop, value)
+
+
 def clear_source(
-    source: Doc[Any], selection: Selection, item_ids: Mapping[str, str]
+    source: Doc[Any],
+    selection: Selection,
+    item_ids: Mapping[str, str],
+    databases: Mapping[UUID, Doc[Any]],
+    user: UUID,
 ) -> bytes | None:
     """After a move: the carried items deleted for good from the source root document, and
-    what pointed to them there (a relation value, a template) pointing to their copies."""
+    what pointed to them there (a relation value, a template) pointing to their copies.
+    `databases`: the moved ones, whose rows in the trash stay with their values."""
     before = source.get_state()
     baseline = source.get_update(before)
     pages = source.get(PAGES, type=Map)
     present = set(source.keys())
     with source.transaction(origin="transfer"):
+        _keep_values(source, selection, databases, user)
         for item_id in selection.ids:
             if str(item_id) in pages:
                 del pages[str(item_id)]
@@ -906,7 +947,13 @@ async def _clear(
         state = await _state_of(services, str(db_id))
         await held.apply(str(db_id), await asyncio.to_thread(_without_rows, state, rows), user)
     item_ids = {str(i): ids[str(i)] for i in selection.ids}
-    cleared = await asyncio.to_thread(clear_source, read.source_root, selection, item_ids)
+    databases = {
+        db_id: await asyncio.to_thread(_document, read.documents[str(db_id)])
+        for db_id in selection.of_kind(DATABASE)
+    }
+    cleared = await asyncio.to_thread(
+        clear_source, read.source_root, selection, item_ids, databases, user.user.id
+    )
     if cleared is not None:
         await held.apply(read.source_id, cleared, user)
     pages = [str(i) for i in selection.of_kind("page")]

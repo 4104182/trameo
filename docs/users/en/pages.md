@@ -194,7 +194,7 @@ In **Move to…**, choose another workspace you can write to in the list at the 
 
 What follows: content, title, icon, cover, properties, tags, attachments and the rows of a database; on a move, also comments, the lock and the review date. Properties and tags are matched by name in the other workspace, and created there if missing. In the other workspace, the pages get the day of the move as their creation date.
 
-What does not follow: page history, watchers and automations bound to the pages. Synced blocks are copied: they are no longer synced with the pages left in this workspace.
+What does not follow: page history, watchers and automations bound to the pages. Rows of a database that are in the trash stay in the trash here, with their values. Synced blocks are copied: they are no longer synced with the pages left in this workspace.
 
 Limitations:
 
