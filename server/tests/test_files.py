@@ -303,6 +303,45 @@ async def test_citing_a_foreign_file_id_does_not_grant_access(
 
 
 @pytest.mark.db
+async def test_a_shared_file_is_moved_inside_its_workspace(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+) -> None:
+    """Shared by Alice in the workspace of Bob, a file stays readable where he moves it, even
+    after it left every page (#1070)."""
+    services = _services(app)
+    image, other = [
+        (await _upload(client, alice, content=PNG + n)).json()["id"] for n in (b"a", b"b")
+    ]
+    bob, carol = await make_account(), await make_account()
+    source = await attach_page(migrated, bob.workspace_id)
+    target = await attach_page(migrated, bob.workspace_id)
+    elsewhere = await attach_page(migrated, carol.workspace_id)
+    empty = _page_doc({"type": "paragraph"})
+    doc = _page_doc({"type": "image", "attrs": {"fileId": image, "name": "image.png"}})
+    both = _page_doc(
+        {"type": "image", "attrs": {"fileId": image, "name": "image.png"}},
+        {"type": "image", "attrs": {"fileId": other, "name": "other.png"}},
+    )
+    await _project_refs(services, source, doc, uuid.UUID(alice.user_id))
+    await _project_refs(services, source, empty, uuid.UUID(bob.user_id))
+    assert (await client.get(f"/api/v1/files/{image}", headers=bob.headers)).status_code == 404
+
+    # The other file was never shared here: knowing its id is still not enough.
+    await _project_refs(services, target, both, uuid.UUID(bob.user_id))
+    assert await services.files.granted_refs(uuid.UUID(target)) == {uuid.UUID(image)}
+    assert (await client.get(f"/api/v1/files/{image}", headers=bob.headers)).status_code == 200
+    assert (await client.get(f"/api/v1/files/{other}", headers=bob.headers)).status_code == 404
+
+    # Nor does the sharing hold in another workspace.
+    await _project_refs(services, elsewhere, doc, uuid.UUID(carol.user_id))
+    assert await services.files.granted_refs(uuid.UUID(elsewhere)) == set()
+
+
+@pytest.mark.db
 @pytest.mark.parametrize("citing", ["alice", "bob", "nobody"])
 async def test_a_citation_belongs_to_the_account_that_wrote_it(
     app: FastAPI,
