@@ -26,6 +26,12 @@ describe("toMarkdown", () => {
     expect(markdown("<pre>a *b*\n```\nc</pre>")).toBe("````\na *b*\n```\nc\n````");
   });
 
+  it("keeps the lines of code that end with <br>", () => {
+    const lines = "```\nnpm install\nnpm start\n```";
+    expect(markdown("<pre>npm install<br>npm start</pre>")).toBe(lines);
+    expect(markdown("<pre><code>npm install<br>npm start<br></code></pre>")).toBe(lines);
+  });
+
   it("writes tables, with the pipes of their cells escaped", () => {
     expect(
       markdown("<table><tr><th>A</th><th>B</th></tr><tr><td>1|2</td><td>3</td></tr></table>"),
