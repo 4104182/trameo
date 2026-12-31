@@ -45,6 +45,7 @@ import { Header } from "./Header.tsx";
 import { ItemList } from "./ItemList.tsx";
 import { t } from "./i18n.ts";
 import { JournalCalendar } from "./journal.tsx";
+import { useMoment } from "./moment.ts";
 import { navigate, TRASH_PATH } from "./navigation.ts";
 import { IconHeader } from "./PageIcon.tsx";
 import { createAndOpen, createFolderAndOpen } from "./PageTree.tsx";
@@ -89,6 +90,8 @@ export function FolderView({
   const label = record ? pageLabel(record.title) : "";
 
   useDocumentTitle(label);
+  // Filters and sorts may read `today()`.
+  useMoment();
 
   if (!record || !root) return null;
   const inTrash = tree.isInTrash(folderId);
