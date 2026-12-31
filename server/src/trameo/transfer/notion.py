@@ -36,7 +36,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote, urljoin, urlsplit
+from urllib.parse import SplitResult, quote, unquote, urljoin, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -200,6 +200,14 @@ def _plain(rich: Any) -> str:
     if not isinstance(rich, list):
         return ""
     return "".join(str(r.get("plain_text", "")) for r in rich if isinstance(r, dict))
+
+
+def _split(url: str) -> SplitResult | None:
+    """The parts of an address; None when it cannot be read, as `http://[server]/share`."""
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
 
 
 def _timestamp(value: Any) -> float | None:
@@ -431,7 +439,9 @@ RASTER_ICONS = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
 
 def _notion_gallery(url: str) -> bool:
     """A cover of Notion's own gallery (`/images/page-cover/…`), downloaded like a file."""
-    parts = urlsplit(url)
+    parts = _split(url)
+    if parts is None:
+        return False
     host = parts.netloc.lower()
     in_notion = host in ("", "www.notion.so", "notion.so", "app.notion.com", "www.notion.com")
     return in_notion and parts.path.startswith("/images/")
@@ -617,7 +627,7 @@ class NotionClient:
                     kind = response.headers.get("content-type")
                     return size, kind.split(";")[0].strip() if kind else None
             raise _Missing(url)
-        except (httpx.HTTPError, BlockedAddress) as exc:
+        except (httpx.HTTPError, httpx.InvalidURL, BlockedAddress, ValueError) as exc:
             await asyncio.to_thread(target.unlink, missing_ok=True)
             raise _Missing(url) from exc
         except BaseException:
@@ -1125,7 +1135,8 @@ class NotionReader:
         self, url: str, name: str | None, *, missing_ok: bool = False
     ) -> FileTarget | None:
         """Downloads a file into the plan, or None (warning given) when it cannot be."""
-        name = name or unquote(posixpath.basename(urlsplit(url).path)) or "file"
+        parts = _split(url)
+        name = name or unquote(posixpath.basename(parts.path if parts else "")) or "file"
         if self.downloaded >= MAX_TOTAL:
             self.warn(tr("Notion files beyond the allowed total size: ignored"), once="total")
             return None
@@ -1428,7 +1439,9 @@ class _Converter:
 
     def page_of_url(self, href: str) -> str | None:
         """Link to an imported Notion page (`/abc…`, `notion.so/Title-abc…`)."""
-        parts = urlsplit(href)
+        parts = _split(href)
+        if parts is None:
+            return None
         host = parts.netloc.lower()
         if host and not f".{host}".endswith((".notion.so", ".notion.com")):
             return None
