@@ -1,6 +1,6 @@
 # Templates
 
-A template is a page from which other pages start. A page made from a template receives a copy of its content, properties, tags, icon and cover; changing the template afterwards does not change the pages already made.
+A template is a page from which other pages start. A page made from a template receives a copy of its content, properties (in the same order), tags, icon and cover; changing the template afterwards does not change the pages already made.
 
 ## Creating a template
 
@@ -19,7 +19,7 @@ A template is edited like any page. A banner at its top says “Template: pages 
 
 ## Applying a template to a page
 
-In **Page actions** of a page, choose **Apply a template…**, then the template. The properties of the template that the page lacks are added; those of the page keep their value. If the page already has content, choose what happens to it:
+In **Page actions** of a page, choose **Apply a template…**, then the template. The properties of the template that the page lacks are added; those of the page keep their value and their place. If the page already has content, choose what happens to it:
 
 - **Add the template content at the end**;
 - **Replace the page content**;

@@ -229,7 +229,16 @@ def test_tags_move_trash_and_values() -> None:
 def test_create_page_from_template_chain() -> None:
     top, template, folder = uuid4(), uuid4(), uuid4()
     root = _root(
-        (top, {"title": "Top", "template": True, "icon": "📅", "tag:t1": True}),
+        (
+            top,
+            {
+                "title": "Top",
+                "template": True,
+                "icon": "📅",
+                "tag:t1": True,
+                "propOrder": ["b", "a"],
+            },
+        ),
         (
             template,
             {
@@ -249,6 +258,8 @@ def test_create_page_from_template_chain() -> None:
     entry = root_entry(root, page_id)
     assert entry is not None
     assert (entry["icon"], entry["description"], entry["tag:t1"]) == ("📅", "Notes", True)
+    # The order of its properties too (#396).
+    assert entry["propOrder"] == ["b", "a"]
     assert entry.get("template") is None
     assert entry["createdBy"] == str(ME)
     with pytest.raises(OperationError):
