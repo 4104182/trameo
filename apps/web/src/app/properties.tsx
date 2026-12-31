@@ -105,6 +105,7 @@ import {
   Link,
   Link2,
   List,
+  ListFilter,
   ListRestart,
   Paperclip,
   Pencil,
@@ -138,11 +139,12 @@ import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
 import { editedNumber, parseTyped } from "./number-text.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
-import { useRowsNotOffered } from "./offered-rows.ts";
+import { useLeftOut, useRowsNotOffered } from "./offered-rows.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
 import { usePageTitles } from "./page-titles.ts";
 import { useMembers } from "./people.ts";
 import { usePropertyDrag } from "./property-drag.ts";
+import { RelationFilterDialog } from "./RowsOffered.tsx";
 import { RetypeSub } from "./retype.tsx";
 import { RollupDialog, rollupErrorMessage } from "./rollup.tsx";
 import { renameInTemplate } from "./row-template.tsx";
@@ -554,11 +556,12 @@ export function PropertyName({
       }
     | undefined;
 }) {
-  const { doc: root } = useWorkspace();
+  const { doc: root, tree } = useWorkspace();
   const [renaming, setRenaming] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [rollupOpen, setRollupOpen] = useState(false);
+  const [filtering, setFiltering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = (
     <>
@@ -697,6 +700,14 @@ export function PropertyName({
               {property.single && <span aria-hidden>✓</span>}
             </MenuItem>
             <RelationTargetSub doc={doc} property={property} databaseId={databaseId} />
+            {property.relationTo && tree.get(property.relationTo) && (
+              <MenuItem icon={ListFilter} onSelect={() => setFiltering(true)}>
+                <span className="flex-1">{t("Filter the rows offered…")}</span>
+                {property.relationFilters.length > 0 && (
+                  <span className="text-fg-faint">({property.relationFilters.length})</span>
+                )}
+              </MenuItem>
+            )}
             {property.relationTo && databaseId && (
               <ReverseToggle property={property} target={property.relationTo} source={databaseId} />
             )}
@@ -809,6 +820,14 @@ export function PropertyName({
           property={property}
           columns={readProperties(doc)}
           onClose={() => setRollupOpen(false)}
+        />
+      )}
+      {filtering && property.relationTo && (
+        <RelationFilterDialog
+          doc={doc}
+          property={property}
+          database={property.relationTo}
+          onClose={() => setFiltering(false)}
         />
       )}
     </Menu>
@@ -976,8 +995,9 @@ export function ValueEditor({
 }
 
 /**
- * The pages a relation may link to: the rows of its database, or any page but the rows
- * their database does not offer (`leftOut`, #1010).
+ * The pages a relation may link to: the rows of its database, or any page. `leftOut`: the
+ * rows not offered, by the filters of the relation (#1011) or, for a relation to any page,
+ * by the setting of their database (#1010).
  */
 function relationCandidates(
   tree: TreeSnapshot,
@@ -987,10 +1007,9 @@ function relationCandidates(
   const all = property.relationTo
     ? tree.children(property.relationTo).filter((p) => p.kind === "page")
     : [...tree.pages.values()].filter(
-        (p) =>
-          (p.kind === "page" || p.kind === "database") && !p.isTemplate && !leftOut().has(p.id),
+        (p) => (p.kind === "page" || p.kind === "database") && !p.isTemplate,
       );
-  return all.filter((p) => !tree.isInTrash(p.id));
+  return all.filter((p) => !tree.isInTrash(p.id) && !leftOut().has(p.id));
 }
 
 /** A page linked by a relation: its title, opening the page (#318). */
@@ -1103,7 +1122,11 @@ function RelationValue({
     setOpen(open);
     if (!open) setQuery("");
   });
-  const leftOut = useRowsNotOffered(open && !property.relationTo);
+  const { relationTo, relationFilters } = property;
+  const filtered = open && relationTo !== null && relationFilters.length > 0;
+  const own = useLeftOut(filtered ? [{ database: relationTo, filters: relationFilters }] : []);
+  const notOffered = useRowsNotOffered(open && relationTo === null);
+  const leftOut = relationTo === null ? notOffered : own.leftOut;
   // A page deleted since is not shown.
   const shown = selected.filter((id) => titles(id) !== "");
   const chips = (remove: boolean) =>
@@ -1192,6 +1215,13 @@ function RelationValue({
               <li className="px-1.5 py-1 text-fg-faint">{t("No page found")}</li>
             )}
           </ul>
+          {filtered && (!own.loaded || leftOut().size > 0) && (
+            <p role="status" className="px-1.5 text-[12px] text-fg-faint">
+              {own.loaded
+                ? t("A filter limits the rows offered.")
+                : t("The rows are offered once their database is on this device.")}
+            </p>
+          )}
         </div>
       </PopoverContent>
     </Popover>
