@@ -180,6 +180,19 @@ def test_a_page_cannot_be_moved_under_a_template() -> None:
     assert next(n for n in read_tree(root) if n.id == page).parent_id == folder
 
 
+def test_a_page_moved_leaves_the_reading_list_and_the_scratchpad() -> None:
+    item, note = uuid4(), uuid4()
+    saved = {"savedUrl": "https://example.org/", "savedAt": 5.0, "readAt": None}
+    root = _root(
+        (item, {"title": "I", **saved}), (note, {"title": "N", "scratchpad": "2026-12-31"})
+    )
+    for page in (item, note):
+        assert move_page(root, page, None)
+        entry = root_entry(root, page)
+        assert entry is not None
+        assert not {"savedUrl", "savedAt", "readAt", "scratchpad"} & set(entry.keys())
+
+
 def test_tags_move_trash_and_values() -> None:
     a, b, folder = uuid4(), uuid4(), uuid4()
     root = _root(

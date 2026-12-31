@@ -207,6 +207,17 @@ it("leaves a row covered by the merged cells above as it is", () => {
   );
 });
 
+it("reads a long table once when the page opens (#1004)", () => {
+  const { doc } = mountEditor({
+    html: `<p>a</p><table>${"<tr><td><p>1</p></td></tr>".repeat(50)}</table>`,
+  });
+  const opened = copy(doc);
+  const table = opened.getXmlFragment("content").get(1) as Y.XmlElement;
+  const read = vi.spyOn(table, "toArray");
+  mountEditor({ doc: opened, options });
+  expect(read.mock.calls.length).toBeLessThan(10);
+});
+
 it("deletes the only column left", () => {
   const { b } = merged(
     columns(3),

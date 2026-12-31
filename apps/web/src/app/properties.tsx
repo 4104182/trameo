@@ -9,7 +9,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { DateInput, formatDateRange, parseDateValue, safeLinkHref } from "@trameo/editor";
-import { currentFormats, formatNumber as formatLocaleNumber, parseNumber } from "@trameo/i18n";
 import {
   cn,
   Menu,
@@ -128,7 +127,9 @@ import { FilesDisplay, FilesValue } from "./file-values.tsx";
 import { FormulaDialog, formulaErrorMessage } from "./formula.tsx";
 import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
+import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
+import { editedNumber, parseTyped } from "./number-text.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
 import { usePageTitles } from "./page-titles.ts";
@@ -322,9 +323,11 @@ export function PropertiesPanel({
   const { tree } = useWorkspace();
   const members = useMembers();
   const titles = usePageTitles();
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   const values = useMemo(
     () => properties.values(raw, page, { names: members.name, titles }),
-    [properties, raw, page, members.name, titles],
+    [properties, raw, page, members.name, titles, moment],
   );
   const row = prepare !== undefined;
   // Row pages only: the columns hidden by their display, shown on demand.
@@ -750,8 +753,9 @@ export function ValueEditor({
   pageId?: string | undefined;
 }) {
   const type = property.type;
-  if (type === "rollup" && property.rollupError) {
-    const message = rollupErrorMessage(property.rollupError);
+  const rollupError = type === "rollup" ? (property.rollupError ?? error?.code) : null;
+  if (rollupError) {
+    const message = rollupErrorMessage(rollupError);
     return (
       <span className="flex min-h-7 items-center gap-1 px-1.5 text-danger" title={message}>
         <TriangleAlert className="size-3.5" aria-hidden />
@@ -1422,13 +1426,6 @@ function TextValue({
   );
 }
 
-// Same, without grouping: what the field shows while editing.
-/** Typed number, with the reader's separators: null when empty, NaN when unreadable. */
-function parseTyped(text: string): number | null {
-  if (text.trim() === "") return null;
-  return parseNumber(text, currentFormats()) ?? Number.NaN;
-}
-
 function NumberValue({
   name,
   value,
@@ -1442,13 +1439,7 @@ function NumberValue({
   editable: boolean;
   onChange: (value: PropertyValue | undefined) => void;
 }) {
-  const shown =
-    value === undefined
-      ? ""
-      : formatLocaleNumber(value, currentFormats(), {
-          maximumFractionDigits: 10,
-          useGrouping: false,
-        });
+  const shown = value === undefined ? "" : editedNumber(value);
   const [draft, setDraft] = useState(shown);
   // Formatted ("450,00 €") until edited, where the plain number is typed.
   const [focused, setFocused] = useState(false);

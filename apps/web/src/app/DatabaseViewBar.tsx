@@ -59,6 +59,7 @@ import { type ComponentType, type ReactNode, useMemo, useState, useSyncExternalS
 import type * as Y from "yjs";
 import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
+import { editedNumber, parseTyped } from "./number-text.ts";
 import { useMembers } from "./people.ts";
 import { useWorkspace } from "./workspace.tsx";
 
@@ -327,21 +328,18 @@ export function FilterRow({
               </option>
             ))}
           </select>
+        ) : type === "number" ? (
+          <NumberInput
+            value={typeof value === "number" ? value : undefined}
+            onChange={(next) => onChange({ ...filter, value: next ?? "" })}
+          />
         ) : (
           <input
             aria-label={t("Value")}
             className={cn(selectClass, "w-32")}
             type={type === "date" ? "date" : "text"}
-            inputMode={type === "number" ? "decimal" : undefined}
             value={String(value)}
-            onChange={(event) => {
-              const text = event.target.value;
-              const n = Number(text.replace(",", "."));
-              onChange({
-                ...filter,
-                value: type === "number" && text.trim() && Number.isFinite(n) ? n : text,
-              });
-            }}
+            onChange={(event) => onChange({ ...filter, value: event.target.value })}
           />
         ))}
       <button
@@ -353,6 +351,35 @@ export function FilterRow({
         <X className="size-3.5" />
       </button>
     </div>
+  );
+}
+
+/**
+ * The number of a filter. The field keeps the text as typed: written again from the number
+ * at each key, it would lose the decimal separator (#914).
+ */
+function NumberInput({
+  value,
+  onChange,
+}: {
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      aria-label={t("Value")}
+      className={cn(selectClass, "w-32")}
+      inputMode="decimal"
+      value={draft ?? (value === undefined ? "" : editedNumber(value))}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const n = parseTyped(event.target.value);
+        // Not a number yet ("-", "1."): the filter keeps the last one.
+        if (!Number.isNaN(n)) onChange(n ?? undefined);
+      }}
+      onBlur={() => setDraft(null)}
+    />
   );
 }
 

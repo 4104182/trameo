@@ -418,7 +418,7 @@ function LanguagePicker({
         className="trameo-code-tool trameo-code-language"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Langage : ${label}`}
+        aria-label={t("Language: {{language}}", { language: label })}
         onClick={() => {
           setOpen((o) => !o);
           setActive(0);
