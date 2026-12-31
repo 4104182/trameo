@@ -14,7 +14,7 @@ import { PAGE_WIDTHS, type PageWidth } from "@trameo/workspace";
 import { LogOut, Settings2, Sparkles, Trash2, UserMinus, UsersRound, Workflow } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { AiWorkspaceSection } from "./ai-settings.tsx";
-import { api } from "./api.ts";
+import { answered, api } from "./api.ts";
 import { AutomationsSection } from "./automations.tsx";
 import { deletedWorkspacesKey } from "./DeletedWorkspaces.tsx";
 import { t } from "./i18n.ts";
@@ -63,7 +63,7 @@ export function CreateWorkspaceDialog({
   const [error, setError] = useState<string | null>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const { data, error } = await api.POST("/api/v1/workspaces", { body: { name } });
+    const { data, error } = await answered(api.POST("/api/v1/workspaces", { body: { name } }));
     if (error || !data) {
       setError(errorMessage(error));
       return;
@@ -165,10 +165,12 @@ export function WorkspaceDialog({
 
   const rename = async (event: FormEvent) => {
     event.preventDefault();
-    const { error } = await api.PATCH("/api/v1/workspaces/{workspace_id}", {
-      ...path,
-      body: { name },
-    });
+    const { error } = await answered(
+      api.PATCH("/api/v1/workspaces/{workspace_id}", {
+        ...path,
+        body: { name },
+      }),
+    );
     setRenameError(error ? errorMessage(error) : null);
     if (!error) await refresh();
   };
@@ -182,25 +184,31 @@ export function WorkspaceDialog({
   });
   const setMemberRole = async (userId: string, next: Role) =>
     changed(
-      await api.PATCH("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
-        params: { path: { workspace_id: workspace.id, user_id: userId } },
-        body: { role: next },
-      }),
+      await answered(
+        api.PATCH("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
+          params: { path: { workspace_id: workspace.id, user_id: userId } },
+          body: { role: next },
+        }),
+      ),
     );
   const setAutomations = async (userId: string, granted: boolean) =>
     changed(
-      await api.PUT("/api/v1/workspaces/{workspace_id}/members/{user_id}/automations", {
-        params: { path: { workspace_id: workspace.id, user_id: userId } },
-        body: { granted },
-      }),
+      await answered(
+        api.PUT("/api/v1/workspaces/{workspace_id}/members/{user_id}/automations", {
+          params: { path: { workspace_id: workspace.id, user_id: userId } },
+          body: { granted },
+        }),
+      ),
     );
   // A member granted "Manage automations" (#211) manages their own automations.
   const managesAutomations =
     owner || (members.data ?? []).some((m) => m.user_id === user.id && m.manages_automations);
   const remove = async (userId: string) => {
-    const result = await api.DELETE("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
-      params: { path: { workspace_id: workspace.id, user_id: userId } },
-    });
+    const result = await answered(
+      api.DELETE("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
+        params: { path: { workspace_id: workspace.id, user_id: userId } },
+      }),
+    );
     if (userId === user.id && !result.error) {
       // The workspace was left: back to the personal workspace.
       onOpenChange(false);
@@ -451,10 +459,12 @@ function HomeSetting({
             className="max-w-96"
             value={current}
             onChange={async (event) => {
-              const { error } = await api.PUT("/api/v1/workspaces/{workspace_id}/home", {
-                params: { path: { workspace_id: workspace.id } },
-                body: { page_id: event.target.value || null },
-              });
+              const { error } = await answered(
+                api.PUT("/api/v1/workspaces/{workspace_id}/home", {
+                  params: { path: { workspace_id: workspace.id } },
+                  body: { page_id: event.target.value || null },
+                }),
+              );
               setError(error ? errorMessage(error) : null);
               if (!error) await onChanged();
             }}
@@ -538,9 +548,11 @@ function DeleteWorkspace({
     event.preventDefault();
     if (!confirmed) return;
     setBusy(true);
-    const { error } = await api.DELETE("/api/v1/workspaces/{workspace_id}", {
-      params: { path: { workspace_id: workspace.id } },
-    });
+    const { error } = await answered(
+      api.DELETE("/api/v1/workspaces/{workspace_id}", {
+        params: { path: { workspace_id: workspace.id } },
+      }),
+    );
     setBusy(false);
     if (error) {
       setError(errorMessage(error));
