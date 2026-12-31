@@ -293,6 +293,33 @@ describe("changes that another tab of the device stored (#988)", () => {
     sync.destroy();
   });
 
+  it("keep the mark and the connection when the reading throws at once (#1052)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const sync = client({
+      persistence: () => ({
+        whenSynced: Promise.resolve(),
+        refresh: () => {
+          throw new DOMException("The database connection is closing.", "InvalidStateError");
+        },
+        destroy: () => {},
+      }),
+      unsentMark: () => "mark-1",
+    });
+    const page = sync.open("page-a");
+    await page.whenLoaded;
+    const sent = vi.fn();
+    page.onSent(sent);
+    sync.connect();
+    answer();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(FakeSocket.sockets).toHaveLength(1);
+    expect(sync.status).toBe("online");
+    expect(sent).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("sync: local copy not read again", expect.anything());
+    warn.mockRestore();
+    sync.destroy();
+  });
+
   it("keep the mark when the connection drops before they are sent", async () => {
     const shared = device();
     const sync = shared.tab();
