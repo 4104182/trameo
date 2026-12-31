@@ -74,7 +74,7 @@ Les personnes citées dans les pages (mentions, propriétés de type personne, c
 ## Limitations
 
 - Seul un propriétaire de l'espace peut l'exporter en entier.
-- Dans un export HTML, une base de données affichée dans une page devient un lien vers elle, le code n'est pas coloré, et les icônes qui ne sont ni des emojis ni des images sont laissées de côté. Trameo ne peut pas importer de nouveau un export HTML.
+- Dans un export HTML, une base de données affichée dans une page devient un lien vers elle, le code n'est pas coloré, les diagrammes sont remplacés par leur source, et les icônes qui ne sont ni des emojis ni des images sont laissées de côté. Trameo ne peut pas importer de nouveau un export HTML.
 - Dans un export Markdown, les bases de données sont exportées comme des pages avec un tableau, leurs lignes en sous-pages.
 - Une archive Trameo ne reprend pas les membres de l'espace et leurs rôles : invitez-les de nouveau. Elle ne reprend pas non plus les réglages de l'assistant de l'espace ni les conversations avec l'assistant.
 - Une archive faite par une version plus récente de Trameo peut être refusée par un serveur plus ancien : mettez-le d'abord à jour.

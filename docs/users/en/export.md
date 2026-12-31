@@ -74,7 +74,7 @@ People named in the pages (mentions, person properties, comments) are found agai
 ## Limitations
 
 - Only an owner of the workspace can export it whole.
-- In an HTML export, a database shown in a page becomes a link to it, code is not coloured, and the icons that are not emojis or images are left out. Trameo cannot import an HTML export again.
+- In an HTML export, a database shown in a page becomes a link to it, code is not coloured, diagrams are shown as their source, and the icons that are not emojis or images are left out. Trameo cannot import an HTML export again.
 - In a Markdown export, databases are exported as pages with a table, their rows as subpages.
 - A Trameo archive does not carry the members of the workspace and their roles: invite them again. Nor does it carry the assistant settings of the workspace and the conversations with the assistant.
 - An archive made by a newer version of Trameo may be refused by an older server: update it first.
