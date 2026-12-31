@@ -22,6 +22,7 @@ from pycrdt import Doc, Map, Text, XmlElement, XmlFragment, XmlText
 from trameo.blocks.content import fragment_to_json, insert_nodes, write_fragment
 from trameo.documents.properties import (
     PROP_PREFIX,
+    PROPERTY_ORDER,
     PropertyWriter,
     read_properties,
     root_entry,
@@ -48,7 +49,8 @@ Node = dict[str, Any]
 TEMPLATE_PARENT = "templateParent"
 PARENT_MACRO = re.compile(r"^\s*\{\{\s*parent\s*\}\}\s*$", re.IGNORECASE)
 VARIABLE = re.compile(r"\{\{\s*(date|time|title|author)\s*\}\}", re.IGNORECASE)
-TEMPLATE_KEYS = ("icon", "cover", "width", "description")
+# The order of the properties in the page (#396) goes with them.
+TEMPLATE_KEYS = ("icon", "cover", "width", "description", PROPERTY_ORDER)
 
 
 class OperationError(ValueError):
