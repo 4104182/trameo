@@ -578,12 +578,15 @@ class _Writers:
         self._unknown: set[UUID | None] = set()
         self._by_id: dict[UUID, set[UUID | None]] = {}
 
-    def add(self, writer: UUID | None, update: bytes | None) -> None:
-        if update is None:
+    def add(self, writer: UUID | None, written: bytes | frozenset[UUID] | None) -> None:
+        """`written`: the update, or the files it cites; without it, any id."""
+        if written is None:
             self._unknown.add(writer)
             return
-        for found in set(_WRITTEN_ID.findall(update)):
-            self._by_id.setdefault(UUID(found.decode()), set()).add(writer)
+        if isinstance(written, bytes):
+            written = frozenset(UUID(i.decode()) for i in _WRITTEN_ID.findall(written))
+        for attachment_id in written:
+            self._by_id.setdefault(attachment_id, set()).add(writer)
 
     def join(self, other: _Writers) -> None:
         """Adds those of a projection that failed."""
@@ -634,9 +637,11 @@ class ReferenceProjector:
     def notify(
         self, page_id: UUID, doc: Any, writer: UUID | None, update: bytes | None = None
     ) -> None:
-        """`doc`: the document, or the files it cites (a frozenset, from `extract`).
-        `update`: what `writer` changed; without it, they may have written any citation."""
-        self._writers.setdefault(page_id, _Writers()).add(writer, update)
+        """`doc`: the document, or the files `writer` cites in it (a frozenset, from
+        `extract`). `update`: what `writer` changed; with a document and no update, they may
+        have written any citation."""
+        writers = self._writers.setdefault(page_id, _Writers())
+        writers.add(writer, doc if update is None and isinstance(doc, frozenset) else update)
         if isinstance(doc, frozenset):
             self._debouncer.put_if_absent(page_id, doc)
         else:

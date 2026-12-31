@@ -501,6 +501,42 @@ async def test_a_batch_with_one_unauthorized_writer_grants_nothing(
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("listed", [True, False], ids=["listed", "not listed"])
+async def test_a_list_of_files_speaks_for_these_files_only(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+    listed: bool,
+) -> None:
+    services = _services(app)
+    first, second = [
+        uuid.UUID((await _upload(client, alice, content=PNG + n)).json()["id"])
+        for n in (b"a", b"b")
+    ]
+    bob = await make_account()
+    page = uuid.UUID(await attach_page(migrated, bob.workspace_id))
+    doc = _page_doc(
+        {"type": "image", "attrs": {"fileId": str(first), "name": "a.png"}},
+        {"type": "image", "attrs": {"fileId": str(second), "name": "b.png"}},
+    )
+    # The id is not written in one piece in what Bob sends.
+    update = doc.get_update().replace(str(second).encode(), str(second).upper().encode())
+    services.references.delay = 0.05
+    try:
+        cited = frozenset({first, second} if listed else {first})
+        services.references.notify(page, cited, uuid.UUID(alice.user_id))
+        services.references.notify(page, doc, uuid.UUID(bob.user_id), update)
+        await services.references.flush()
+    finally:
+        services.references.delay = 2.0
+    assert await page_refs(services, page) == {first, second}
+    granted = await services.files.granted_refs(page)
+    assert (second in granted) == listed
+
+
+@pytest.mark.db
 @pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "waiting"])
 @pytest.mark.parametrize("settled", [True, False], ids=["in the tree", "not in the tree yet"])
 async def test_a_list_read_earlier_does_not_replace_the_document(
