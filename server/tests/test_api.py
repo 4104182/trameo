@@ -12,10 +12,12 @@ from tests.conftest import Account
 pytestmark = pytest.mark.db
 
 # The last revision; the tests below rewind a database past what it adds.
-HEAD = "0019_reading_list"
+HEAD = "0020_workspace_erasure"
+# What 0020_workspace_erasure adds, undone: as 0019_reading_list left it.
+AFTER_0019 = ("ALTER TABLE workspaces DROP COLUMN erasing_at",)
 # What 0019_reading_list adds, undone: as 0018_automation_buttons left it (`api_tokens` keeps
 # its wider check, which the migration replaces).
-AFTER_0018 = ("ALTER TABLE pages DROP COLUMN saved_at",)
+AFTER_0018 = (*AFTER_0019, "ALTER TABLE pages DROP COLUMN saved_at")
 # What 0010_ai_guidelines to 0018_automation_buttons add, undone: as 0009_page_in_trash
 # left it.
 AFTER_0009 = (
