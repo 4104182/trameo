@@ -68,6 +68,36 @@ function absolute(address: string | null | undefined, base: string): string | nu
   }
 }
 
+/** What Markdown cannot write inside a link: a block, or an image, written as a block. */
+const APART =
+  "img, address, article, aside, blockquote, details, div, dl, dd, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, ul, iframe, embed, video, audio";
+
+/** Moves the link of a card onto each of its texts, its images beside them (#974). */
+function linkTexts(link: Element, within: Element): void {
+  let run: ChildNode[] = [];
+  const close = () => {
+    if (run.some((node) => node.textContent?.trim())) {
+      const part = link.cloneNode(false) as Element;
+      run[0]?.before(part);
+      part.append(...run);
+    }
+    run = [];
+  };
+  for (const node of [...within.childNodes]) {
+    const apart =
+      node.nodeType === 1 &&
+      ((node as Element).matches(APART) || (node as Element).querySelector(APART) !== null);
+    if (!apart) {
+      run.push(node);
+      continue;
+    }
+    close();
+    linkTexts(link, node as Element);
+  }
+  close();
+  if (within === link) link.replaceWith(...link.childNodes);
+}
+
 export function toMarkdown(
   body: HTMLElement,
   base: string,
@@ -91,10 +121,14 @@ export function toMarkdown(
     const link = image.closest("a");
     if (link && !link.textContent?.trim()) link.replaceWith(...link.childNodes);
   }
+  // Lines of code that end with `<br>`: the text alone, read below, would join them (#973).
+  for (const end of [...body.querySelectorAll("pre br")]) end.replaceWith("\n");
   for (const link of body.querySelectorAll("a[href]")) {
     const href = absolute(link.getAttribute("href"), base);
-    if (href && /^(https?|mailto|tel):/i.test(href)) link.setAttribute("href", href);
-    else link.removeAttribute("href");
+    if (href && /^(https?|mailto|tel):/i.test(href)) {
+      link.setAttribute("href", href);
+      if (link.querySelector(APART)) linkTexts(link, link);
+    } else link.removeAttribute("href");
   }
   // A video or another page shown in this one: a link to it.
   for (const frame of [...body.querySelectorAll("iframe, embed, video, audio")]) {

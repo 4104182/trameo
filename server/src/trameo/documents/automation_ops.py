@@ -32,7 +32,11 @@ from trameo.documents.tree import (
     CONTENT,
     META,
     PAGES,
+    READ_AT,
+    SAVED_AT,
+    SAVED_URL,
     SCHEMA_VERSION,
+    SCRATCHPAD,
     SYNCED_KIND,
     TAG_COLORS,
     TAG_PREFIX,
@@ -491,7 +495,8 @@ def change_tags(
 
 
 def move_page(root: Doc[Any], page_id: UUID, parent: UUID | None) -> bytes | None:
-    """Moves a page last under a folder or page (None: the root); never under itself."""
+    """Moves a page last under a folder or page (None: the root); never under itself. A note
+    of the scratchpad or an item of the reading list becomes an ordinary page (ADR 0060)."""
     nodes = {n.id: n for n in read_tree(root)}
     if page_id not in nodes:
         raise OperationError("The page does not exist.")
@@ -523,6 +528,9 @@ def move_page(root: Doc[Any], page_id: UUID, parent: UUID | None) -> bytes | Non
         if entry.get("parent") != target:
             entry["parent"] = target
         entry["order"] = order_after(last)
+        for key in (SCRATCHPAD, SAVED_URL, SAVED_AT, READ_AT):
+            if key in entry:
+                del entry[key]
 
     _, update = _changes(root, change)
     return update

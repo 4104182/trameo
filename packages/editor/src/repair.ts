@@ -52,9 +52,10 @@ function missing(
   type: NodeType,
   children: Fragment,
   schema: Schema,
-  bareTable: boolean,
+  parent: unknown,
 ): { index: number; nodes: Fragment } | null {
-  if (type === schema.nodes.tableRow && bareTable) {
+  // Only a row without cells makes the whole table be read (#1004).
+  if (type === schema.nodes.tableRow && !children.childCount && isBareTable(parent)) {
     const cell = schema.nodes.tableCell?.createAndFill();
     return cell ? { index: 0, nodes: Fragment.from(cell) } : null;
   }
@@ -97,8 +98,7 @@ function complete(containers: Iterable<Container>, fragment: Y.XmlFragment, sche
     if (root && container.length === 0) continue;
     const type = root ? schema.topNodeType : schema.nodes[(container as Y.XmlElement).nodeName];
     const children = type && !type.isLeaf ? childrenOf(container, schema) : null;
-    const found =
-      type && children ? missing(type, children, schema, isBareTable(container.parent)) : null;
+    const found = type && children ? missing(type, children, schema, container.parent) : null;
     if (found) pending.push({ container, ...found });
   }
   if (pending.length === 0) return 0;
