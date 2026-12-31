@@ -35,6 +35,7 @@
   "Audio": "Audio",
   "automation": "automatisation",
   "Automation": "Automatisation",
+  "Background: {{color}}": "Fond : {{color}}",
   "bars": "barres",
   "Bars, lines, a pie or a key figure from a database": "Barres, lignes, secteurs ou chiffre clé d'une base de données",
   "Blocks side by side": "Des blocs côte à côte",
