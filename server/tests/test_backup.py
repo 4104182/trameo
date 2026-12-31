@@ -572,6 +572,19 @@ async def test_backups_api(
         get_settings.cache_clear()
 
 
+@pytest.mark.parametrize("url", ["https://[alerts.example/hook", "https://alerts.example:port/"])
+async def test_a_malformed_webhook_does_not_prevent_the_email(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, url: str
+) -> None:
+    mails: list[str] = []
+    config = AlertConfig(webhook_url=url, email="admin@example.org", smtp_host="smtp.example.org")
+    notifier = Notifier(config)
+    monkeypatch.setattr(notifier, "_mail", lambda title, message: mails.append(title))
+    assert await notifier.send("Backup failed", "Detail", "problem") == ["email"]
+    assert mails == ["Backup failed"]
+    assert "webhook alert failed" in caplog.text
+
+
 async def test_email_alert(monkeypatch: pytest.MonkeyPatch) -> None:
     import smtplib
 
