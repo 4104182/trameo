@@ -613,6 +613,12 @@ async function shoot(page, lang, t, data) {
   await save("workspace-home");
   await home.selectOption("");
   await until("home page cleared", async () => (await home.inputValue()) === "");
+  // The width of its new pages (#1039), chosen then set back.
+  const defaultWidth = settings.getByLabel(t("Default page width"));
+  for (const width of ["wide", "narrow"]) {
+    await defaultWidth.selectOption(width);
+    await until("default width kept", async () => (await defaultWidth.inputValue()) === width);
+  }
   await settings.getByRole("button", { name: t("Delete the workspace…") }).click();
   await settings.getByLabel(t("Type the name of the workspace to confirm")).fill(workspaceName);
   await settings
@@ -754,6 +760,22 @@ async function shoot(page, lang, t, data) {
       .click();
     await own.getByRole("menuitem", { name: t("My account") }).click();
     const account = own.getByRole("dialog", { name: t("My account") });
+
+    // Width of the new pages of the journal and of the lists (#1039).
+    await account.getByRole("tab", { name: t("Display") }).click();
+    const widths = account.getByRole("group", { name: t("Width of new pages") });
+    await widths.getByLabel(t("Journal")).selectOption("wide");
+    await until(
+      "journal width kept",
+      async () => (await widths.getByLabel(t("Journal")).inputValue()) === "wide",
+    );
+    await widths.scrollIntoViewIfNeeded();
+    await widths.getByLabel(t("Reading list")).scrollIntoViewIfNeeded();
+    await own.evaluate(() => document.activeElement?.blur());
+    await own.mouse.move(VIEWPORT.width - 10, VIEWPORT.height - 10);
+    await settle(own);
+    await own.screenshot({ path: join(out, "account-page-width.png") });
+    console.log(`  ${lang}/images/account-page-width.png`);
 
     // The devices where the account is signed in (#148): a phone and a laptop besides.
     for (const userAgent of [PHONE_AGENT, LAPTOP_AGENT]) {

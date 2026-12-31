@@ -158,7 +158,9 @@ def test_manifest_checks() -> None:
         assert caught.value.code == code
 
 
-async def _export_trameo(client: httpx.AsyncClient, account: Account, workspace_id: str) -> bytes:
+async def _export_trameo(
+    client: httpx.AsyncClient, account: Account, workspace_id: str, pages: int = 4, files: int = 1
+) -> bytes:
     services = client._transport.app.state.services  # type: ignore[attr-defined]
     response = await client.post(
         f"/api/v1/workspaces/{workspace_id}/exports?format=trameo", headers=account.headers
@@ -187,8 +189,8 @@ async def _export_trameo(client: httpx.AsyncClient, account: Account, workspace_
     assert [j["id"] for j in listed.json()] == [job["id"]]
     status = listed.json()[0]
     assert status["status"] == "done", status
-    assert status["report"]["pages"] == 4
-    assert status["report"]["files"] == 1
+    assert status["report"]["pages"] == pages
+    assert status["report"]["files"] == files
     archive = await client.get(f"/api/v1/exports/{job['id']}/archive", headers=account.headers)
     assert archive.status_code == 200
     assert ".trameo" in archive.headers["content-disposition"]

@@ -17,6 +17,10 @@ Un modèle se modifie comme n'importe quelle page. Un bandeau en haut indique «
 - Sur une page vide, sous le contenu, **Partir d'un modèle :** propose les premiers modèles ; **Tous les modèles…** les affiche tous.
 - Dans un dossier dont le **Modèle des nouvelles pages** est réglé, chaque nouvelle page part de lui ([Dossiers](organize/folders.md#modèle-des-nouvelles-pages)). Sur le dossier **Journal**, chaque nouveau jour reçoit ainsi sa mise en page ([Journal](organize/journal.md#un-modèle-pour-chaque-jour)).
 
+### Largeur des pages
+
+Sur un modèle, **Largeur de la page** dans **Actions sur la page** donne aussi la largeur des pages créées depuis lui. Avec **Largeur par défaut**, le modèle s'en remet aux réglages de l'espace et de votre compte ([Largeur de la page](pages.md#largeur-de-la-page)).
+
 ## Appliquer un modèle à une page
 
 Dans **Actions sur la page** d'une page, choisissez **Appliquer un modèle…**, puis le modèle. Les propriétés du modèle qui manquent à la page sont ajoutées ; celles de la page gardent leur valeur. Si la page a déjà du contenu, choisissez ce qu'il devient :

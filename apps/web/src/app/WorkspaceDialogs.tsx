@@ -10,6 +10,7 @@ import {
   SettingsDialog,
   type SettingsTab,
 } from "@trameo/ui";
+import { PAGE_WIDTHS, type PageWidth } from "@trameo/workspace";
 import { LogOut, Settings2, Sparkles, Trash2, UserMinus, UsersRound, Workflow } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { AiWorkspaceSection } from "./ai-settings.tsx";
@@ -18,6 +19,7 @@ import { AutomationsSection } from "./automations.tsx";
 import { deletedWorkspacesKey } from "./DeletedWorkspaces.tsx";
 import { t } from "./i18n.ts";
 import { navigate } from "./navigation.ts";
+import { widthLabel } from "./page-width.tsx";
 import { errorMessage, useUser } from "./session.tsx";
 import {
   OFFERED_ROLES,
@@ -237,6 +239,7 @@ export function WorkspaceDialog({
           </form>
           <FormError>{renameError}</FormError>
           <HomeSetting workspace={workspace} onChanged={refresh} />
+          <PageWidthSetting workspace={workspace} onChanged={refresh} />
           {!workspace.personal && (
             <DeleteWorkspace
               workspace={workspace}
@@ -463,6 +466,50 @@ function HomeSetting({
             {pages.data?.map((page) => (
               <option key={page.id} value={page.id}>
                 {page.title || t("Untitled")}
+              </option>
+            ))}
+          </Select>
+          <FormError>{error}</FormError>
+        </>
+      )}
+    </Field>
+  );
+}
+
+/** The width of the new pages (#1039), chosen by an owner. */
+function PageWidthSetting({
+  workspace,
+  onChanged,
+}: {
+  workspace: WorkspaceInfo;
+  onChanged: () => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Field
+      label={t("Default page width")}
+      hint={t(
+        "Given to the pages created from now on, unless their template has a width of its own. The other pages keep theirs.",
+      )}
+    >
+      {(props) => (
+        <>
+          <Select
+            {...props}
+            className="max-w-96"
+            value={workspace.default_page_width}
+            onChange={async (event) => {
+              const { error } = await api.PUT("/api/v1/workspaces/{workspace_id}/page-width", {
+                params: { path: { workspace_id: workspace.id } },
+                body: { width: event.target.value as PageWidth },
+              });
+              setError(error ? errorMessage(error) : null);
+              if (!error) await onChanged();
+            }}
+          >
+            {PAGE_WIDTHS.map((width) => (
+              <option key={width} value={width}>
+                {widthLabel[width]}
               </option>
             ))}
           </Select>

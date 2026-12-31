@@ -58,9 +58,17 @@ Les alias sont d'autres noms de la page : la recherche la trouve par eux, et ils
 
 ## Largeur de la page
 
-Dans **Actions sur la page**, **Largeur de la page** règle la largeur du contenu : **Étroite** (par défaut), **Large** ou **Pleine largeur**.
+Dans **Actions sur la page**, **Largeur de la page** règle la largeur du contenu : **Étroite**, **Large** ou **Pleine largeur**.
 
 ![La largeur de la page, dans les actions sur la page](images/page-width.png)
+
+Une nouvelle page prend sa largeur à sa création, du premier de ces réglages qui en donne une :
+
+1. son [modèle](templates.md#largeur-des-pages) ;
+2. pour une page du [journal](organize/journal.md), du [scratchpad](organize/scratchpad.md) ou de la [liste « À lire »](organize/reading-list.md), la largeur que vous avez choisie dans **Mon compte** ([Langue, région et formats](getting-started.md#langue-région-et-formats)) ;
+3. la **Largeur des pages par défaut** de l'espace ([Espaces et partage](workspaces-and-sharing.md)) : **Étroite**, sauf si un propriétaire l'a changée.
+
+Changer un de ces réglages ensuite ne change pas les pages déjà créées. Une page garde sa largeur quand vous la déplacez, y compris vers un autre espace.
 
 ## Verrouiller une page
 

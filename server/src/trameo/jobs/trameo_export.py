@@ -119,6 +119,7 @@ async def write_trameo_archive(
                 documents=tuple(documents),
                 files=tuple(ArchivedFile(str(f.id), f.name, f.media_type, f.size) for f in stored),
                 people=tuple(await _people(exporter, workspace_id)),
+                default_page_width=await exporter.page_width(workspace_id),
             )
             out.writestr(MANIFEST, _json(manifest.as_json()), zipfile.ZIP_DEFLATED)
         os.replace(name, target)

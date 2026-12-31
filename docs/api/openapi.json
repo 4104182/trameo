@@ -1815,6 +1815,54 @@
             "type": "integer",
             "title": "Scratchpad Days",
             "default": 7
+          },
+          "journal_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Width"
+          },
+          "scratchpad_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratchpad Width"
+          },
+          "reading_list_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading List Width"
           }
         },
         "type": "object",
@@ -2397,6 +2445,17 @@
             ],
             "title": "Home Page Id",
             "description": "The page Home opens (#99); None: the first page."
+          },
+          "default_page_width": {
+            "type": "string",
+            "enum": [
+              "narrow",
+              "wide",
+              "full"
+            ],
+            "title": "Default Page Width",
+            "description": "Width given to the new pages (#1039).",
+            "default": "narrow"
           }
         },
         "type": "object",

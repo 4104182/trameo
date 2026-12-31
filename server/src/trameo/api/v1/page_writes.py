@@ -239,7 +239,7 @@ async def create(
     """Creates a page, from a template if one is given, with Markdown content and property
     values. `[[Title]]` links point to the pages of the workspace with that title, and
     `[label](/p/<id>)` to the page with that id."""
-    await require(services, user, workspace_id, "write")
+    workspace, _ = await require(services, user, workspace_id, "write")
     for other in (body.parent_id, body.template_id):
         if other is not None:
             page = await services.documents.get_page(other)
@@ -265,6 +265,7 @@ async def create(
             template_id=body.template_id,
             created_by=user.user.id,
             variables=await _variables(services, user, body.title),
+            width=workspace.default_page_width,
         )
         blocks = (
             await template_blocks(

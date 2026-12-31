@@ -490,6 +490,7 @@ class Importer:
             plan.collections,
             created_by=job.user_id,
             synced=[synced.id for synced in plan.synced],
+            default_width=workspace.default_page_width,
         )
         await services.hub.apply_server_update(workspace.root_doc_id, update, job.user_id or NOBODY)
         await services.projector.flush()

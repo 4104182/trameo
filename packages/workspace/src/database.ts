@@ -65,7 +65,7 @@ export function createRow(
  * the columns; its values are kept in the database document like a row's.
  */
 export function createRowTemplate(root: Y.Doc, db: Y.Doc, databaseId: string, title = ""): string {
-  const id = createRow(root, db, databaseId, { title });
+  const id = createRow(root, db, databaseId, { title, width: "narrow" });
   root.transact(() => (pagesOf(root).get(id) as Y.Map<unknown>).set(TEMPLATE, true));
   return id;
 }

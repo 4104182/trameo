@@ -93,6 +93,7 @@ pages: Y.Map<itemId, Y.Map>
   icon       string | null   emoji, or native icon "icon:<name>[:<color>]" (ADR 0011)
   cover      object          cover { fileId, name, position } | { url, position } (ADR 0015)
   description string         short text under the title (ADR 0024)
+  width      string          narrow | wide | full, given when the page is created (#1039); absent: narrow, or wide for a database
   locked     true            read-only until unlocked (absent = unlocked, ADR 0024)
   aliases    [string]        other names of the page: search and `[[` links (ADR 0024)
   listView   object          columns, sort and filters of a folder (ADR 0025)

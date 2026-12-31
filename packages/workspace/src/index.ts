@@ -161,8 +161,10 @@ export {
   setIcon,
   setLocked,
   setPageWidth,
+  setWorkspacePageWidth,
   titleText,
   trashPage,
+  workspacePageWidth,
 } from "./ops.ts";
 export {
   clampListLimit,

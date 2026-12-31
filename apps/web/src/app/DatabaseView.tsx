@@ -1061,7 +1061,7 @@ export function DatabaseView({
               {editable && (
                 <>
                   <MenuSeparator />
-                  <PageWidthChoice doc={root} id={databaseId} width={record.width} />
+                  <PageWidthChoice doc={root} record={record} />
                   <MenuSeparator />
                   <AiAccessChoice doc={root} tree={tree} id={databaseId} />
                   <MenuItem icon={Copy} onSelect={() => void duplicateAndOpen(root, databaseId)}>

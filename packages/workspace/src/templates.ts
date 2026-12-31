@@ -14,7 +14,7 @@
  */
 import * as Y from "yjs";
 import { COVER } from "./covers.ts";
-import { type CreatePageOptions, createPage } from "./ops.ts";
+import { type CreatePageOptions, createPage, workspacePageWidth } from "./ops.ts";
 import { PROP_PREFIX } from "./properties.ts";
 import { CONTENT_TEMPLATE } from "./row-template.ts";
 import {
@@ -124,7 +124,8 @@ export function setTemplateParent(
 /**
  * Copies the attributes of a template and of its ancestors onto a page. A new page takes
  * them from the top down (a child's own values win); applied to a page (`merge`), from the
- * template up, filling what is still missing.
+ * template up, filling what is still missing. A width that the page got from the setting
+ * of the workspace was not chosen: the template's replaces it (#1039).
  */
 export function copyTemplateChain(
   doc: Y.Doc,
@@ -136,13 +137,18 @@ export function copyTemplateChain(
   const chain = templateChain(tree, templateId);
   const order = merge ? [...chain].reverse() : chain;
   doc.transact(() => {
+    const to = entryOf(doc, toId);
+    const width = to.get("width");
+    const given = merge && width !== "narrow" && width === workspacePageWidth(doc);
+    if (given) to.delete("width");
     for (const id of order) copyTemplateAttributes(doc, id, toId, merge);
+    if (given && !to.has("width")) to.set("width", width);
   });
 }
 
-/** A new, empty template. */
+/** A new, empty template. It has no width of its own until one is chosen (#1039). */
 export function createTemplate(doc: Y.Doc, title = ""): string {
-  const id = createPage(doc, { title });
+  const id = createPage(doc, { title, width: "narrow" });
   doc.transact(() => entryOf(doc, id).set(TEMPLATE, true));
   return id;
 }
