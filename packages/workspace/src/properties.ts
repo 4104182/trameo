@@ -243,7 +243,7 @@ const MAX_READ_PROPERTIES = 2 * MAX_PROPERTIES;
 /** Formulas of a cycle followed before giving up. */
 const MAX_CYCLE = 32;
 export const MAX_PROPERTY_NAME = 80;
-const MAX_OPTIONS = 200;
+export const MAX_OPTIONS = 200;
 /** Options read in a document, as for the definitions above. */
 const MAX_READ_OPTIONS = 2 * MAX_OPTIONS;
 export const MAX_TEXT_VALUE = 2000;
