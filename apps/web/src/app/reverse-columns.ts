@@ -15,6 +15,7 @@ import {
   rollupView,
 } from "@trameo/workspace";
 import { useMemo } from "react";
+import { useMoment } from "./moment.ts";
 import { usePageTitles } from "./page-titles.ts";
 import { useMembers } from "./people.ts";
 import { useDocuments } from "./sync.ts";
@@ -31,6 +32,8 @@ export function useReverseColumns<V extends RawValues>(
   const members = useMembers();
   const titles = usePageTitles();
   const sources = useDocuments([...reverseSources(columns), ...rollupTargets(columns)]);
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   return useMemo(() => {
     if (!columns.properties.some((p) => p.type === "reverseRelation" || p.type === "rollup")) {
       return { columns, values };
@@ -67,5 +70,5 @@ export function useReverseColumns<V extends RawValues>(
       .map((p) => computed.get(p.id) ?? p);
     return { columns: new PropertySnapshot(shown), values: merged as unknown as V };
     // `sources.docs` is a new map on each change of a source document.
-  }, [databaseId, columns, values, tree, sources.docs, members, titles]);
+  }, [databaseId, columns, values, tree, sources.docs, members, titles, moment]);
 }

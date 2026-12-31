@@ -115,21 +115,24 @@ The PostgreSQL account must be able to create a database. It can with the `postg
 
 A backup on the same disk protects neither from a failure of that disk, nor from theft, nor from fire. _Copy the `backups` volume elsewhere_, every day, after the time of the backup.
 
-Its content suits an incremental copy: dated folders and files that never change. A few ways:
+Copy two other things with it, which no backup holds (section 1): the `modules` volume, when modules are installed, and the `.env` file. This file holds keys: keep its copy in a safe place, apart from the backups.
+
+The content of the `backups` volume suits an incremental copy: dated folders and files that never change. A few ways:
 
 - restic or borg to another server or an object storage (S3, B2…), with encryption;
 - rsync to a NAS:
 
   ```bash
   rsync -a --delete /var/lib/docker/volumes/trameo_backups/_data/ nas:/backups/trameo/
+  rsync -a --delete /var/lib/docker/volumes/trameo_modules/_data/ nas:/backups/trameo-modules/
   ```
 
 - mount a network share as the `backups` volume in `docker-compose.yml`.
 
-The path of the volume depends on the Docker installation:
+The paths of the volumes depend on the Docker installation:
 
 ```bash
-docker volume inspect trameo_backups --format '{{ .Mountpoint }}'
+docker volume inspect trameo_backups trameo_modules --format '{{ .Mountpoint }}'
 ```
 
 ## 5. Encrypting the backups

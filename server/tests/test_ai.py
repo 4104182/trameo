@@ -281,6 +281,23 @@ def _endpoint(provider: Any, handler: Any, base: str = "https://api.test") -> En
     return Endpoint(provider, base, KEY, client)
 
 
+@pytest.mark.parametrize(
+    "delta",
+    [
+        "text",
+        {"tool_calls": 3},
+        {"tool_calls": [{"index": 0, "function": ["search"]}]},
+        {"tool_calls": [{"index": 0, "function": "search"}]},
+    ],
+)
+async def test_a_malformed_answer_is_a_bad_answer(delta: Any) -> None:
+    answer = _sse((None, {"choices": [{"delta": delta}]}), (None, "[DONE]"))
+    endpoint = _endpoint("custom", lambda _: httpx.Response(200, content=answer))
+    with pytest.raises(ProviderError) as caught:
+        await _collect(endpoint)
+    assert caught.value.reason == "bad_answer"
+
+
 async def test_anthropic_stream_and_models() -> None:
     seen: list[httpx.Request] = []
 

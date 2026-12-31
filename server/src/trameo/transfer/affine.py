@@ -92,6 +92,11 @@ def _props(block: dict[str, Any]) -> dict[str, Any]:
     return _dict(block.get("props"))
 
 
+def _children(block: dict[str, Any]) -> list[Any]:
+    children = block.get("children")
+    return children if isinstance(children, list) else []
+
+
 def _color(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
@@ -230,7 +235,7 @@ class Snapshot:
     def document(self, root: dict[str, Any]) -> list[Node]:
         out: list[Node] = []
         boards: list[Node] = []
-        for child in root.get("children") or []:
+        for child in _children(root):
             if not isinstance(child, dict):
                 self.c.warn(tr("An unreadable AFFiNE block was left out"), once="unreadable")
                 continue
@@ -239,7 +244,7 @@ class Snapshot:
                 # The whiteboard comes first in AFFiNE; here, after the page.
                 boards.extend(self.surface(child))
             elif flavour == "affine:note":
-                out.extend(self.blocks(child.get("children") or []))
+                out.extend(self.blocks(_children(child)))
             else:
                 out.extend(self.blocks([child]))
         if boards:
@@ -751,14 +756,17 @@ class Snapshot:
         # Blocks placed on the canvas: free text, frames, images, embeds.
         placed: list[Node] = []
         frames: list[str] = []
-        for child in block.get("children") or []:
+        for child in _children(block):
+            if not isinstance(child, dict):
+                self.c.warn(tr("An unreadable AFFiNE block was left out"), once="unreadable")
+                continue
             flavour = child.get("flavour")
             if flavour == "affine:frame":
                 title = _plain(_props(child).get("title"))
                 if title:
                     frames.append(title)
             elif flavour == "affine:edgeless-text":
-                placed.extend(self.blocks(child.get("children") or []))
+                placed.extend(self.blocks(_children(child)))
             else:
                 placed.extend(self.blocks([child]))
         if not elements and not frames:

@@ -70,6 +70,8 @@ NUMBER_FORMATS = (
     "PLN",
 )
 PROP_PREFIX = "prop:"
+# Page entry key: the order of its properties, ids (#396, mirror of `property-order.ts`).
+PROPERTY_ORDER = "propOrder"
 PROPERTY_TYPES = (
     "text",
     "number",
@@ -316,7 +318,7 @@ class LinkedColumns:
     # Valid reverse relation column id → name shown (after the source database).
     names: Mapping[str, str] = field(default_factory=dict)
     # Row id → column id → value: ids of the source rows linking to the row (reverse
-    # relation), or the result of a rollup.
+    # relation), or the result of a rollup (`PAST_LIMIT`: a linked formula has none).
     values: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     # Rollup column id → its type or error; a rollup missing here (linked database not
     # loaded) is not shown.
@@ -672,6 +674,14 @@ def first_by_name(props: Iterable[PropertyDef]) -> dict[str, PropertyDef]:
     return found
 
 
+class _PastLimit:
+    """Value of a rollup that has none because the formula of a linked row is past a limit
+    (`PAST_LIMIT` in TS): shown empty, and the formulas that read it are in error (#1059)."""
+
+
+PAST_LIMIT = _PastLimit()
+
+
 class ValueReader:
     """Reads the values of pages carrying the same properties (`database_columns`), whose
     formulas are parsed and put in order once, however many pages are read. What they
@@ -682,6 +692,8 @@ class ValueReader:
         self.props = props
         self._work = 0
         self._text = 0
+        # The formulas of the last page read by `values` that are past a limit.
+        self.past_limit: frozenset[str] = frozenset()
         self._stored = [p for p in props if p.type != "formula"]
         self._linked = [p for p in props if p.type in LINKED_TYPES]
         self._by_name = first_by_name(props)
@@ -731,6 +743,8 @@ class ValueReader:
             target = self._by_name.get(clean_property_name(name).lower())
             if target is None:
                 raise formula.FormulaError("property", name)
+            if values.get(target.id) is PAST_LIMIT:
+                raise formula.FormulaError("length")
             if target.type != "formula":
                 return _formula_input(target, values.get(target.id), people or {}, titles)
             # Formulas are computed after those they read: only a cycle goes deep.
@@ -778,8 +792,15 @@ class ValueReader:
         if self._parsed:
             title = stamps.get("title") if stamps is not None else None
             text = str(title)[:MAX_TITLE] if isinstance(title, Text | str) else ""
-            for prop_id, result in self.formulas(values, text, people, titles=titles).items():
+            results = self.formulas(values, text, people, titles=titles)
+            for prop_id, result in results.items():
                 values[prop_id] = None if result.error else formula_output(result.value)
+            self.past_limit = frozenset(
+                i for i, r in results.items() if r.error is not None and r.error.code == "length"
+            )
+        for prop in self._linked:
+            if values[prop.id] is PAST_LIMIT:
+                values[prop.id] = None
         return values
 
 
