@@ -37,6 +37,14 @@ Moment = Annotated[AwareDatetime, AfterValidator(_in_calendar)]
 _SUSPECT: Final = re.compile(rb"\\u0000|\\u[dD][89a-fA-F]|\xed[\xa0-\xbf]|NaN|Infinity")
 
 
+# Routes that remove these characters themselves: from the name of a file sent or imported,
+# and from a run made on a device, which would otherwise be lost.
+_CLEANED: Final = {
+    "query": {"uploadFile", "startImport", "importWorkspace", "saveReadingImage"},
+    "body": {"sendButtonDeviceRun"},
+}
+
+
 def _refused(value: str) -> str | None:
     if "\0" in value:
         return "a null character"
@@ -60,7 +68,7 @@ def _problems(value: Any) -> Iterator[str]:
         elif isinstance(item, dict):
             waiting += item.keys()
             waiting += item.values()
-        elif isinstance(item, list):
+        elif isinstance(item, list | tuple):
             waiting += item
 
 
@@ -76,14 +84,17 @@ def _check(place: str, value: Any) -> None:
 async def check_values(request: Request) -> None:
     """Refuses (422) the texts and numbers above, before the route reads them. The content of
     an uploaded file is not read."""
+    route = request.scope.get("route")
+    operation = getattr(route, "operation_id", None)
     _check("path", list(request.path_params.values()))
-    _check("query", [part for pair in request.query_params.multi_items() for part in pair])
-    if getattr(request.scope.get("route"), "body_field", None) is None:
+    if operation not in _CLEANED["query"]:
+        _check("query", request.query_params.multi_items())
+    if getattr(route, "body_field", None) is None or operation in _CLEANED["body"]:
         return
     # Read already by FastAPI, which kept it: as a form, or as bytes.
     form = getattr(request, "_form", None)
     if isinstance(form, FormData):
-        _check("body", [part for pair in form.multi_items() for part in pair])
+        _check("body", form.multi_items())
         return
     raw = getattr(request, "_body", b"")
     if _SUSPECT.search(raw):

@@ -25,6 +25,9 @@ async def test_texts_in_bodies(client: httpx.AsyncClient, alice: Account, bad: s
     for response in (
         await _send(client, "POST", "/api/v1/auth/login", None, signed_out),
         await _send(client, "POST", "/api/v1/auth/login", None, password),
+        await _send(
+            client, "POST", "/api/v1/auth/device", None, password[:-1] + f', "device": "{bad}"}}'
+        ),
         await _send(client, "POST", "/api/v1/workspaces", alice, f'{{"name": "{bad}"}}'),
         await _send(client, "PATCH", "/api/v1/me", alice, f'{{"name": "{bad}"}}'),
         await _send(
