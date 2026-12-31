@@ -15,7 +15,7 @@ from typing import Protocol
 
 from trameo.core.disk import Room
 
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 CHUNK = 1024 * 1024
 
 
@@ -58,7 +58,7 @@ class LocalStorage:
         self._blobs.mkdir(parents=True, exist_ok=True)
 
     def path(self, sha256: str) -> Path:
-        if not _SHA256.match(sha256):
+        if not isinstance(sha256, str) or not _SHA256.fullmatch(sha256):
             raise ValueError("invalid digest")
         return self._blobs / sha256[:2] / sha256[2:4] / sha256
 
@@ -102,7 +102,7 @@ class LocalStorage:
         if not self._blobs.is_dir():
             return
         for path in self._blobs.glob("*/*/*"):
-            if _SHA256.match(path.name):
+            if _SHA256.fullmatch(path.name):
                 yield path.name
 
     def clean_staging(self, older_than: float) -> int:
