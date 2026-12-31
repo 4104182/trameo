@@ -585,6 +585,12 @@ class _Writers:
         for found in set(_WRITTEN_ID.findall(update)):
             self._by_id.setdefault(UUID(found.decode()), set()).add(writer)
 
+    def join(self, other: _Writers) -> None:
+        """Adds those of a projection that failed."""
+        self._unknown |= other._unknown
+        for attachment_id, writers in other._by_id.items():
+            self._by_id.setdefault(attachment_id, set()).update(writers)
+
     def of(self, attachment_id: UUID) -> set[UUID | None]:
         """The accounts that may have cited this file; empty when nobody is known to."""
         return self._by_id.get(attachment_id, set()) | self._unknown
@@ -684,8 +690,9 @@ class ReferenceProjector:
         return granted
 
     async def _record(self, page_id: UUID, doc: Any) -> None:
+        writers = self._writers.pop(page_id, _Writers())
+        awaited = self._awaited.get(page_id)
         try:
-            writers = self._writers.pop(page_id, _Writers())
             if isinstance(doc, frozenset):
                 written = doc
                 ids = self._known.get(page_id, self._unsettled.get(page_id, written))
@@ -709,6 +716,12 @@ class ReferenceProjector:
                 self._known.pop(page_id, None)
         except Exception:
             logger.exception("recording the attached files of page %s failed", page_id)
+            # Who cited the files is kept for the next change of the page (#1069).
+            self._writers.setdefault(page_id, _Writers()).join(writers)
+            if awaited is None:
+                self._awaited.pop(page_id, None)
+            else:
+                self._awaited[page_id] = awaited
 
     async def flush(self) -> None:
         await self._debouncer.flush()
