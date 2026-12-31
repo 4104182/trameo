@@ -21,6 +21,7 @@ import {
   Copy,
   CopyPlus,
   FileArchive,
+  FileCode,
   FileDown,
   FilePlus,
   FolderInput,
@@ -67,6 +68,7 @@ import { useDateHost } from "./dates.ts";
 import { deleteItems } from "./delete-items.ts";
 import { useDocumentTitle } from "./document-title.ts";
 import { duplicateAndOpen } from "./duplicate.ts";
+import { ExportDialog } from "./ExportDialog.tsx";
 import { FolderView, UnsupportedView } from "./FolderView.tsx";
 import { useFileHost } from "./files.ts";
 import { CenteredMessage, Header } from "./Header.tsx";
@@ -263,6 +265,7 @@ function PageContent({
   // A translation (#1017) takes the place of the page too, read-only.
   const [translation, setTranslation] = useState<Translation | null>(null);
   const [translating, setTranslating] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const offersTranslation = useTranslationOffered(
     record?.kind === "page" ? (workspace.info?.id ?? null) : null,
     pageId,
@@ -685,6 +688,11 @@ function PageContent({
                 >
                   {t("Export with the files (.zip)")}
                 </MenuItem>
+                {!inTrash && workspace.info && (
+                  <MenuItem icon={FileCode} onSelect={() => setExporting(true)}>
+                    {t("Export as HTML…")}
+                  </MenuItem>
+                )}
                 {instance.data?.pdf_export === "server" ? (
                   <MenuItem icon={Printer} onSelect={() => void downloadPdf(pageId, label)}>
                     {t("Export as PDF")}
@@ -755,6 +763,16 @@ function PageContent({
         onOpenChange={setMoving}
         filing={aside}
       />
+      {workspace.info && (
+        <ExportDialog
+          workspaceId={workspace.info.id}
+          workspaceName={workspace.info.name}
+          format="html"
+          page={{ id: pageId, title: label, choice: tree.children(pageId).length > 0 }}
+          open={exporting}
+          onOpenChange={setExporting}
+        />
+      )}
       {workspace.info && (
         <TranslateDialog
           workspaceId={workspace.info.id}

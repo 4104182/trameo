@@ -118,6 +118,7 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   // Exports
   export_not_found: () => t("Unknown export"),
   export_not_ready: () => t("The export is not available: prepare it again."),
+  export_busy: () => t("Other exports are still being prepared: try again in a moment."),
   export_failed: () => t("Unexpected error during the export (see the worker's log)."),
   export_interrupted: () => t("The export was interrupted: start it again."),
   // Imports

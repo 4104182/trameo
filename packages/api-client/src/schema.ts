@@ -2023,11 +2023,37 @@ export interface paths {
         put?: never;
         /**
          * Start Export
-         * @description Asks the worker for an export of the whole workspace: Markdown files, or a Trameo
-         *     archive. An export of the same workspace in the same format still waiting or running
+         * @description Asks the worker for an export of the whole workspace: Markdown files, HTML files, or
+         *     a Trameo archive. An export of the same workspace in the same format still waiting or running
          *     is given back instead of starting another.
          */
         post: operations["startExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{page_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Page Exports
+         * @description The latest exports of a page asked by the current person, newest first.
+         */
+        get: operations["listPageExports"];
+        put?: never;
+        /**
+         * Start Page Export
+         * @description Asks the worker for an HTML export of a page, a folder or a database, with what is
+         *     under it (`subpages`) or alone. It takes the place of the person's earlier exports of
+         *     pages; the same one still waiting or running is given back instead.
+         */
+        post: operations["startPageExport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4411,7 +4437,11 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "trameo";
+            format: "markdown" | "trameo" | "html";
+            /** Page Id */
+            page_id: string | null;
+            /** Subpages */
+            subpages: boolean;
             /** Done */
             done: number;
             /** Total */
@@ -11340,7 +11370,7 @@ export interface operations {
     listExports: {
         parameters: {
             query?: {
-                format?: ("markdown" | "trameo") | null;
+                format?: ("markdown" | "trameo" | "html") | null;
             };
             header?: never;
             path: {
@@ -11380,7 +11410,7 @@ export interface operations {
     startExport: {
         parameters: {
             query?: {
-                format?: "markdown" | "trameo";
+                format?: "markdown" | "trameo" | "html";
             };
             header?: never;
             path: {
@@ -11421,6 +11451,91 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    listPageExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"][];
+                };
+            };
+            /** @description unknown page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    startPageExport: {
+        parameters: {
+            query?: {
+                subpages?: boolean;
+            };
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description unknown page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description too many exports already waiting */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

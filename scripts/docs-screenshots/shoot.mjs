@@ -3013,6 +3013,10 @@ async function tutorialScene(lang, t, data, out, page) {
   );
   await shot("export-page");
   await unframe(page);
+  await page.getByRole("menuitem", { name: t("Export as HTML…") }).click();
+  await page.getByLabel(t("With its subpages")).waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await shot("export-html");
   await page.keyboard.press("Escape");
   await switcher.click();
   await page.getByRole("menuitem", { name: t("Export as Markdown…") }).click();

@@ -17,6 +17,7 @@ import {
   ChevronsUpDown,
   Download,
   Eraser,
+  FileCode,
   FolderPlus,
   House,
   Import,
@@ -435,6 +436,7 @@ function WorkspaceSwitcher() {
     | "settings"
     | "import"
     | "export"
+    | "html"
     | "archive"
     | "restore"
     | "reviews"
@@ -514,6 +516,11 @@ function WorkspaceSwitcher() {
             </MenuItem>
           )}
           {info?.role === "owner" && (
+            <MenuItem icon={FileCode} onSelect={() => setDialog("html")}>
+              {t("Export as HTML…")}
+            </MenuItem>
+          )}
+          {info?.role === "owner" && (
             <MenuItem icon={Package} onSelect={() => setDialog("archive")}>
               {t("Export as a Trameo archive…")}
             </MenuItem>
@@ -532,6 +539,15 @@ function WorkspaceSwitcher() {
           workspaceName={info.name}
           open={dialog === "export"}
           onOpenChange={(open) => setDialog(open ? "export" : null)}
+        />
+      )}
+      {info?.role === "owner" && (
+        <ExportDialog
+          workspaceId={info.id}
+          workspaceName={info.name}
+          format="html"
+          open={dialog === "html"}
+          onOpenChange={(open) => setDialog(open ? "html" : null)}
         />
       )}
       {info?.role === "owner" && (
