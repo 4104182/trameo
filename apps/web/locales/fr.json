@@ -1826,6 +1826,7 @@
   "The key or the model cannot be used: nothing is indexed.": "La clé ou le modèle ne peut pas être utilisé : rien n'est indexé.",
   "The link could not be copied.": "Le lien n'a pas pu être copié.",
   "The linked block is no longer in this page.": "Le bloc visé par le lien n'est plus dans cette page.",
+  "The list could not be loaded.": "La liste n'a pas pu être chargée.",
   "The module “{{module}}” is not available in this workspace.": "Le module « {{module}} » n'est pas disponible dans cet espace de travail.",
   "The modules of this server have changed.": "Les modules de ce serveur ont changé.",
   "The name must have 1 to {{max}} characters": "Le nom doit compter de 1 à {{max}} caractères",

@@ -1768,6 +1768,7 @@
   "The key or the model cannot be used: nothing is indexed.": "The key or the model cannot be used: nothing is indexed.",
   "The link could not be copied.": "The link could not be copied.",
   "The linked block is no longer in this page.": "The linked block is no longer in this page.",
+  "The list could not be loaded.": "The list could not be loaded.",
   "The module “{{module}}” is not available in this workspace.": "The module “{{module}}” is not available in this workspace.",
   "The modules of this server have changed.": "The modules of this server have changed.",
   "The name must have 1 to {{max}} characters": "The name must have 1 to {{max}} characters",

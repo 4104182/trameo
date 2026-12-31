@@ -55,7 +55,7 @@ import { BackupsSection } from "./Backups.tsx";
 import { AccountInBrowser } from "./browser-only.tsx";
 import { CopyField } from "./CopyField.tsx";
 import { DeleteAccount } from "./DeleteAccount.tsx";
-import { DeletedWorkspacesSection } from "./DeletedWorkspaces.tsx";
+import { DeletedWorkspacesSection, EmptyList } from "./DeletedWorkspaces.tsx";
 import { useDateSettings } from "./dates.ts";
 import { t, useAppT } from "./i18n.ts";
 import { ModulesSection } from "./Modules.tsx";
@@ -464,7 +464,11 @@ export function AdminDialog({
   const invitations = useQuery({
     queryKey: ["admin", "invitations"],
     enabled: open,
-    queryFn: async () => (await api.GET("/api/v1/invitations")).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/invitations");
+      if (!data) throw new Error(errorMessage(error));
+      return data;
+    },
   });
   const [email, setEmail] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
@@ -645,7 +649,7 @@ export function AdminDialog({
                   ))}
                 </ul>
               ) : (
-                <p className="text-fg-faint">{t("None.")}</p>
+                <EmptyList failed={invitations.isError} pending={invitations.isPending} />
               )}
             </Section>
           </>
