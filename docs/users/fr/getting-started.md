@@ -75,7 +75,8 @@ Les onglets gardent plusieurs pages, dossiers et bases de données ouverts, de n
 - Ouvrir une page depuis la barre latérale, la recherche ou un lien l'affiche dans l'onglet en cours.
 - Pour changer d'onglet, cliquez sur un onglet, ou appuyez sur <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>→</kbd> ou <kbd>←</kbd> pour le suivant ou le précédent, et sur <kbd>Alt</kbd> + <kbd>1</kbd> à <kbd>8</kbd> pour un onglet donné (<kbd>Alt</kbd> + <kbd>9</kbd> : le dernier).
 - Pour fermer un onglet : sa croix de l'onglet, un clic avec le bouton du milieu sur l'onglet, ou <kbd>Alt</kbd> + <kbd>W</kbd>.
-- Pour réordonner les onglets, faites glisser un onglet à sa nouvelle place.
+- Quand les onglets ne tiennent pas tous dans la barre, une flèche apparaît à chaque bout qui en cache : cliquez dessus pour aller plus loin, ou gardez-la appuyée pour continuer à défiler. La molette de la souris au-dessus de la barre et le pavé tactile la font défiler aussi. L'onglet en cours est toujours amené à l'écran.
+- Pour réordonner les onglets, faites glisser un onglet à sa nouvelle place ; tenu près d'un bout de la barre, il la fait défiler.
 - Un onglet peut afficher une page d'un autre espace : le nom de cet espace s'affiche à côté du titre, et passer sur cet onglet fait aussi passer la barre latérale sur son espace.
 - Chaque onglet a son propre historique : les flèches au début de la barre d'onglets reviennent en arrière ou vont en avant dans l'onglet. Un onglet que vous retrouvez montre sa page là où vous l'aviez laissée.
 - Vos onglets sont gardés sur cet appareil : ils reviennent quand vous rechargez Trameo ou vous reconnectez. Avec Trameo ouvert dans plusieurs fenêtres du navigateur, chaque fenêtre a ses propres onglets, et ceux qui reviennent sont ceux de la dernière fenêtre utilisée. Se déconnecter les ferme.
@@ -83,6 +84,8 @@ Les onglets gardent plusieurs pages, dossiers et bases de données ouverts, de n
 Sur un écran étroit, le nombre d'onglets ouverts s'affiche en haut de la page : touchez-le pour voir la liste des onglets, passer sur l'un d'eux, en fermer un ou ouvrir un nouvel onglet.
 
 ![La barre d'onglets au-dessus d'une page, avec plusieurs onglets ouverts](images/tabs.png)
+
+![La barre d'onglets avec plus d'onglets qu'elle ne peut en montrer, et une flèche à chaque bout](images/tabs-arrows.png)
 
 Limites :
 

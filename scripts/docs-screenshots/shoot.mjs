@@ -258,6 +258,26 @@ async function shoot(page, lang, t, data) {
   }
   await page.locator(".ProseMirror").first().waitFor();
   await save("tabs");
+  // More tabs than the bar can show (#1018): the bar in the middle of them, an arrow at each end.
+  const others = [content.database, "Budget", tripTitle, cityTitle, content.folder];
+  for (const title of [...others, ...others, ...others]) {
+    await page
+      .getByRole("treeitem", { name: title })
+      .getByText(title, { exact: true })
+      .first()
+      .click({ button: "middle" });
+    await page.getByRole("tab", { name: title, selected: true }).waitFor();
+  }
+  await page.getByRole("button", { name: t("Show the tabs on the left") }).click();
+  await page.getByRole("button", { name: t("Show the tabs on the right") }).waitFor();
+  await page.mouse.move(VIEWPORT.width - 10, VIEWPORT.height - 10);
+  await settle(page);
+  await page.screenshot({
+    path: join(out, "tabs-arrows.png"),
+    clip: { x: 256, y: 0, width: VIEWPORT.width - 256, height: 72 },
+  });
+  console.log(`  ${lang}/images/tabs-arrows.png`);
+  for (let i = 0; i < 3 * others.length; i++) await page.keyboard.press("Alt+KeyW");
   for (let i = 0; i < 2; i++) await page.keyboard.press("Alt+KeyW");
   await page.getByRole("tab", { name: tripTitle, selected: true }).waitFor();
   await page.waitForURL(`**/p/${trip}`);
