@@ -382,6 +382,46 @@ export function SettingButton({
   );
 }
 
+/** Conditions a row must all meet, to edit. `none`: what an empty list means. */
+export function FilterList({
+  filters,
+  columns,
+  none,
+  onChange,
+}: {
+  filters: readonly ViewFilter[];
+  columns: PropertySnapshot;
+  none: string;
+  onChange: (filters: ViewFilter[]) => void;
+}) {
+  return (
+    <>
+      <div className="text-[12px] text-fg-faint">
+        {filters.length === 0 ? none : t("Rows that meet all these conditions:")}
+      </div>
+      {filters.map((filter, index) => (
+        <FilterRow
+          // biome-ignore lint/suspicious/noArrayIndexKey: filters have no id; their place is their identity
+          key={index}
+          filter={filter}
+          columns={columns}
+          onChange={(next) => onChange(filters.map((f, i) => (i === index ? next : f)))}
+          onRemove={() => onChange(filters.filter((_, i) => i !== index))}
+        />
+      ))}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="justify-start"
+        onClick={() => onChange([...filters, { property: TITLE_COLUMN, op: "contains" }])}
+      >
+        <Plus className="size-3.5" />
+        {t("Add a filter")}
+      </Button>
+    </>
+  );
+}
+
 function FilterSettings({
   db,
   view,
@@ -391,35 +431,16 @@ function FilterSettings({
   view: ViewRecord;
   columns: PropertySnapshot;
 }) {
-  const set = (filters: ViewFilter[]) => setViewFilters(db, view.id, filters);
   return (
     <Popover>
       <SettingButton icon={Filter} label={t("Filter")} count={view.filters.length} />
       <PopoverContent className="flex w-auto max-w-[calc(100vw-2rem)] flex-col gap-1.5 p-2">
-        <div className="text-[12px] text-fg-faint">
-          {view.filters.length === 0
-            ? t("No filter: all rows are shown.")
-            : t("Rows that meet all these conditions:")}
-        </div>
-        {view.filters.map((filter, index) => (
-          <FilterRow
-            // biome-ignore lint/suspicious/noArrayIndexKey: filters have no id; their place is their identity
-            key={index}
-            filter={filter}
-            columns={columns}
-            onChange={(next) => set(view.filters.map((f, i) => (i === index ? next : f)))}
-            onRemove={() => set(view.filters.filter((_, i) => i !== index))}
-          />
-        ))}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="justify-start"
-          onClick={() => set([...view.filters, { property: TITLE_COLUMN, op: "contains" }])}
-        >
-          <Plus className="size-3.5" />
-          {t("Add a filter")}
-        </Button>
+        <FilterList
+          filters={view.filters}
+          columns={columns}
+          none={t("No filter: all rows are shown.")}
+          onChange={(filters) => setViewFilters(db, view.id, filters)}
+        />
       </PopoverContent>
     </Popover>
   );

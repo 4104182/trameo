@@ -702,6 +702,7 @@ async function shoot(page, lang, t, data) {
   await presenceScene(lang, t, data, out, page);
   await activityScene(lang, t, data, out, page);
   await automationsScene(lang, t, data, out, page);
+  await rowsOfferedScene(lang, t, data, out, page);
   await formulaScene(lang, t, data, out, page);
   await selectOptionsScene(lang, t, data, out, page);
   await relationScene(lang, t, data, out, page);
@@ -4155,6 +4156,33 @@ async function relationScene(lang, t, data, out, page) {
   await settle(page);
   await page.screenshot({ path: join(out, "relation-property.png") });
   console.log(`  ${lang}/images/relation-property.png`);
+  await page.keyboard.press("Escape");
+}
+
+/** Rows offered in links (#1010), with a filter, removed after. */
+async function rowsOfferedScene(lang, t, data, out, page) {
+  const { rows, columns } = data.content;
+  const costs = rows.map((row) => row.cost ?? 0).sort((a, b) => a - b);
+  const limit = costs[Math.floor(costs.length / 2)];
+  await page.goto(`${BASE}/p/${data.databaseId}`);
+  await page.getByRole("button", { name: t("Database actions") }).click();
+  await page.getByRole("menuitem", { name: t("Rows offered in links…") }).click();
+  const dialog = page.getByRole("dialog", { name: t("Rows offered in links") });
+  await dialog.getByRole("button", { name: t("Add a filter") }).click();
+  await dialog.getByLabel(t("Filtered column")).selectOption({ label: columns.cost });
+  await dialog.getByLabel(t("Condition")).selectOption("gte");
+  await dialog.getByLabel(t("Value"), { exact: true }).fill(String(limit));
+  const offered = costs.filter((cost) => cost >= limit).length;
+  await dialog
+    .getByRole("status")
+    .filter({
+      hasText: t("Rows offered: {{offered}} of {{total}}", { offered, total: rows.length }),
+    })
+    .waitFor();
+  await settle(page);
+  await page.screenshot({ path: join(out, "rows-offered-in-links.png") });
+  console.log(`  ${lang}/images/rows-offered-in-links.png`);
+  await dialog.getByRole("button", { name: t("Remove the filter") }).click();
   await page.keyboard.press("Escape");
 }
 

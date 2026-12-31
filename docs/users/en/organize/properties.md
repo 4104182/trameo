@@ -64,7 +64,7 @@ Click the value, then type to search the options. Click an option, or press <kbd
 
 Click the value, then type to search the pages; click a page to add or remove it. A linked page is shown by its title: click it to open the page. A page deleted since is no longer shown.
 
-In the menu of the property, **Links to** chooses which pages it offers: **Any page** of the workspace, or the rows of one database. **One page only** keeps a single page.
+In the menu of the property, **Links to** chooses which pages it offers: **Any page** of the workspace, or the rows of one database. **One page only** keeps a single page. A database can offer only some of its rows to the relations that link to **Any page** ([Rows offered in links](../databases.md#rows-offered-in-links)).
 
 ### Format of a number
 

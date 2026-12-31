@@ -259,6 +259,19 @@ Le bouton **Vues du bloc**, à côté du titre de la base, propose :
 
 Dans **Actions sur la base**, **Largeur de la page** règle la largeur de la base affichée sur sa propre page, pour toutes ses vues : **Étroite**, **Large** (par défaut) ou **Pleine largeur**. Le choix est enregistré avec la base, pour tout le monde.
 
+## Lignes proposées dans les liens
+
+Quand vous liez une page avec `[[`, ou dans une relation vers **N'importe quelle page**, les lignes des bases sont proposées avec les autres pages. Pour en proposer moins, choisissez **Lignes proposées dans les liens…** dans **Actions sur la base** :
+
+- ajoutez des filtres, avec les mêmes conditions que ceux d'une vue : seules les lignes qui les remplissent tous sont proposées. La fenêtre indique combien ;
+- ou cochez **Ne proposer aucune ligne**. Les filtres sont gardés pour plus tard.
+
+![Les lignes d'une base proposées dans les liens](images/rows-offered-in-links.png)
+
+Une ligne écartée n'est jamais proposée, même si vous tapez son titre exact. La base elle-même l'est toujours. Le choix est enregistré avec la base, pour tous ceux qui lient ses lignes.
+
+Il ne change que ce qui est proposé : les liens et les relations déjà créés montrent toujours la ligne, la recherche la trouve et les vues l'affichent. Une relation vers cette base propose toutes ses lignes.
+
 ## Dupliquer une base
 
 Dans **Actions sur la base**, ou dans le menu de la base dans l'arbre :
