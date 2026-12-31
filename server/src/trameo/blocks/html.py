@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 # Addresses a link of an export may open. Anything else is written as text.
 _SCHEMES = frozenset({"http", "https", "mailto", "tel"})
-_CONTROL = re.compile(r"[\x00-\x20\x7f]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class HtmlContext(Protocol):
@@ -61,7 +61,8 @@ def safe_href(href: object) -> str | None:
     """An address a link may open: a web, mail or phone one, or one within the export."""
     if not isinstance(href, str):
         return None
-    address = _CONTROL.sub("", href)
+    # As a browser reads it: a space is part of the address (#1165), a line break is not.
+    address = _CONTROL.sub("", href).strip().replace(" ", "%20")
     try:
         scheme = urlsplit(address).scheme.lower()
     except ValueError:
