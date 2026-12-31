@@ -5,6 +5,8 @@ import logging
 import threading
 import time
 import uuid
+from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -681,6 +683,36 @@ async def test_personal_workspace_cannot_be_shared(
     assert shared.status_code == 400
     leave = await client.delete(f"{url}/members/{alice.user_id}", headers=alice.headers)
     assert leave.status_code == 400
+
+
+async def test_a_member_added_while_the_owner_changes(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    alice: Account,
+    make_account: MakeAccount,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#910: the one being added has just become the only owner."""
+    created = await client.post(
+        "/api/v1/workspaces", headers=alice.headers, json={"name": "Projet"}
+    )
+    space = UUID(created.json()["id"])
+    bob = await make_account()
+    access = app.state.services.access
+    grant = access.grant
+
+    async def meanwhile(workspace_id: UUID, user_id: UUID, role: Any) -> None:
+        await grant(workspace_id, user_id, "owner")
+        await access.revoke(workspace_id, UUID(alice.user_id))
+        await grant(workspace_id, user_id, role)
+
+    monkeypatch.setattr(access, "grant", meanwhile)
+    added = await client.post(
+        f"/api/v1/workspaces/{space}/members",
+        headers=alice.headers,
+        json={"email": bob.email, "role": "viewer"},
+    )
+    assert (added.status_code, added.json()["code"]) == (409, "last_owner")
 
 
 async def test_invitation_to_a_shared_workspace(
