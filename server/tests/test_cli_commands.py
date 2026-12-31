@@ -114,7 +114,7 @@ def test_backup_run_list_and_verify(
     cli.main(["backup", "run"])
     out = capsys.readouterr().out
     assert "b3" in out
-    assert "2.5 Mo" in out
+    assert "2.5 MB" in out
     assert "✓ dump" in out
     service.outcome = "failed"
     with pytest.raises(SystemExit) as failed:

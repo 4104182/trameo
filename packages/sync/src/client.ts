@@ -421,7 +421,8 @@ export class SyncClient {
       return;
     }
     const ws = this.#ws;
-    refresh().then(
+    // Within the promise: a database the browser closed makes the reading throw at once (#1052).
+    new Promise<unknown>((resolve) => resolve(refresh())).then(
       () => {
         // Dropped or freed meanwhile: the next exchange does it again.
         if (this.#ws !== ws || !entry.answered || this.#entries.get(entry.id) !== entry) return;

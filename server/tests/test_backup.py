@@ -838,3 +838,14 @@ async def test_an_unreadable_attached_file_counts_as_damaged(
     with pytest.raises(OSError, match="Too many"):
         run._check_blobs(config, layout, manifest, run._Checks([], []), every=True)
     assert all(layout.blob(sha).is_file() for sha, _ in blobs)
+
+    # A restore stops there too, and says at which file (#1005).
+    def unclean(path: Path) -> str:
+        if path == layout.blob(blobs[2][0]):
+            raise OSError(117, "Structure needs cleaning")
+        return real(path)
+
+    monkeypatch.setattr(run, "_sha256", unclean)
+    for skip in (False, True):
+        with pytest.raises(BackupError, match=f"{blobs[2][0]} cannot be read: Structure needs"):
+            await run.restore_backup(config, folder.name, skip_faulty_files=skip)

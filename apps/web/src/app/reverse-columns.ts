@@ -17,6 +17,7 @@ import {
 } from "@trameo/workspace";
 import { useMemo } from "react";
 import type * as Y from "yjs";
+import { useMoment } from "./moment.ts";
 import { usePageTitles } from "./page-titles.ts";
 import { useMembers } from "./people.ts";
 import { useDocuments } from "./sync.ts";
@@ -95,6 +96,8 @@ export function useReverseColumns<V extends RawValues>(
   const members = useMembers();
   const titles = usePageTitles();
   const sources = useDocuments(computedSources(columns));
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   return useMemo(
     () =>
       computeColumns({
@@ -107,6 +110,6 @@ export function useReverseColumns<V extends RawValues>(
         titles,
       }),
     // `sources.docs` is a new map on each change of a source document.
-    [databaseId, columns, values, tree, sources.docs, members, titles],
+    [databaseId, columns, values, tree, sources.docs, members, titles, moment],
   );
 }
