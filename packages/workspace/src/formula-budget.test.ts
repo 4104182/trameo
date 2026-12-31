@@ -44,7 +44,8 @@ function errors(
   return ids.map((id) => formulaErrorOf(read(id), property)?.code);
 }
 
-describe("the formulas of the pages computed together", () => {
+// Reaching the limit takes seconds, more than the 5 of a test on a slow machine.
+describe("the formulas of the pages computed together", { timeout: 60_000 }, () => {
   const ids = Array.from({ length: ROWS }, (_, i) => String(i));
 
   it("have one limit for all the pages of a reader", () => {
