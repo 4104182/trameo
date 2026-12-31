@@ -340,7 +340,7 @@ function download(text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `trameo-modifications-${new Date().toISOString().slice(0, 10)}.md`;
+  link.download = `trameo-changes-${new Date().toISOString().slice(0, 10)}.md`;
   document.body.append(link);
   link.click();
   link.remove();
