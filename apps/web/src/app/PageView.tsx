@@ -477,6 +477,8 @@ function PageContent({
       const doc = entry.kind === "root" ? root : entry.doc_id === rowOf ? row.document?.doc : null;
       if (doc) restoreEntry(doc, pageId, entry.values);
     }
+    // The content is written by the editor, which a translation replaces (#1152).
+    setTranslation(null);
     setHistoryTarget(null);
     // The restore is a version of its own: the list shows it once the server has it.
     window.setTimeout(
