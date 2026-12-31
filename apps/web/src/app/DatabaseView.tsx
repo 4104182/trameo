@@ -41,6 +41,7 @@ import {
 import {
   Copy,
   CopyPlus,
+  FileCode,
   FileSpreadsheet,
   FileText,
   Link,
@@ -72,6 +73,7 @@ import { DescriptionInput } from "./DescriptionInput.tsx";
 import { deleteItems } from "./delete-items.ts";
 import { useDocumentTitle } from "./document-title.ts";
 import { duplicateAndOpen } from "./duplicate.ts";
+import { ExportDialog } from "./ExportDialog.tsx";
 import { useFileHost } from "./files.ts";
 import { Header } from "./Header.tsx";
 import { t } from "./i18n.ts";
@@ -1009,6 +1011,7 @@ export function DatabaseView({
   const [focusTitle] = useState(() => wantsTitleFocus(databaseId));
   const instance = useInstance();
   const inTrash = tree.isInTrash(databaseId);
+  const [exporting, setExporting] = useState(false);
   const editable = canWrite && !inTrash;
   const files = useFileHost(
     workspace.info?.id ?? null,
@@ -1058,6 +1061,11 @@ export function DatabaseView({
               >
                 {t("Export as CSV")}
               </MenuItem>
+              {!inTrash && workspace.info && (
+                <MenuItem icon={FileCode} onSelect={() => setExporting(true)}>
+                  {t("Export as HTML…")}
+                </MenuItem>
+              )}
               {editable && (
                 <>
                   <MenuSeparator />
@@ -1084,6 +1092,16 @@ export function DatabaseView({
           </Menu>
         }
       />
+      {workspace.info && (
+        <ExportDialog
+          workspaceId={workspace.info.id}
+          workspaceName={workspace.info.name}
+          format="html"
+          page={{ id: databaseId, title: label, choice: false }}
+          open={exporting}
+          onOpenChange={setExporting}
+        />
+      )}
       {!canWrite && (
         <div className="border-y border-border bg-bg-subtle px-4 py-1.5 text-center text-[12px] text-fg-muted">
           {t("Read only: your role in this workspace does not allow changing pages.")}

@@ -239,7 +239,7 @@ async def backup_check(timestamp: int) -> None:
 
 @app.task(name="trameo.export_workspace", queue="exports")
 async def export_workspace(export_id: str) -> None:
-    """Markdown export of a workspace (#12, ADR 0029), asked from the interface."""
+    """Export of a workspace, a folder or a page (ADR 0029, 0064), asked from the interface."""
     from uuid import UUID
 
     from trameo.jobs.exports import WorkspaceExporter, run_export
@@ -253,6 +253,8 @@ async def export_workspace(export_id: str) -> None:
             WorkspaceExporter(engine, files),
             UUID(export_id),
             settings.exports_dir,
+            settings.public_url,
+            settings.default_locale,
         )
 
 

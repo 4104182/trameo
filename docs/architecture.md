@@ -446,6 +446,7 @@ The `docker-compose.yml` file at the root describes everything needed to run Tra
 | Docker server, accounts, backup  | `deploy/`, `identity/`, `backup/`                                                                                 |
 | Several workspaces per user      | `workspaces/`, `access/`                                                                                          |
 | Markdown import and export       | `transfer/` (import, ADR 0010), `jobs/exports.py` (workspace export, ADR 0029) + `markdown` of each block         |
+| HTML export of pages             | `blocks/html.py`, `blocks/core_html.py`, `documents/html_export.py`, `jobs/exports.py` (ADR 0064)                 |
 | Trameo archive of a workspace    | `transfer/workspace_archive.py`, `jobs/trameo_export.py`, `api/trameo_import.py` (ADR 0034)                       |
 | Presence and cursors             | `sync/hub.py` (state per page, enforced account), `editor/src/presence.ts`, `web/src/app/presence.tsx` (ADR 0039) |
 | Formula columns                  | `workspace/src/formula.ts`, `documents/formula.py`, shared cases `formula-cases.json` (ADR 0040)                  |

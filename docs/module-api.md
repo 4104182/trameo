@@ -69,6 +69,21 @@ BlockConverter("progressBar", to_markdown, plain_text, texts=("label",))
 
 Declare what a reader reads, never an id, an address or a value that code compares.
 
+## A block in the HTML exports
+
+Pages can be [exported as HTML](../specs/adr/0064-html-export.md), written by the server. A block says how, since version 1.1:
+
+```python
+def to_html(node: Node, ctx: HtmlContext) -> str:
+    return f"<p>{ctx.escape(node['attrs']['label'])}</p>"
+
+BlockConverter("progressBar", to_markdown, plain_text, to_html=to_html)
+```
+
+- Without it, the content of the block is written, else its plain text.
+- Every text goes through `ctx.escape`: the files are opened from a disk or put on a web site. They run no script and load nothing: the state of the block must read without either.
+- `ctx.blocks(nodes)` and `ctx.inline(node)` write the content of the block, `ctx.page_href(id, anchor)` gives the address of a page in the export.
+
 ## Block migrations
 
 A block's `version` is the version of its stored shape. To change that shape (rename an attribute, change a value's unit), increase `version` and declare a step from the previous version, with the same result on both sides:

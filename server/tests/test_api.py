@@ -12,9 +12,14 @@ from tests.conftest import Account
 pytestmark = pytest.mark.db
 
 # The last revision; the tests below rewind a database past what it adds.
-HEAD = "0023_page_translations"
+HEAD = "0024_html_exports"
+# What 0024_html_exports adds, undone: as 0023_page_translations left it.
+AFTER_0023 = (
+    "ALTER TABLE export_jobs DROP COLUMN subpages",
+    "ALTER TABLE export_jobs DROP COLUMN page_id",
+)
 # What 0023_page_translations adds, undone: as 0022_page_width left it.
-AFTER_0022 = ("DROP TABLE page_translations",)
+AFTER_0022 = (*AFTER_0023, "DROP TABLE page_translations")
 # What 0022_page_width adds, undone: as 0021_shared_files left it.
 AFTER_0021 = (*AFTER_0022, "ALTER TABLE workspaces DROP COLUMN default_page_width")
 # What 0021_shared_files adds, undone: as 0020_workspace_erasure left it.
