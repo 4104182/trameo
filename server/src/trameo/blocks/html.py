@@ -69,8 +69,10 @@ def safe_href(href: object) -> str | None:
         return None
     if scheme:
         return address if scheme in _SCHEMES else None
-    # `//host` would be a file server when the page is opened from a disk.
-    return address if address and not address.startswith(("//", "\\")) else None
+    # `//host` would be a file server when the page is opened from a disk; a browser reads
+    # a backslash as `/`.
+    outside = address.startswith("\\") or address.replace("\\", "/").startswith("//")
+    return address if address and not outside else None
 
 
 def _attrs(node: Node) -> Mapping[str, Any]:

@@ -140,6 +140,8 @@ def test_hostile_texts_stay_texts() -> None:
         ("file:///etc/passwd", None),
         ("//server/share", None),
         ("\\\\server\\share", None),
+        ("/\\server\\share", None),
+        ("/\t\\server/share", None),
         ("http://[bad", None),
         ("", None),
         (None, None),
