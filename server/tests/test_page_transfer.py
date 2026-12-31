@@ -24,6 +24,8 @@ from trameo.api.page_transfer import (
     transfer,
     write_entries,
 )
+from trameo.api.page_triggers import PageTriggers
+from trameo.automations import Draft
 from trameo.documents.properties import PROPERTIES
 from trameo.documents.tree import PAGES, SYNCED, TAGS, read_tree
 from trameo.workspaces.service import root_doc_id
@@ -582,12 +584,36 @@ async def test_rows_in_the_trash_keep_their_values_when_their_database_moves(
     await _apply(services, root_doc_id(UUID(home)), tree)
     await _apply(services, db, values)
     await services.projector.flush()
+    # An automation follows the property of the workspace that the column becomes.
+    noted = await services.automations.create(
+        UUID(home),
+        UUID(alice.user_id),
+        Draft(
+            name="On a status",
+            trigger={"type": "core.property_changed", "config": {"property": "home-status"}},
+            steps=[
+                {
+                    "id": "tag",
+                    "type": "action",
+                    "action": "core.change_tags",
+                    "config": {"add": "new"},
+                }
+            ],
+        ),
+    )
+    triggers = PageTriggers(services)
+    while await triggers.dispatch_due():
+        pass
     moved = await client.post(
         f"/api/v1/workspaces/{home}/transfers",
         headers=alice.headers,
         json={"page_ids": [db], "destination_workspace_id": team, "mode": "move"},
     )
     assert moved.status_code == 200, moved.text
+    # The values they keep start no automation (#1051).
+    while await triggers.dispatch_due():
+        pass
+    assert await services.automations.runs(noted.id) == []
     root = await services.load_doc(root_doc_id(UUID(home)))
     pages = root.get(PAGES, type=Map)
     assert {trashed, other} <= set(pages.keys())

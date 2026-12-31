@@ -131,6 +131,13 @@ class PageTriggers:
             node = nodes.get(page_id)
             if node is not None and node.template:
                 continue
+            # Already in the trash: the values kept there when its database moved (#1051).
+            if (
+                node is not None
+                and node.trashed_at_ms is not None
+                and node.trashed_at_ms <= update.created_at.timestamp() * 1000
+            ):
+                continue
             for field, (before, after) in values.items():
                 property_id = field.removeprefix(PROP_PREFIX)
                 found = properties.get(property_id)

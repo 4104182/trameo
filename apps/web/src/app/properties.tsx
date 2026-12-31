@@ -129,6 +129,7 @@ import { FilesDisplay, FilesValue } from "./file-values.tsx";
 import { FormulaDialog, formulaErrorMessage } from "./formula.tsx";
 import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
+import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
 import { useLeftOut, useRowsNotOffered } from "./offered-rows.ts";
@@ -325,9 +326,11 @@ export function PropertiesPanel({
   const { tree } = useWorkspace();
   const members = useMembers();
   const titles = usePageTitles();
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   const values = useMemo(
     () => properties.values(raw, page, { names: members.name, titles }),
-    [properties, raw, page, members.name, titles],
+    [properties, raw, page, members.name, titles, moment],
   );
   const row = prepare !== undefined;
   // Row pages only: the columns hidden by their display, shown on demand.
@@ -770,8 +773,9 @@ export function ValueEditor({
   pageId?: string | undefined;
 }) {
   const type = property.type;
-  if (type === "rollup" && property.rollupError) {
-    const message = rollupErrorMessage(property.rollupError);
+  const rollupError = type === "rollup" ? (property.rollupError ?? error?.code) : null;
+  if (rollupError) {
+    const message = rollupErrorMessage(rollupError);
     return (
       <span className="flex min-h-7 items-center gap-1 px-1.5 text-danger" title={message}>
         <TriangleAlert className="size-3.5" aria-hidden />

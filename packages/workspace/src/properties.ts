@@ -544,6 +544,12 @@ export function formulaErrorOf(
   return ERRORS.get(values)?.get(propertyId);
 }
 
+/**
+ * Raw value of a rollup that has none because the formula of a linked row is past a limit:
+ * its cell shows the error `length`, and so do the formulas that read it (#1059).
+ */
+export const PAST_LIMIT = Symbol("past a limit");
+
 /** How formulas are computed: people's names, pages' titles, and the day and minute (tests fix them). */
 export interface FormulaOptions {
   readonly names?: (id: string) => string;
@@ -684,8 +690,13 @@ export class PropertySnapshot {
     options: FormulaOptions = {},
   ): Map<string, PropertyValue> {
     const out = new Map<string, PropertyValue>();
+    const errors = new Map<string, FormulaError>();
     for (const property of this.properties) {
       if (property.type === "formula") continue;
+      if (property.type === "rollup" && raw[property.id] === PAST_LIMIT) {
+        errors.set(property.id, new FormulaError("length"));
+        continue;
+      }
       // Reverse relations and rollups are computed by the caller, given as raw values.
       const value =
         isComputedType(property.type) &&
@@ -696,14 +707,13 @@ export class PropertySnapshot {
       if (value !== undefined) out.set(property.id, value);
     }
     if (this.#trees.size > 0) {
-      const errors = new Map<string, FormulaError>();
-      for (const [id, result] of this.formulas(out, page, options)) {
+      for (const [id, result] of this.formulas(out, page, options, errors)) {
         if ("error" in result) errors.set(id, result.error);
         const value = "value" in result ? formulaOutput(result.value) : undefined;
         if (value !== undefined) out.set(id, value);
       }
-      if (errors.size > 0) ERRORS.set(out, errors);
     }
+    if (errors.size > 0) ERRORS.set(out, errors);
     return out;
   }
 
@@ -730,12 +740,14 @@ export class PropertySnapshot {
 
   /**
    * Results of the formulas, by property id, from the other values of the page (as given
-   * by `values`). Errors are results too, shown in the cell.
+   * by `values`). Errors are results too, shown in the cell. `failed`: the errors of the
+   * rollups, which the formulas that read them get.
    */
   formulas(
     values: ReadonlyMap<string, PropertyValue>,
     page?: PageStamps & { readonly title?: string },
     options: FormulaOptions = {},
+    failed: ReadonlyMap<string, FormulaError> = new Map(),
   ): Map<string, FormulaResult> {
     const results = new Map<string, FormulaResult>();
     const running = new Set<string>();
@@ -769,6 +781,8 @@ export class PropertySnapshot {
       prop: (name) => {
         const target = this.byName(name);
         if (!target) throw new FormulaError("property", name);
+        const error = target.type === "rollup" ? failed.get(target.id) : undefined;
+        if (error) throw error;
         if (target.type !== "formula")
           return formulaInput(target, values.get(target.id), names, titles);
         // Formulas are computed after those they read: only a cycle goes deep.
