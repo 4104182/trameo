@@ -313,6 +313,25 @@ async def test_a_new_consent_replaces_the_previous_grant(
     assert (await _mcp(client, second["access_token"])).status_code == 200
 
 
+async def test_a_failed_consent_keeps_the_previous_grant(
+    client: httpx.AsyncClient, admin: Account, alice: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The new grant and the end of the former one are one transaction (#909)."""
+    await _policy(client, admin, "open")
+    client_id = (await _register(client)).json()["client_id"]
+    first = await _grant(
+        client, alice, client_id, access="read", workspace_ids=[alice.workspace_id]
+    )
+    with monkeypatch.context() as patch:
+        # The limit is reached once the former grant no longer counts.
+        patch.setattr("trameo.identity.tokens.MAX_TOKENS", 0)
+        with pytest.raises(AssertionError):
+            await _grant(
+                client, alice, client_id, access="read", workspace_ids=[alice.workspace_id]
+            )
+    assert (await _mcp(client, first["access_token"])).status_code == 200
+
+
 async def test_expired_grants_do_not_count(
     client: httpx.AsyncClient, admin: Account, alice: Account, database_url: str
 ) -> None:

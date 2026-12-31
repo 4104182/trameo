@@ -70,6 +70,8 @@ NUMBER_FORMATS = (
     "PLN",
 )
 PROP_PREFIX = "prop:"
+# Page entry key: the order of its properties, ids (#396, mirror of `property-order.ts`).
+PROPERTY_ORDER = "propOrder"
 PROPERTY_TYPES = (
     "text",
     "number",
