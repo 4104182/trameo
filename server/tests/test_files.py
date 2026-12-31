@@ -391,6 +391,54 @@ async def test_a_file_cited_before_its_upload_is_decided_after_it(
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("uploaded", ["before", "after"])
+@pytest.mark.parametrize("citing", ["alice", "bob"])
+async def test_who_cited_a_file_is_kept_after_an_error(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    migrated: str,
+    alice: Account,
+    make_account: MakeAccount,
+    monkeypatch: pytest.MonkeyPatch,
+    citing: str,
+    uploaded: str,
+) -> None:
+    """The database fails while the citation is recorded (#1069)."""
+    services = _services(app)
+    bob = await make_account()
+    page = uuid.UUID(await attach_page(migrated, bob.workspace_id))
+    image = uuid.uuid4()
+    doc = _page_doc({"type": "image", "attrs": {"fileId": str(image), "name": "image.png"}})
+    author, other = (alice, bob) if citing == "alice" else (bob, alice)
+    typing = _page_doc({"type": "paragraph"}).get_update()
+
+    async def failing(*_args: Any) -> None:
+        raise OSError("the database is away")
+
+    services.references.delay = 0
+    try:
+        if uploaded == "before":
+            assert (await _upload(client, alice, file_id=str(image))).status_code == 201
+            update = doc.get_update()
+        else:
+            services.references.notify(page, doc, uuid.UUID(author.user_id), doc.get_update())
+            await services.references.flush()
+            assert (await _upload(client, alice, file_id=str(image))).status_code == 201
+            update = typing
+        with monkeypatch.context() as patch:
+            patch.setattr(services.files, "replace_refs", failing)
+            services.references.notify(page, doc, uuid.UUID(author.user_id), update)
+            await services.references.flush()
+        assert await services.files.granted_refs(page) == set()
+        services.references.notify(page, doc, uuid.UUID(other.user_id), typing)
+        await services.references.flush()
+    finally:
+        services.references.delay = 2.0
+    granted = await services.files.granted_refs(page)
+    assert granted == ({image} if citing == "alice" else set())
+
+
+@pytest.mark.db
 async def test_a_batch_with_one_unauthorized_writer_grants_nothing(
     app: FastAPI,
     client: httpx.AsyncClient,
