@@ -6,6 +6,7 @@ import * as Y from "yjs";
 import { COVER, type PageCover, readCover } from "./covers.ts";
 import { isDay } from "./day.ts";
 import { LIST_VIEW, type ListView, readListView } from "./listview.ts";
+import { type RowsOffered, readRowsOffered } from "./offered-rows.ts";
 import { rawValues } from "./properties.ts";
 import { readPropertyOrder } from "./property-order.ts";
 import { type Review, readReview } from "./review.ts";
@@ -60,6 +61,7 @@ interface RawPage {
   journalHome: boolean;
   defaultTemplate: string | null;
   contentTemplate: string | null;
+  rowsOffered: RowsOffered;
   templateParent: string | null;
   propertyOrder: readonly string[];
   /** Reminder day of a scratchpad note (#413), null for any other page. */
@@ -192,6 +194,7 @@ function readRaw(doc: Y.Doc): RawPage[] {
         PAGE_ID_PATTERN.test(entry.get(DEFAULT_TEMPLATE) as string)
           ? (entry.get(DEFAULT_TEMPLATE) as string)
           : null,
+      rowsOffered: readRowsOffered(entry as Y.Map<unknown>),
       contentTemplate:
         typeof entry.get(CONTENT_TEMPLATE) === "string" &&
         PAGE_ID_PATTERN.test(entry.get(CONTENT_TEMPLATE) as string)

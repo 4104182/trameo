@@ -104,6 +104,8 @@ pages: Y.Map<itemId, Y.Map>
   savedAt    number          when it was saved (ms)
   readAt     number | null   when it was marked as read (ms; null = to read)
   template   true            a template (ADR 0017); under a database, a row template (ADR 0026)
+  linkRows   "none"          database: its rows are not offered as links to any page (#1010)
+  linkFilters JSON           database: filters of the rows offered there (as those of a view)
   templateParent string      the template it inherits from (ADR 0026)
   trashedAt  number | null   date it was moved to the trash (ms)
   createdAt  number          creation date (ms)
