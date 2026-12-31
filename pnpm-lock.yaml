@@ -426,6 +426,9 @@ importers:
       '@trameo/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@trameo/ui':
+        specifier: workspace:*
+        version: link:../ui
       highlight.js:
         specifier: 11.11.1
         version: 11.11.1

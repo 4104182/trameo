@@ -381,9 +381,18 @@ class FileService:
                         .values(released_at=None)
                     )
                 # Kept while the page exists: its past versions show these files (#87).
+                history = insert(AttachmentHistoryRef)
                 await conn.execute(
-                    insert(AttachmentHistoryRef).on_conflict_do_nothing(),
-                    [{"attachment_id": a, "page_id": page_id} for a in attachment_ids],
+                    history.on_conflict_do_update(
+                        index_elements=["attachment_id", "page_id"],
+                        set_={
+                            "granted": or_(AttachmentHistoryRef.granted, history.excluded.granted)
+                        },
+                    ),
+                    [
+                        {"attachment_id": a, "page_id": page_id, "granted": a in allowed}
+                        for a in sorted(attachment_ids)
+                    ],
                 )
 
     async def drop_page_refs(self, page_ids: Collection[UUID]) -> None:
@@ -411,6 +420,23 @@ class FileService:
                 )
             )
             return {row[0]: row[1] for row in rows}
+
+    async def shared_in(self, workspace_id: UUID, attachment_ids: Collection[UUID]) -> set[UUID]:
+        """Those of these files that a page of this workspace cites, or has cited, with a
+        granted citation: its members could read them (#1070)."""
+        if not attachment_ids:
+            return set()
+        async with self._engine.connect() as conn:
+            found = await conn.execute(
+                text(
+                    "SELECT DISTINCT h.attachment_id FROM attachment_history_refs h"
+                    " JOIN pages p ON p.id = h.page_id"
+                    " WHERE h.granted AND p.workspace_id = :workspace"
+                    " AND h.attachment_id = ANY(CAST(:ids AS uuid[]))"
+                ),
+                {"workspace": workspace_id, "ids": list(attachment_ids)},
+            )
+            return set(found.scalars())
 
     async def granted_refs(self, page_id: UUID) -> set[UUID]:
         """Files this page cites with a granted citation."""
@@ -581,7 +607,8 @@ class ReferenceProjector:
     it in the batch may read that file (`may_read`); `None` as a writer is the server itself.
     Once refused, it stays so whoever changes the page next: the file must be removed from
     the page, then cited again by someone who can read it. A file cited before its upload is
-    decided at the first change that follows it, for those who cited it.
+    decided at the first change that follows it, for those who cited it. A file granted once
+    in the workspace is granted in its other pages too: its members could read it (#1070).
 
     An import or a transfer gives the list again once the page is in the tree of its
     workspace. It was read before: someone may have changed the page since, and the list
@@ -624,10 +651,13 @@ class ReferenceProjector:
         written: frozenset[UUID],
     ) -> set[UUID]:
         """The citations that give read access: files of the page's own workspace, those
-        already granted, and the new ones whose every writer could read the file, among
-        those written in the batch (`written`)."""
+        already granted, and the new ones, among those written in the batch (`written`), whose
+        every writer could read the file or that the members of the workspace could already
+        read in another page (#1070)."""
         before = await self.service.recorded_refs(page_id)
         found = await self.service.get_many(ids)
+        new = [i for i in ids if i in found and found[i].workspace_id != workspace_id]
+        shared = await self.service.shared_in(workspace_id, new) if workspace_id else set()
         granted: set[UUID] = set()
         awaited = self._awaited.pop(page_id, {})
         waiting: dict[UUID, set[UUID | None]] = {}
@@ -644,6 +674,9 @@ class ReferenceProjector:
                 granted.add(attachment_id)
                 continue
             if refused or not authors or attachment_id not in written:
+                continue
+            if attachment_id in shared:
+                granted.add(attachment_id)
                 continue
             for writer in authors:
                 if writer is not None and not await self.may_read(writer, info):
