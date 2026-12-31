@@ -283,7 +283,7 @@ Un texte qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant lui
 - Une formule ne lit que les colonnes de sa propre base. Dans les exports, `today()` et `now()` sont le jour et l'heure du serveur, en UTC.
 - Les résultats des formules ne sont pas trouvés par la recherche.
 - Une formule ne peut pas construire un texte de plus de 100 000 caractères : la cellule affiche alors une erreur.
-- Les formules d'une vue ont une limite pour toutes ses lignes ensemble : au-delà, les cellules des lignes restantes affichent la même erreur, un filtre sur ces formules écarte ces lignes, et une agrégation qui les lit affiche **Erreur**. Seuls des textes très longs, ou des dizaines de milliers de lignes avec beaucoup de formules, l'atteignent.
+- Les formules d'une vue ont une limite pour toutes ses lignes ensemble : au-delà, les cellules des lignes restantes affichent la même erreur, ces lignes comptent comme vides pour un filtre sur ces formules (**est vide** et **n'est pas** les gardent), et une agrégation qui les lit affiche **Erreur**. Seuls des textes très longs, ou des dizaines de milliers de lignes avec beaucoup de formules, l'atteignent.
 - Une colonne relation inverse est en lecture seule, et ne s'affiche pas tant que la base de sa relation n'est pas disponible sur l'appareil.
 - Une relation qui lie à n'importe quelle page n'a pas de colonne inverse.
 - Une agrégation ne peut lire ni une autre agrégation, ni une formule qui en lit une. Elle ne s'affiche pas tant que la base liée n'est pas disponible sur l'appareil.

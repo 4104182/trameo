@@ -281,7 +281,7 @@ A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front of it, 
 - A formula reads the columns of its own database only. In exports, `today()` and `now()` are the day and time of the server, in UTC.
 - Formula results are not found by search.
 - A formula cannot build a text longer than 100,000 characters: the cell then shows an error.
-- The formulas of a view have a limit for all its rows together: past it, the cells of the remaining rows show the same error, a filter on these formulas leaves these rows out, and a rollup that reads them shows **Error**. Only very long texts, or tens of thousands of rows with many formulas, reach it.
+- The formulas of a view have a limit for all its rows together: past it, the cells of the remaining rows show the same error, these rows count as empty for a filter on these formulas (**is empty** and **is not** keep them), and a rollup that reads them shows **Error**. Only very long texts, or tens of thousands of rows with many formulas, reach it.
 - A reverse relation column is read only, and is not shown until the database of its relation is available on the device.
 - A relation that links to any page has no reverse column.
 - A rollup cannot read another rollup, nor a formula that reads one. It is not shown until the linked database is available on the device.
