@@ -9,7 +9,7 @@ import { currentFormats, dateTimeFormat } from "@trameo/i18n";
 import { Button, cn, Dialog } from "@trameo/ui";
 import { CheckCircle2, Download, FileArchive, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "./api.ts";
+import { answered, api } from "./api.ts";
 import { serverMessage } from "./errors.ts";
 import { t } from "./i18n.ts";
 import { errorMessage } from "./session.tsx";
@@ -49,19 +49,23 @@ export function ExportDialog({
     if (!open) return;
     let active = true;
     setStage({ kind: "loading" });
-    void api
-      .GET("/api/v1/workspaces/{workspace_id}/exports", {
+    void answered(
+      api.GET("/api/v1/workspaces/{workspace_id}/exports", {
         params: { path: { workspace_id: workspaceId }, query: { format } },
-      })
-      .then(({ data }) => {
-        if (!active) return;
-        const latest = data?.[0];
-        setStage(
-          latest && (waiting(latest) || latest.status === "done")
-            ? { kind: "job", job: latest }
-            : { kind: "idle" },
-        );
-      });
+      }),
+    ).then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setStage({ kind: "error", message: errorMessage(error) });
+        return;
+      }
+      const latest = data?.[0];
+      setStage(
+        latest && (waiting(latest) || latest.status === "done")
+          ? { kind: "job", job: latest }
+          : { kind: "idle" },
+      );
+    });
     return () => {
       active = false;
     };
@@ -84,9 +88,11 @@ export function ExportDialog({
   }, [jobId, running]);
 
   async function start() {
-    const { data, error } = await api.POST("/api/v1/workspaces/{workspace_id}/exports", {
-      params: { path: { workspace_id: workspaceId }, query: { format } },
-    });
+    const { data, error } = await answered(
+      api.POST("/api/v1/workspaces/{workspace_id}/exports", {
+        params: { path: { workspace_id: workspaceId }, query: { format } },
+      }),
+    );
     if (data) setStage({ kind: "job", job: data });
     else setStage({ kind: "error", message: errorMessage(error, t("The export failed.")) });
   }
