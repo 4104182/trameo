@@ -4,14 +4,13 @@
  */
 import { isProbablyReaderable, Readability } from "@mozilla/readability";
 import TurndownService from "turndown";
-import { type Article, label, oneLine, type PageImage } from "./page.ts";
+import { type Article, label, oneLine, type PageImage, shortened } from "./page.ts";
 
 /** Escapes the bars of a cell of a table, but those that are already (`a\\|b` in code). */
 function escapeBars(cell: string): string {
   return cell.replace(/\\.|\|/g, (sign) => (sign === "|" ? "\\|" : sign));
 }
 
-export const MAX_MARKDOWN = 1_000_000;
 /** Characters under which a text is an article only if the page looks like one. */
 const MIN_TEXT = 250;
 /** An image this small only counts the visits. */
@@ -31,13 +30,13 @@ export function readArticle(page: Document): Article {
   }
   const content = new DOMParser().parseFromString(parsed.content, "text/html");
   const { markdown, images } = toMarkdown(content.body, base, shown);
-  const cut = markdown.length > MAX_MARKDOWN;
+  const kept = shortened(markdown);
   return {
     url,
     title,
-    markdown: cut ? markdown.slice(0, markdown.lastIndexOf("\n\n", MAX_MARKDOWN)) : markdown,
+    markdown: kept,
     found: markdown !== "",
-    cut,
+    cut: kept !== markdown,
     images,
   };
 }
