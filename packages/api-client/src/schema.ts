@@ -4891,7 +4891,8 @@ export interface components {
         /**
          * LinkedPageOut
          * @description A page linking to the page, or linked from it (#98): by its content (`excerpt`: the
-         *     text around the link) or by a relation property (`excerpt` null).
+         *     text around the link) or by a relation property (`excerpt` null). `synced`: the link is
+         *     written in a synced block the page shows (#446).
          */
         LinkedPageOut: {
             /**
@@ -4910,6 +4911,8 @@ export interface components {
             kind: "content" | "relation";
             /** Excerpt */
             excerpt: string | null;
+            /** Synced */
+            synced: boolean;
         };
         /** LoginIn */
         LoginIn: {

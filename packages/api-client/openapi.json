@@ -13350,6 +13350,10 @@
               }
             ],
             "title": "Excerpt"
+          },
+          "synced": {
+            "type": "boolean",
+            "title": "Synced"
           }
         },
         "type": "object",
@@ -13358,10 +13362,11 @@
           "title",
           "icon",
           "kind",
-          "excerpt"
+          "excerpt",
+          "synced"
         ],
         "title": "LinkedPageOut",
-        "description": "A page linking to the page, or linked from it (#98): by its content (`excerpt`: the\ntext around the link) or by a relation property (`excerpt` null)."
+        "description": "A page linking to the page, or linked from it (#98): by its content (`excerpt`: the\ntext around the link) or by a relation property (`excerpt` null). `synced`: the link is\nwritten in a synced block the page shows (#446)."
       },
       "LoginIn": {
         "properties": {
