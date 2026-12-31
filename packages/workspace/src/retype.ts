@@ -39,7 +39,8 @@ export interface RetypePlan {
 export const TRUE = new Set(["oui", "vrai", "true", "yes", "x", "1", "✓"]);
 export const FALSE = new Set(["non", "faux", "false", "no", "0", ""]);
 export const URL = /^https?:\/\/\S+$/;
-export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// No dot inside a part of the domain: a long text is read once.
+export const EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
 const FR_DATE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/;
 
 /** A member of the workspace, for person values. */

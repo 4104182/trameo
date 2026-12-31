@@ -71,13 +71,20 @@ describe("types of the columns", () => {
     ["date", ["31.12.2026", "01.02.2026 08:15"]],
     ["text", ["31.02.2026"]],
     ["url", ["https://example.org/a"]],
-    ["email", ["a@example.org"]],
+    ["email", ["a@example.org", "a.b@mail.example.co.uk"]],
+    ["text", ["a@example", "a@example..org", "b@example.org."]],
     ["select", ["To do", "Done", "To do", "Done"]],
     ["multiSelect", ["red, blue", "blue", "red"]],
     ["text", ["one", "two", "three"]],
     ["text", []],
   ])("reads %s in %j", (type, cells) => {
     expect(guessType(cells)).toBe(type);
+  });
+
+  it("reads a long text that is almost an address at once", () => {
+    const start = performance.now();
+    expect(guessType([`!@!.${"!.".repeat(100_000)}@`])).toBe("text");
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 
   const values = (type: Parameters<typeof cellReader>[0], cells: string[]) => {
