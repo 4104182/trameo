@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
@@ -19,6 +20,7 @@ from trameo.blocks import BlockConverter, BlockModule, BlockRegistry, Node, inst
 from trameo.blocks.core_html import math_html
 from trameo.blocks.html import safe_href
 from trameo.documents import NewItem, add_items
+from trameo.documents.html_export import index_page
 from trameo.documents.markdown_export import export_layout
 from trameo.jobs.exports import WorkspaceExporter, run_export
 from trameo.transfer.exports import ExportJobs
@@ -234,6 +236,30 @@ def test_layout_of_an_html_export() -> None:
     assert paths(top=page) == ["Plan.html", "Plan/Étape.html"]
     assert paths(top=page, below=False) == ["Plan.html"]
     assert paths(top=uuid4()) == []
+
+
+def test_index_with_a_row_that_has_subpages() -> None:
+    doc: Doc[Any] = Doc()
+    folder, base, row, sub, deeper, after = (uuid4() for _ in range(6))
+    add_items(
+        doc,
+        [
+            NewItem(folder, "folder", "Folder"),
+            NewItem(base, "database", "Base", parent_id=folder),
+            NewItem(row, "page", "Row", parent_id=base),
+            NewItem(sub, "page", "Sub", parent_id=row),
+            NewItem(deeper, "page", "Deeper", parent_id=sub),
+            NewItem(after, "page", "After", parent_id=folder),
+        ],
+        None,
+    )
+    layout = export_layout(doc, extension=".html", folder_files=True, reserved=("index",))
+    depth, shown = 0, []
+    for line in index_page(layout, "W").splitlines():
+        depth += line.count("<ul>") - line.count("</ul>")
+        if found := re.search(r"<li>.*?>([^<]+)</a>", line):
+            shown.append((depth, found.group(1)))
+    assert shown == [(1, "Folder"), (2, "Base"), (3, "Sub"), (4, "Deeper"), (2, "After")]
 
 
 async def _run(client: httpx.AsyncClient, account: Account, job: Any) -> dict[str, bytes]:
