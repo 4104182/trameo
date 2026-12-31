@@ -491,9 +491,7 @@ class _Planner:
                 )
                 continue
             item = PlannedItem(uuid.uuid4(), "page", (_str(entry.get("title")) or "").strip())
-            created = entry.get("createDate")
-            if isinstance(created, int | float) and not isinstance(created, bool):
-                item.created_ms = float(created)
+            item.created_ms = affine.instant(entry.get("createDate"))
             names = [tags[t] for t in entry.get("tags") or [] if isinstance(t, str) and t in tags]
             item.tags = list(dict.fromkeys(names))
             self.pages[doc_id] = item
