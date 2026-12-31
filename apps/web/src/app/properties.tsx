@@ -128,6 +128,7 @@ import { FilesDisplay, FilesValue } from "./file-values.tsx";
 import { FormulaDialog, formulaErrorMessage } from "./formula.tsx";
 import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
+import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
@@ -322,9 +323,11 @@ export function PropertiesPanel({
   const { tree } = useWorkspace();
   const members = useMembers();
   const titles = usePageTitles();
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   const values = useMemo(
     () => properties.values(raw, page, { names: members.name, titles }),
-    [properties, raw, page, members.name, titles],
+    [properties, raw, page, members.name, titles, moment],
   );
   const row = prepare !== undefined;
   // Row pages only: the columns hidden by their display, shown on demand.
