@@ -1544,6 +1544,21 @@ async function notificationSettingsScene(lang, t, out, page) {
   await page.keyboard.press("Escape");
 }
 
+/** The page of the trip translated (#1017): the window, then the translation in its place. */
+async function translationScene(lang, t, out, page) {
+  await page.getByRole("button", { name: t("Page actions") }).click();
+  await page.getByRole("menuitem", { name: t("Translate the page…") }).click();
+  const dialog = page.getByRole("dialog", { name: t("Translate the page") });
+  await dialog.getByLabel(t("Language"), { exact: true }).selectOption(lang === "fr" ? "en" : "fr");
+  await dialog.getByRole("button", { name: t("Translate"), exact: true }).click();
+  await dialog.waitFor({ state: "detached" });
+  const title = lang === "fr" ? "Trip to Lisbon" : "Voyage à Lisbonne";
+  await page.getByRole("heading", { name: title, level: 1 }).waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await saveShot(page, out, lang, "ai-translation");
+  await page.getByRole("button", { name: t("Show the original") }).click();
+}
+
 async function assistantScene(lang, t, data, out, page) {
   const url = process.env.FAKE_LLM_URL;
   if (!url) {
@@ -1591,6 +1606,7 @@ async function assistantScene(lang, t, data, out, page) {
   await inserted.getByRole("button", { name: t("Reject") }).click();
   await inserted.waitFor({ state: "detached" });
   await panel.getByRole("button", { name: t("Close the assistant") }).click();
+  await translationScene(lang, t, out, page);
 
   // A subpage written by the assistant: the proposal, then accepted into the page.
   const tripRow = page.getByRole("treeitem", { name: tripTitle }).first();

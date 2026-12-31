@@ -2765,6 +2765,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Translation Status
+         * @description Whether a page can be translated here, with which keys. With a language, also what is
+         *     already translated. Never asks a model.
+         */
+        get: operations["aiTranslationStatus"];
+        put?: never;
+        /**
+         * Translate
+         * @description Translates a page, or gives the translation already made. Server-sent events: `meta`
+         *     (key, model), `progress` (texts done, out of how many), then `done` (the translation) or
+         *     `error` (reason). Nothing is written to the page.
+         */
+        post: operations["aiTranslate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/catalog": {
         parameters: {
             query?: never;
@@ -6682,6 +6709,73 @@ export interface components {
             ids: {
                 [key: string]: string;
             };
+        };
+        /** TranslateIn */
+        TranslateIn: {
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+            /** Language */
+            language: string;
+            /** Key Id */
+            key_id?: string | null;
+            /** Model */
+            model?: string | null;
+        };
+        /**
+         * TranslationOut
+         * @description A page translated, as shown in place of the page.
+         */
+        TranslationOut: {
+            /** Language */
+            language: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "ltr" | "rtl";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Content
+             * @description State of the Yjs document of the content, in base64.
+             */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TranslationStatusOut */
+        TranslationStatusOut: {
+            /**
+             * Available
+             * @description A new translation can be made.
+             */
+            available: boolean;
+            /** Reason */
+            reason: ("no_master_key" | "instance_disabled" | "workspace_disabled" | "page_disabled" | "no_key" | "no_local_key") | null;
+            /** Keys */
+            keys: components["schemas"]["ChatKeyOut"][];
+            /** Languages */
+            languages: string[];
+            /**
+             * Ready
+             * @description Languages already translated, shown at once.
+             */
+            ready: string[];
+            /** @description The translation in the language asked for, unless the page changed since. */
+            translation: components["schemas"]["TranslationOut"] | null;
         };
         /**
          * TurnIn
@@ -12784,6 +12878,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceMcpOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiTranslationStatus: {
+        parameters: {
+            query: {
+                workspace_id: string;
+                page_id: string;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiTranslate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

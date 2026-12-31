@@ -59,6 +59,8 @@ class BlockConverter:
     migrations: Mapping[int, Step] = field(default_factory=dict)
     """`migrations[n]` gives the attributes of a version n block at version n+1
     (see `migrations.py`)."""
+    texts: tuple[str, ...] = ()
+    """Attributes holding text to read, translated with the page (#1017, module API 1.1)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +127,9 @@ class BlockRegistry:
         self.marks: Mapping[str, MarkConverter] = marks
         self._versions = {
             b.type: (b.version, b.migrations) for b in blocks.values() if b.migrations
+        }
+        self.texts: Mapping[str, tuple[str, ...]] = {
+            b.type: b.texts for b in blocks.values() if b.texts
         }
         self._serializer = MarkdownSerializer(blocks, marks)
 

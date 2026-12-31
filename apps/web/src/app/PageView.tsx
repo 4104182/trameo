@@ -26,6 +26,7 @@ import {
   FolderInput,
   FolderPlus,
   History,
+  Languages,
   LayoutTemplate,
   Link,
   Link2,
@@ -93,6 +94,12 @@ import {
 import { AddCoverButton, CoverBanner } from "./PageCover.tsx";
 import { IconHeader } from "./PageIcon.tsx";
 import { createAndOpen, createFolderAndOpen } from "./PageTree.tsx";
+import {
+  TranslateDialog,
+  TranslatedPage,
+  type Translation,
+  useTranslationOffered,
+} from "./page-translation.tsx";
 import { PageWidthChoice, shownWidth, widthClass } from "./page-width.tsx";
 import { useAnchorScroll, usePageHost } from "./pagelinks.ts";
 import { usePeopleHost } from "./people.ts";
@@ -253,6 +260,13 @@ function PageContent({
   const [historyOpen, setHistoryOpen] = useState(() => historyTarget !== null);
   // Linked pages (#98): their panel takes the side of the page like the others.
   const [linksOpen, setLinksOpen] = useState(false);
+  // A translation (#1017) takes the place of the page too, read-only.
+  const [translation, setTranslation] = useState<Translation | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const offersTranslation = useTranslationOffered(
+    record?.kind === "page" ? (workspace.info?.id ?? null) : null,
+    pageId,
+  );
   const queryClient = useQueryClient();
   const showAssistant = useCallback((open: boolean) => {
     setAssistantOpen(open);
@@ -627,6 +641,14 @@ function PageContent({
                     <MenuSeparator />
                   </>
                 )}
+                {!inTrash && record.kind === "page" && offersTranslation && (
+                  <>
+                    <MenuItem icon={Languages} onSelect={() => setTranslating(true)}>
+                      {t("Translate the page…")}
+                    </MenuItem>
+                    <MenuSeparator />
+                  </>
+                )}
                 {!inTrash && !aside && (
                   <PageWatchItems
                     pageId={pageId}
@@ -670,7 +692,11 @@ function PageContent({
                 ) : (
                   <MenuItem
                     icon={Printer}
-                    onSelect={() => window.setTimeout(() => window.print(), 0)}
+                    onSelect={() => {
+                      // An export is of the page itself.
+                      setTranslation(null);
+                      window.setTimeout(() => window.print(), 0);
+                    }}
                   >
                     {t("Export as PDF (print)")}
                   </MenuItem>
@@ -729,6 +755,20 @@ function PageContent({
         onOpenChange={setMoving}
         filing={aside}
       />
+      {workspace.info && (
+        <TranslateDialog
+          workspaceId={workspace.info.id}
+          pageId={pageId}
+          open={translating}
+          language={translation?.language ?? null}
+          onOpenChange={setTranslating}
+          onTranslated={(made) => {
+            setTranslating(false);
+            setHistoryTarget(null);
+            setTranslation(made);
+          }}
+        />
+      )}
       <ApplyTemplateDialog root={root} pageId={pageId} open={applying} onOpenChange={setApplying} />
       {isTemplate && !inTrash && (
         <div
@@ -787,6 +827,28 @@ function PageContent({
               canRestore={editable && page.denied === null}
               onRestore={restoreVersion}
               onClose={() => setHistoryTarget(null)}
+            />
+          ) : translation && workspace.info ? (
+            <TranslatedPage
+              workspaceId={workspace.info.id}
+              pageId={pageId}
+              translation={translation}
+              title={`${record.title}\n${record.description}`}
+              icon={
+                record.icon && (
+                  <IconHeader
+                    icon={record.icon}
+                    editable={false}
+                    onChange={() => {}}
+                    label={label}
+                    overlap={false}
+                  />
+                )
+              }
+              hosts={{ files, pages, people, dates, databases }}
+              widthClass={widthClass[record.width]}
+              onAgain={() => setTranslating(true)}
+              onClose={() => setTranslation(null)}
             />
           ) : (
             <>

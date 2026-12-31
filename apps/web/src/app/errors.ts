@@ -229,6 +229,18 @@ export function reasonText(reason: string): string {
       return t("This provider does not generate images.");
     case "stopped":
       return t("Stopped.");
+    case "page_restricted":
+      return t("This page shows content that AI may not read here: it cannot be translated.");
+    case "page_too_long":
+      return t("This page is too long to be translated.");
+    case "page_empty":
+      return t("There is no text to translate in this page.");
+    case "translation_incomplete":
+      return t(
+        "The model could not translate the whole page: nothing was kept. Try again, or choose another model.",
+      );
+    case "quota_exceeded":
+      return t("The quota of this key ran out before the end: nothing was kept.");
     case "bad_database":
       return t("The assistant proposed a database that cannot be read. Ask again.");
     default:
