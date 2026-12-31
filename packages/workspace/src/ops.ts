@@ -94,6 +94,15 @@ export function createPage(
   const parent = options.parent ?? null;
   if (parent !== null && !tree.get(parent)) throw new Error(`unknown parent: ${parent}`);
   const siblings = tree.children(parent);
+  return addPage(doc, options, orderAt(siblings, options.index ?? siblings.length));
+}
+
+/** Writes a new page at `order`, under a parent known to exist. */
+export function addPage(
+  doc: Y.Doc,
+  options: Omit<CreatePageOptions, "index">,
+  order: string,
+): string {
   const id = uuidv4();
   doc.transact(() => {
     const meta = doc.getMap(META);
@@ -102,8 +111,8 @@ export function createPage(
     }
     const page: PageEntry = new Y.Map();
     page.set("kind", options.kind ?? "page");
-    page.set("parent", parent);
-    page.set("order", orderAt(siblings, options.index ?? siblings.length));
+    page.set("parent", options.parent ?? null);
+    page.set("order", order);
     page.set("title", new Y.Text(options.title ?? ""));
     page.set("icon", options.icon ?? null);
     page.set("trashedAt", null);

@@ -36,10 +36,10 @@ export interface RetypePlan {
   readonly partial: number;
 }
 
-const TRUE = new Set(["oui", "vrai", "true", "yes", "x", "1", "✓"]);
-const FALSE = new Set(["non", "faux", "false", "no", "0", ""]);
-const URL = /^https?:\/\/\S+$/;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const TRUE = new Set(["oui", "vrai", "true", "yes", "x", "1", "✓"]);
+export const FALSE = new Set(["non", "faux", "false", "no", "0", ""]);
+export const URL = /^https?:\/\/\S+$/;
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const FR_DATE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/;
 
 /** A member of the workspace, for person values. */
@@ -48,7 +48,8 @@ export interface Person {
   readonly name: string;
 }
 
-function fold(text: string): string {
+/** A name to compare: accents and case ignored. */
+export function fold(text: string): string {
   return text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

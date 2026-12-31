@@ -18,6 +18,7 @@ import {
   Download,
   Eraser,
   FileCode,
+  FileSpreadsheet,
   FolderPlus,
   House,
   Import,
@@ -49,6 +50,7 @@ import { AboutDialog } from "./About.tsx";
 import { AccountDialog, AdminDialog } from "./AccountDialogs.tsx";
 import { BackupWarning } from "./Backups.tsx";
 import { AdminInBrowserDialog, takeSettingsLink } from "./browser-only.tsx";
+import { CsvImportDialog } from "./CsvImportDialog.tsx";
 import { CleanupDialog } from "./cleanup.tsx";
 import { collectionPath, createCollectionAndOpen, useCollections } from "./collections.tsx";
 import { ExportDialog } from "./ExportDialog.tsx";
@@ -435,6 +437,7 @@ function WorkspaceSwitcher() {
     | "create"
     | "settings"
     | "import"
+    | "csv"
     | "export"
     | "html"
     | "archive"
@@ -510,6 +513,11 @@ function WorkspaceSwitcher() {
               {t("Import notes…")}
             </MenuItem>
           )}
+          {info && canWrite && (
+            <MenuItem icon={FileSpreadsheet} onSelect={() => setDialog("csv")}>
+              {t("Import a CSV file…")}
+            </MenuItem>
+          )}
           {info?.role === "owner" && (
             <MenuItem icon={Download} onSelect={() => setDialog("export")}>
               {t("Export as Markdown…")}
@@ -570,6 +578,7 @@ function WorkspaceSwitcher() {
           onOpenChange={(open) => setDialog(open ? "import" : null)}
         />
       )}
+      {info && dialog === "csv" && <CsvImportDialog onClose={() => setDialog(null)} />}
       {info && dialog === "cleanup" && (
         <CleanupDialog open onOpenChange={(open) => setDialog(open ? "cleanup" : null)} />
       )}
