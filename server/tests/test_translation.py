@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import re
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -162,6 +163,13 @@ def test_an_answer_can_move_words_but_not_change_the_page() -> None:
     assert isinstance(out, list)
     assert out[0]["text"] == 'une <a href="javascript:x">voiture</a> '
     assert "marks" not in out[0]
+
+
+@pytest.mark.parametrize("text", ["a" * 400_000, "a@" + "." * 400_000, "a@" + "b." * 200_000])
+def test_a_long_text_without_spaces_is_read_at_once(text: str) -> None:
+    started = time.perf_counter()
+    segments_of(_paragraph(_run(text)), registry)
+    assert time.perf_counter() - started < 5
 
 
 def test_a_text_whose_tags_are_lost_is_translated_run_by_run() -> None:

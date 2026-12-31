@@ -29,7 +29,8 @@ OPAQUE_MARKS = frozenset({"code"})
 # Inline nodes: a block holding one of them, or text, is a segment.
 INLINE = frozenset({"text", "hardBreak", "date", "mention", "pageLink", "footnote", "mathInline"})
 
-_ADDRESS = re.compile(r"(?:https?://|www\.|mailto:)\S+|[^\s@]+@[^\s@]+\.[^\s@]+")
+# An e-mail address starts where a word does: a long text is read once.
+_ADDRESS = re.compile(r"(?:https?://|www\.|mailto:)\S+|(?<![^\s@])[^\s@]+@[^\s@]+\.[^\s@]+")
 _LETTER = re.compile(r"[^\W\d_]")
 _TOKEN = re.compile(r"<(g)(\d+)>|</(g)(\d+)>|<(x)(\d+)\s*/>")
 _SPACES = re.compile(r"\s+")
