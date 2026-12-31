@@ -58,9 +58,17 @@ Aliases are other names of the page: search finds the page by them, and they are
 
 ## Page width
 
-In **Page actions**, **Page width** sets how wide the content is shown: **Narrow** (by default), **Wide** or **Full width**.
+In **Page actions**, **Page width** sets how wide the content is shown: **Narrow**, **Wide** or **Full width**.
 
 ![The width of the page, in the page actions](images/page-width.png)
+
+A new page takes its width when it is created, from the first of these that gives one:
+
+1. its [template](templates.md#width-of-the-pages);
+2. for a page of the [journal](organize/journal.md), of the [scratchpad](organize/scratchpad.md) or of the [reading list](organize/reading-list.md), the width you chose in **My account** ([Language, region and formats](getting-started.md#language-region-and-formats));
+3. the **Default page width** of the workspace ([Workspaces and sharing](workspaces-and-sharing.md)): **Narrow**, unless an owner changed it.
+
+Changing one of these settings later does not change the pages already created. A page keeps its width when you move it, to another workspace too.
 
 ## Locking a page
 

@@ -19,6 +19,8 @@ class Workspace(Base):
     # The page Home opens (#99), chosen by an owner; None: the first page of the tree. No
     # foreign key: pages are a projection.
     home_page_id: Mapped[UUID | None] = mapped_column(Uuid)
+    # Width of the new pages (#1039), chosen by an owner: `trameo.core.page_width`.
+    default_page_width: Mapped[str] = mapped_column(String(16), server_default="narrow")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Set while the workspace is deleted (#42): its members have lost access, and an
     # administrator may restore it until it is erased for good.

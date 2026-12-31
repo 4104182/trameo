@@ -12,9 +12,11 @@ from tests.conftest import Account
 pytestmark = pytest.mark.db
 
 # The last revision; the tests below rewind a database past what it adds.
-HEAD = "0021_shared_files"
+HEAD = "0022_page_width"
+# What 0022_page_width adds, undone: as 0021_shared_files left it.
+AFTER_0021 = ("ALTER TABLE workspaces DROP COLUMN default_page_width",)
 # What 0021_shared_files adds, undone: as 0020_workspace_erasure left it.
-AFTER_0020 = ("ALTER TABLE attachment_history_refs DROP COLUMN granted",)
+AFTER_0020 = (*AFTER_0021, "ALTER TABLE attachment_history_refs DROP COLUMN granted")
 # What 0020_workspace_erasure adds, undone: as 0019_reading_list left it.
 AFTER_0019 = (*AFTER_0020, "ALTER TABLE workspaces DROP COLUMN erasing_at")
 # What 0019_reading_list adds, undone: as 0018_automation_buttons left it (`api_tokens` keeps

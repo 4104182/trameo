@@ -93,7 +93,7 @@ import {
 import { AddCoverButton, CoverBanner } from "./PageCover.tsx";
 import { IconHeader } from "./PageIcon.tsx";
 import { createAndOpen, createFolderAndOpen } from "./PageTree.tsx";
-import { PageWidthChoice, widthClass } from "./page-width.tsx";
+import { PageWidthChoice, shownWidth, widthClass } from "./page-width.tsx";
 import { useAnchorScroll, usePageHost } from "./pagelinks.ts";
 import { usePeopleHost } from "./people.ts";
 import { PresenceAvatars, usePresence } from "./presence.tsx";
@@ -589,7 +589,7 @@ function PageContent({
                 {canWrite && !inTrash && (
                   <>
                     <MenuSeparator />
-                    <PageWidthChoice doc={root} id={pageId} width={record.width} />
+                    <PageWidthChoice doc={root} record={record} />
                     <MenuSeparator />
                   </>
                 )}
@@ -783,7 +783,7 @@ function PageContent({
               target={historyTarget}
               hosts={{ files, pages, people, dates, databases, synced }}
               properties={properties}
-              widthClass={widthClass[record.width]}
+              widthClass={widthClass[shownWidth(root, record)]}
               canRestore={editable && page.denied === null}
               onRestore={restoreVersion}
               onClose={() => setHistoryTarget(null)}
@@ -800,11 +800,11 @@ function PageContent({
                 />
               )}
               <div
-                data-page-width={record.width}
+                data-page-width={shownWidth(root, record)}
                 className={cn(
                   "mx-auto px-6 pb-32 sm:px-12 print:max-w-none print:p-0",
                   record.cover ? (record.icon ? "pt-0" : "pt-8") : "pt-16",
-                  widthClass[record.width],
+                  widthClass[shownWidth(root, record)],
                 )}
               >
                 <IconHeader

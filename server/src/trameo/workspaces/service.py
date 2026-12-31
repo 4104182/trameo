@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from trameo.core.errors import UserError
+from trameo.core.page_width import DEFAULT_PAGE_WIDTH, PageWidth
 from trameo.workspaces.models import Workspace
 
 MAX_NAME = 200
@@ -47,6 +48,7 @@ class WorkspaceInfo:
     name: str
     personal_owner_id: UUID | None = None
     home_page_id: UUID | None = None
+    default_page_width: PageWidth = DEFAULT_PAGE_WIDTH
 
     @property
     def root_doc_id(self) -> str:
@@ -65,13 +67,19 @@ class DeletedWorkspace:
     deleted_by: UUID | None
 
 
-_COLUMNS = (Workspace.id, Workspace.name, Workspace.personal_owner_id, Workspace.home_page_id)
+_COLUMNS = (
+    Workspace.id,
+    Workspace.name,
+    Workspace.personal_owner_id,
+    Workspace.home_page_id,
+    Workspace.default_page_width,
+)
 # Deleted workspaces (#42) are hidden from every reading but those that name them.
 _LIVE = Workspace.deleted_at.is_(None)
 
 
 def _info(row: object) -> WorkspaceInfo:
-    return WorkspaceInfo(row.id, row.name, row.personal_owner_id, row.home_page_id)  # type: ignore[attr-defined]
+    return WorkspaceInfo(*row)  # type: ignore[misc]
 
 
 class WorkspaceService:
@@ -144,6 +152,19 @@ class WorkspaceService:
                     update(Workspace)
                     .where(Workspace.id == workspace_id, _LIVE)
                     .values(home_page_id=page_id)
+                    .returning(*_COLUMNS)
+                )
+            ).first()
+            return None if row is None else _info(row)
+
+    async def set_page_width(self, workspace_id: UUID, width: PageWidth) -> WorkspaceInfo | None:
+        """Chooses the width of the pages created from now on (#1039)."""
+        async with self._engine.begin() as conn:
+            row = (
+                await conn.execute(
+                    update(Workspace)
+                    .where(Workspace.id == workspace_id, _LIVE)
+                    .values(default_page_width=width)
                     .returning(*_COLUMNS)
                 )
             ).first()

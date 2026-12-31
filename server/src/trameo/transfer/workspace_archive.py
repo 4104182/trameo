@@ -27,6 +27,7 @@ from uuid import UUID
 
 from pycrdt import Array, Doc, Map, Text, XmlElement, XmlFragment, XmlText
 
+from trameo.core.page_width import DEFAULT_PAGE_WIDTH, PAGE_WIDTHS, PageWidth
 from trameo.transfer.archive import Archive, ArchiveError
 
 FORMAT = "trameo-workspace"
@@ -475,6 +476,8 @@ class Manifest:
     documents: tuple[ArchivedDocument, ...]
     files: tuple[ArchivedFile, ...]
     people: tuple[ArchivedPerson, ...]
+    # Width of the new pages (#1039); an archive made before has none.
+    default_page_width: PageWidth = DEFAULT_PAGE_WIDTH
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -482,7 +485,11 @@ class Manifest:
             "version": VERSION,
             "trameo": self.trameo,
             "exported_at": self.exported_at,
-            "workspace": {"id": self.workspace_id, "name": self.name},
+            "workspace": {
+                "id": self.workspace_id,
+                "name": self.name,
+                "default_page_width": self.default_page_width,
+            },
             "documents": [{"id": d.id, "kind": d.kind} for d in self.documents],
             "files": [
                 {"id": f.id, "name": f.name, "media_type": f.media_type, "size": f.size}
@@ -532,6 +539,7 @@ def parse_manifest(raw: bytes) -> Manifest:
             ArchivedPerson(_uuid_text(p["id"]), str(p.get("name") or ""), str(p.get("email") or ""))
             for p in data.get("people", [])
         )
+        width = workspace.get("default_page_width")
         manifest = Manifest(
             workspace_id=_uuid_text(workspace["id"]),
             name=str(workspace["name"]),
@@ -540,6 +548,7 @@ def parse_manifest(raw: bytes) -> Manifest:
             documents=documents,
             files=files,
             people=people,
+            default_page_width=width if width in PAGE_WIDTHS else DEFAULT_PAGE_WIDTH,
         )
     except KeyError, TypeError, ValueError:
         raise _bad() from None

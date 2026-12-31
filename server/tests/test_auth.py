@@ -411,6 +411,9 @@ async def test_display_preferences(client: httpx.AsyncClient, alice: Account) ->
         "show_properties": False,
         "sidebar_width": 256,
         "scratchpad_days": 7,
+        "journal_width": None,
+        "scratchpad_width": None,
+        "reading_list_width": None,
     }
 
     changed = await client.patch(
@@ -429,6 +432,9 @@ async def test_display_preferences(client: httpx.AsyncClient, alice: Account) ->
         "show_properties": False,
         "sidebar_width": 256,
         "scratchpad_days": 7,
+        "journal_width": None,
+        "scratchpad_width": None,
+        "reading_list_width": None,
     }
     # A single field changes; the name is not touched.
     changed = await client.patch(
@@ -446,6 +452,9 @@ async def test_display_preferences(client: httpx.AsyncClient, alice: Account) ->
         "show_properties": False,
         "sidebar_width": 256,
         "scratchpad_days": 7,
+        "journal_width": None,
+        "scratchpad_width": None,
+        "reading_list_width": None,
     }
     toned = await client.patch(
         "/api/v1/me", headers=alice.headers, json={"preferences": {"emoji_skin_tone": 3}}

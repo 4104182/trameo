@@ -60,6 +60,7 @@ from pycrdt import Doc, Map, Text, XmlFragment
 from trameo.blocks import write_fragment
 from trameo.core.attributes import clean_aliases, is_day
 from trameo.core.i18n import tr
+from trameo.core.page_width import DEFAULT_PAGE_WIDTH, PageWidth
 from trameo.core.planned import Cover, PlannedCollection, PlannedValue
 from trameo.documents.covers import COVER
 from trameo.documents.properties import MAX_TITLE, PropertyWriter
@@ -590,8 +591,8 @@ class NewItem:
     properties: tuple[PlannedValue, ...] = ()
     cover: Cover | None = None
     description: str = ""
-    # Display width: "wide" or "full"; None keeps the default (narrow).
-    width: str | None = None
+    # Display width; None: the default given to `add_items`.
+    width: PageWidth | None = None
     # A page template (ADR 0017), kept out of the tree by the clients.
     template: bool = False
     # Other names of the page (#4).
@@ -608,6 +609,7 @@ def add_items(
     collections: list[PlannedCollection] | None = None,
     created_by: UUID | None = None,
     synced: Sequence[UUID] = (),
+    default_width: PageWidth = DEFAULT_PAGE_WIDTH,
 ) -> bytes:
     """Adds items to a workspace's tree, in the order of the list, and returns the
     matching update (for the hub to broadcast).
@@ -616,6 +618,7 @@ def add_items(
     items. Tags are matched by name, and created if they do not exist, with their color
     from `tag_colors` (gray otherwise); an existing tag keeps its own. `synced` are the
     contents of synced blocks the items show (ADR 0028).
+    `default_width`: the width of the pages that have none (#1039).
     """
     colors = {tag_key(name): color for name, color in (tag_colors or {}).items()}
     before = doc.get_state()
@@ -680,8 +683,10 @@ def add_items(
                 entry["aliases"] = aliases
             if item.journal is not None and is_day(item.journal):
                 entry["journal"] = item.journal
-            if item.width in ("wide", "full"):
+            if item.width is not None:
                 entry["width"] = item.width
+            elif item.kind == "page" and not item.template and default_width != "narrow":
+                entry["width"] = default_width
             if item.template:
                 entry["template"] = True
             pages[str(item.id)] = Map(entry)

@@ -29,6 +29,7 @@ from trameo.core.attributes import clean_aliases
 from trameo.core.disk import DiskFull, open_kept
 from trameo.core.errors import unexpected
 from trameo.core.i18n import tr
+from trameo.core.page_width import DEFAULT_PAGE_WIDTH, PageWidth
 from trameo.documents import DocumentService
 from trameo.documents.cover_gallery import gallery_export_path, gallery_path
 from trameo.documents.covers import ICON_EXPORT_NAME, icon_file_id, page_cover
@@ -102,6 +103,11 @@ class WorkspaceExporter:
     async def workspace_name(self, workspace_id: UUID) -> str:
         workspace = await WorkspaceService(self.engine).get(workspace_id)
         return workspace.name if workspace is not None else "Trameo"
+
+    async def page_width(self, workspace_id: UUID) -> PageWidth:
+        """Width of the new pages of the workspace (#1039)."""
+        workspace = await WorkspaceService(self.engine).get(workspace_id)
+        return workspace.default_page_width if workspace is not None else DEFAULT_PAGE_WIDTH
 
     async def _people(self, workspace_id: UUID) -> dict[str, str]:
         """Account id → name of the members, for person values (exports never give an

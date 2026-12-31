@@ -28,7 +28,12 @@ import {
   SettingsDialog,
   type SettingsGroup,
 } from "@trameo/ui";
-import { MAX_SCRATCHPAD_DAYS, scratchpadDays } from "@trameo/workspace";
+import {
+  MAX_SCRATCHPAD_DAYS,
+  PAGE_WIDTHS,
+  type PageWidth,
+  scratchpadDays,
+} from "@trameo/workspace";
 import {
   ArchiveRestore,
   Bell,
@@ -65,6 +70,7 @@ import { invitationUrl } from "./navigation.ts";
 import { NotificationsSection } from "./notification-settings.tsx";
 import { OAuthAdminSection } from "./OAuthAdmin.tsx";
 import { PdfSettingsSection } from "./PdfSettings.tsx";
+import { widthLabel } from "./page-width.tsx";
 import { SessionsSection } from "./Sessions.tsx";
 import { errorMessage, type User, useSession, useUser } from "./session.tsx";
 import { AdminTokensSection, OwnTokensSection } from "./Tokens.tsx";
@@ -435,6 +441,35 @@ function DisplaySection() {
           </Select>
         )}
       </Field>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[13px] font-medium">{t("Width of new pages")}</legend>
+        {(
+          [
+            ["journal_width", t("Journal")],
+            ["scratchpad_width", t("Scratchpad")],
+            ["reading_list_width", t("Reading list")],
+          ] as const
+        ).map(([key, label]) => (
+          <Field key={key} label={label}>
+            {(props) => (
+              <Select
+                {...props}
+                value={prefs[key] ?? ""}
+                onChange={(event) =>
+                  void save({ [key]: (event.target.value || null) as PageWidth | null })
+                }
+              >
+                <option value="">{t("Same as the personal workspace")}</option>
+                {PAGE_WIDTHS.map((width) => (
+                  <option key={width} value={width}>
+                    {widthLabel[width]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        ))}
+      </fieldset>
       <FormError>{error}</FormError>
     </div>
   );

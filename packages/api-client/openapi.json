@@ -1395,6 +1395,63 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/page-width": {
+      "put": {
+        "tags": [
+          "workspaces"
+        ],
+        "summary": "Set Page Width",
+        "description": "Chooses the width of the pages created from now on in a workspace (#1039, owners).\nThose that exist keep theirs.",
+        "operationId": "setWorkspacePageWidth",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageWidthIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "only the workspace's owners choose it"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
       "patch": {
         "tags": [
@@ -15462,6 +15519,24 @@
         "title": "PageWatchOut",
         "description": "Whether the page is watched, and how: itself (with or without its subpages),\nthrough a page above it watched with its subpages, or through its workspace."
       },
+      "PageWidthIn": {
+        "properties": {
+          "width": {
+            "type": "string",
+            "enum": [
+              "narrow",
+              "wide",
+              "full"
+            ],
+            "title": "Width"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width"
+        ],
+        "title": "PageWidthIn"
+      },
       "PageWrittenOut": {
         "properties": {
           "id": {
@@ -15757,6 +15832,54 @@
               }
             ],
             "title": "Scratchpad Days"
+          },
+          "journal_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Width"
+          },
+          "scratchpad_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratchpad Width"
+          },
+          "reading_list_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading List Width"
           }
         },
         "type": "object",
@@ -15861,6 +15984,54 @@
             "type": "integer",
             "title": "Scratchpad Days",
             "default": 7
+          },
+          "journal_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Width"
+          },
+          "scratchpad_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratchpad Width"
+          },
+          "reading_list_width": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "narrow",
+                  "wide",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading List Width"
           }
         },
         "type": "object",
@@ -18485,6 +18656,17 @@
             ],
             "title": "Home Page Id",
             "description": "The page Home opens (#99); None: the first page."
+          },
+          "default_page_width": {
+            "type": "string",
+            "enum": [
+              "narrow",
+              "wide",
+              "full"
+            ],
+            "title": "Default Page Width",
+            "description": "Width given to the new pages (#1039).",
+            "default": "narrow"
           }
         },
         "type": "object",

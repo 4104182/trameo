@@ -13,8 +13,9 @@
  *     icon       string | null   emoji, or "icon:<name>[:<color>]" (ADR 0011)
  *     cover      object          cover image (#15, `covers.ts`)
  *     description string         short text under the title (databases, #17)
- *     width      string          display width: `wide` or `full`;
- *                                absent (or unknown) = `narrow`, the default width
+ *     width      string          display width: `narrow`, `wide` or `full`;
+ *                                absent (or unknown) = `narrow` (`wide` for a database);
+ *                                absent on a template: it gives no width to its pages
  *     trashedAt  number | null   when it was moved to the trash (ms)
  *     eraseAt    number          empty item in the trash, erased for good from then (ms;
  *                                absent: kept), unless restored (#460, `empty-items.ts`)
@@ -154,6 +155,8 @@ export interface PageRecord {
   /** Short text under the title ("" when none). */
   readonly description: string;
   readonly width: PageWidth;
+  /** A width was chosen: a template without one leaves it to the settings (#1039). */
+  readonly hasWidth: boolean;
   readonly trashedAt: number | null;
   /** An empty item about to be erased for good (#460): the trash does not show it. */
   readonly erasing: boolean;

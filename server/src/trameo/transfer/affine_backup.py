@@ -522,8 +522,11 @@ class _Planner:
             if entry is None:
                 continue
             values = to_json(entry)
-            if values.get("pageWidth") == "fullWidth":
+            width = values.get("pageWidth")
+            if width == "fullWidth":
                 item.width = "full"
+            elif width == "standard":
+                item.width = "narrow"
             if values.get("isTemplate") is True:
                 item.template = True
             journal = _str(values.get("journal"))

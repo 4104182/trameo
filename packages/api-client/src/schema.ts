@@ -585,6 +585,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/page-width": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Page Width
+         * @description Chooses the width of the pages created from now on in a workspace (#1039, owners).
+         *     Those that exist keep theirs.
+         */
+        put: operations["setWorkspacePageWidth"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
         parameters: {
             query?: never;
@@ -5738,6 +5759,14 @@ export interface components {
              */
             via_workspace: boolean;
         };
+        /** PageWidthIn */
+        PageWidthIn: {
+            /**
+             * Width
+             * @enum {string}
+             */
+            width: "narrow" | "wide" | "full";
+        };
         /** PageWrittenOut */
         PageWrittenOut: {
             /**
@@ -5825,6 +5854,12 @@ export interface components {
             sidebar_width?: number | null;
             /** Scratchpad Days */
             scratchpad_days?: number | null;
+            /** Journal Width */
+            journal_width?: ("narrow" | "wide" | "full") | null;
+            /** Scratchpad Width */
+            scratchpad_width?: ("narrow" | "wide" | "full") | null;
+            /** Reading List Width */
+            reading_list_width?: ("narrow" | "wide" | "full") | null;
         };
         /**
          * PreferencesOut
@@ -5865,6 +5900,12 @@ export interface components {
              * @default 7
              */
             scratchpad_days: number;
+            /** Journal Width */
+            journal_width?: ("narrow" | "wide" | "full") | null;
+            /** Scratchpad Width */
+            scratchpad_width?: ("narrow" | "wide" | "full") | null;
+            /** Reading List Width */
+            reading_list_width?: ("narrow" | "wide" | "full") | null;
         };
         /** PriceIn */
         PriceIn: {
@@ -6911,6 +6952,13 @@ export interface components {
              * @description The page Home opens (#99); None: the first page.
              */
             home_page_id?: string | null;
+            /**
+             * Default Page Width
+             * @description Width given to the new pages (#1039).
+             * @default narrow
+             * @enum {string}
+             */
+            default_page_width: "narrow" | "wide" | "full";
         };
         /** WorkspaceRef */
         WorkspaceRef: {
@@ -8145,6 +8193,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    setWorkspacePageWidth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageWidthIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceOut"];
+                };
+            };
+            /** @description only the workspace's owners choose it */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

@@ -44,6 +44,8 @@ interface RawPage {
   cover: PageCover | null;
   description: string;
   width: PageWidth;
+  /** A width was chosen: a template without one leaves it to the settings (#1039). */
+  hasWidth: boolean;
   trashedAt: number | null;
   erasing: boolean;
   createdAt: number;
@@ -172,6 +174,7 @@ function readRaw(doc: Y.Doc): RawPage[] {
           ? (entry.get("description") as string).slice(0, MAX_DESCRIPTION)
           : "",
       width: isPageWidth(width) ? width : defaultWidth(itemKind),
+      hasWidth: isPageWidth(width),
       trashedAt: timeOf(trashedAt),
       erasing: timeOf(trashedAt) !== null && typeof entry.get("eraseAt") === "number",
       createdAt: timeOf(createdAt) ?? 0,
