@@ -572,6 +572,19 @@ async def test_backups_api(
         get_settings.cache_clear()
 
 
+@pytest.mark.parametrize("url", ["https://[alerts.example/hook", "https://alerts.example:port/"])
+async def test_a_malformed_webhook_does_not_prevent_the_email(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, url: str
+) -> None:
+    mails: list[str] = []
+    config = AlertConfig(webhook_url=url, email="admin@example.org", smtp_host="smtp.example.org")
+    notifier = Notifier(config)
+    monkeypatch.setattr(notifier, "_mail", lambda title, message: mails.append(title))
+    assert await notifier.send("Backup failed", "Detail", "problem") == ["email"]
+    assert mails == ["Backup failed"]
+    assert "webhook alert failed" in caplog.text
+
+
 async def test_email_alert(monkeypatch: pytest.MonkeyPatch) -> None:
     import smtplib
 
@@ -763,6 +776,13 @@ async def test_restore_reads_every_attached_file_first(
     found = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files.glob("*/*/*/*")}
     assert set(found) == {sha for sha, _ in blobs} - {damaged, missing}
     assert all(name == digest for name, digest in found.items())
+
+
+@pytest.mark.parametrize("name", ["2026-12-01T033000Z", "../other", ""])
+def test_a_name_without_a_backup(tmp_path: Path, name: str) -> None:
+    service = _service(tmp_path / "backups", "", tmp_path / "files", _Hook())
+    with pytest.raises(BackupError, match="no backup named"):
+        service.require(name)
 
 
 def test_a_proof_keeps_a_damaged_file_the_instance_does_not_have(tmp_path: Path) -> None:

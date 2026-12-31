@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from trameo.core.errors import UserError
@@ -183,15 +183,31 @@ class WorkspaceService:
             row = (
                 await conn.execute(
                     update(Workspace)
-                    .where(Workspace.id == workspace_id, Workspace.deleted_at.is_not(None))
+                    .where(
+                        Workspace.id == workspace_id,
+                        Workspace.deleted_at.is_not(None),
+                        Workspace.erasing_at.is_(None),
+                    )
                     .values(deleted_at=None, deleted_by=None)
                     .returning(*_COLUMNS)
                 )
             ).first()
             return None if row is None else _info(row)
 
+    async def start_erasing(self, workspace_id: UUID, before: datetime) -> bool:
+        """Holds a workspace deleted before `before` for its erasure: it can no longer be
+        restored. False if it was restored meanwhile, even if it was deleted again since."""
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                update(Workspace)
+                .where(Workspace.id == workspace_id, Workspace.deleted_at < before)
+                .values(erasing_at=func.coalesce(Workspace.erasing_at, func.now()))
+            )
+            return bool(result.rowcount)
+
     async def deleted(self, *, before: datetime | None = None) -> list[DeletedWorkspace]:
-        """Deleted workspaces, most recent first; only those deleted before `before`."""
+        """Deleted workspaces that can be restored, most recent first. With `before`: those
+        to erase, deleted before it, the erasures cut short included."""
         query = (
             select(Workspace.id, Workspace.name, Workspace.deleted_at, Workspace.deleted_by)
             .where(Workspace.deleted_at.is_not(None))
@@ -199,6 +215,8 @@ class WorkspaceService:
         )
         if before is not None:
             query = query.where(Workspace.deleted_at < before)
+        else:
+            query = query.where(Workspace.erasing_at.is_(None))
         async with self._engine.connect() as conn:
             return [
                 DeletedWorkspace(row.id, row.name, row.deleted_at, row.deleted_by)

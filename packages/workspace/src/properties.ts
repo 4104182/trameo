@@ -85,6 +85,7 @@ import {
   META,
   PAGE_ID_PATTERN,
   type PageEntry,
+  PROPERTY_ORDER,
   pagesOf,
   SCHEMA_VERSION,
   TAG_COLORS,
@@ -1235,6 +1236,15 @@ export function mergeProperty(doc: Y.Doc, fromId: string, intoId: string): Merge
       const normalized = converted === null ? undefined : normalizeValue(target, converted);
       entry.set(intoKey, normalized === undefined ? null : normalized);
       moved += 1;
+    });
+    // In the pages with an order of their own (#396), it takes the place of the other.
+    pagesOf(doc).forEach((entry) => {
+      const order = entry instanceof Y.Map ? entry.get(PROPERTY_ORDER) : undefined;
+      if (!Array.isArray(order) || !order.includes(fromId)) return;
+      const next = order.includes(intoId)
+        ? order.filter((id) => id !== fromId)
+        : order.map((id) => (id === fromId ? intoId : id));
+      entry.set(PROPERTY_ORDER, next);
     });
     deleteProperty(doc, fromId);
   });

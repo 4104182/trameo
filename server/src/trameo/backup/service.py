@@ -11,9 +11,10 @@ from typing import Any, Literal
 from trameo.backup.age import age_sealer_from
 from trameo.backup.alerts import AlertConfig, Notifier
 from trameo.backup.crypto import Sealing, sealer_from
-from trameo.backup.layout import BackupInfo, Layout, read_json, write_json
+from trameo.backup.layout import BackupInfo, Layout, read_json, valid_name, write_json
 from trameo.backup.run import (
     BackupConfig,
+    BackupError,
     collect_blobs,
     create_backup,
     forget_interrupted,
@@ -131,6 +132,11 @@ class BackupService:
         await self.check()
         info = self.layout.info(name) if name else self.backups()[0]
         return info
+
+    def require(self, name: str) -> None:
+        """Raises `BackupError` when no backup has this name."""
+        if not valid_name(name) or not self.layout.dir(name).is_dir():
+            raise BackupError(f"no backup named {name!r}; see `trameo backup list`")
 
     async def verify(
         self, name: str, *, allow_clear: bool = False, allow_unsigned: bool = False

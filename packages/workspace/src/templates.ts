@@ -16,6 +16,7 @@ import * as Y from "yjs";
 import { COVER } from "./covers.ts";
 import { type CreatePageOptions, createPage } from "./ops.ts";
 import { PROP_PREFIX } from "./properties.ts";
+import { copyPropertyOrder, hasProperties } from "./property-order.ts";
 import { CONTENT_TEMPLATE } from "./row-template.ts";
 import {
   DEFAULT_TEMPLATE,
@@ -42,7 +43,7 @@ function copy(value: unknown): unknown {
 /**
  * Copies the attributes of `fromId` onto `toId`. With `merge`, nothing the target already
  * has is replaced: missing properties are added, tags joined, icon, cover, width and
- * description only set when the target has none.
+ * description only set when the target has none; its properties stay in their order.
  */
 export function copyTemplateAttributes(
   doc: Y.Doc,
@@ -63,6 +64,7 @@ export function copyTemplateAttributes(
         if (value === true) to.set(key, true);
       }
     }
+    if (props && !merge) copyPropertyOrder(from, to);
     for (const key of ["icon", COVER, "width", "description"]) {
       const value = from.get(key);
       if (value === undefined || value === null || value === "") continue;
@@ -124,7 +126,8 @@ export function setTemplateParent(
 /**
  * Copies the attributes of a template and of its ancestors onto a page. A new page takes
  * them from the top down (a child's own values win); applied to a page (`merge`), from the
- * template up, filling what is still missing.
+ * template up, filling what is still missing. The order of the properties (#396) goes to
+ * a page that had none: applying a template never moves those already there.
  */
 export function copyTemplateChain(
   doc: Y.Doc,
@@ -135,8 +138,11 @@ export function copyTemplateChain(
 ): void {
   const chain = templateChain(tree, templateId);
   const order = merge ? [...chain].reverse() : chain;
+  const to = entryOf(doc, toId);
+  const bare = !hasProperties(to);
   doc.transact(() => {
     for (const id of order) copyTemplateAttributes(doc, id, toId, merge);
+    if (merge && bare) order.some((id) => copyPropertyOrder(entryOf(doc, id), to));
   });
 }
 

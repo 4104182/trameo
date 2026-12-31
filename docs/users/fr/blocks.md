@@ -203,7 +203,7 @@ Pour une image :
 - choisissez **Aligner à gauche**, **Centrer** ou **Aligner à droite** ;
 - ajoutez un **Texte alternatif** qui décrit l'image pour qui ne la voit pas.
 
-Pendant l'envoi d'un fichier, le bloc affiche sa progression. Un fichier ajouté sans réseau attend sur votre appareil (« En attente du réseau · gardé sur cet appareil ») et part au retour de la connexion. **Ouvrir dans un nouvel onglet** affiche un fichier dans un onglet à part.
+Pendant l'envoi d'un fichier, le bloc affiche sa progression. Un fichier ajouté sans réseau attend sur votre appareil (« En attente du réseau · gardé sur cet appareil ») et part au retour de la connexion. **Ouvrir dans un nouvel onglet** affiche un fichier dans un onglet à part ; les applications pour Windows et Android l'enregistrent à la place.
 
 ## Blocs synchronisés
 

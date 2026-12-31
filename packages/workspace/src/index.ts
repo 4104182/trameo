@@ -249,6 +249,7 @@ export {
   timeValue,
   valueType,
 } from "./properties.ts";
+export { inPageOrder, placed, setPropertyOrder } from "./property-order.ts";
 export {
   READ_AT,
   readSaved,

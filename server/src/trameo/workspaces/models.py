@@ -26,3 +26,6 @@ class Workspace(Base):
     deleted_by: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Set when the worker starts to erase it for good: it can no longer be restored (#897),
+    # even if the erasure is cut short and taken up again later.
+    erasing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

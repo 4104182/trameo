@@ -203,7 +203,7 @@ For an image:
 - choose **Align left**, **Center** or **Align right**;
 - add an **Alternative text** that describes the image for those who cannot see it.
 
-While a file is being sent, the block shows its progress. A file added without network waits on your device (“Waiting for the network · kept on this device”) and is sent when the connection is back. **Open in a new tab** shows a file in a tab of its own.
+While a file is being sent, the block shows its progress. A file added without network waits on your device (“Waiting for the network · kept on this device”) and is sent when the connection is back. **Open in a new tab** shows a file in a tab of its own; the applications for Windows and Android save it instead.
 
 ## Synced blocks
 

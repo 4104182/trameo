@@ -634,6 +634,22 @@ async def test_reading_a_notion_workspace(tmp_path: Path) -> None:
     assert fake.throttled
 
 
+async def test_an_address_that_cannot_be_read_stays_a_link(tmp_path: Path) -> None:
+    fake = FakeNotion()
+    page = fake.blocks[fake.sub]
+    page.insert(0, text_block("paragraph", rt("share", link="http://[server]/share")))
+    page.insert(1, block("file", {"type": "file", "file": {"url": "http://[server]/f"}}))
+    plan, _ = await _read(tmp_path, fake)
+    sub = next(i for i in plan.items if i.title == "Sous-page")
+    assert sub.content["content"][0]["content"] == [
+        {
+            "type": "text",
+            "text": "share",
+            "marks": [{"type": "link", "attrs": {"href": "http://[server]/share"}}],
+        }
+    ]
+
+
 async def test_token_refused(tmp_path: Path) -> None:
     fake = FakeNotion()
     client = NotionClient("mauvais", transport=httpx.MockTransport(fake.handler))
@@ -1304,7 +1320,7 @@ async def test_file_download_follows_redirects_hop_by_hop(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize(
     "location",
-    ["http://files.example/plain", "file:///etc/passwd", None],
+    ["http://files.example/plain", "file:///etc/passwd", "https://[server]/share", None],
 )
 async def test_file_download_refuses_bad_redirects(tmp_path: Path, location: str | None) -> None:
     def handler(request: httpx.Request) -> httpx.Response:

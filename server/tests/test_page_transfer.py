@@ -233,6 +233,35 @@ def test_row_values_become_properties() -> None:
     assert dest.get(PROPERTIES, type=Map)[column]["type"] == "number"
 
 
+def test_the_order_of_the_properties_goes_along() -> None:
+    """#396: with the ids the properties have in the destination."""
+    source: Doc[Any] = Doc()
+    dest: Doc[Any] = Doc()
+    db_doc: Doc[Any] = Doc()
+    page, plain, db, row = (_id() for _ in range(4))
+    hours, status, there, column, gone = (_id() for _ in range(5))
+    for prop, name in ((hours, "Hours"), (status, "Status")):
+        source.get(PROPERTIES, type=Map)[prop] = Map({"name": name, "type": "text"})
+    # Another property of the same name and type in the destination.
+    dest.get(PROPERTIES, type=Map)[there] = Map({"name": "hours", "type": "text", "order": "a0"})
+    values = {f"prop:{hours}": "3", f"prop:{status}": None}
+    _page(source, page, None, "Page", propOrder=[status, gone, hours], **values)
+    _page(source, plain, None, "Plain", propOrder=[gone], **values)
+    _page(source, db, None, "Tasks", kind="database")
+    _page(source, row, db, "Row", propOrder=[column])
+    db_doc.get(PROPERTIES, type=Map)[column] = Map({"name": "Hours", "type": "text"})
+    db_doc.get(PAGES, type=Map)[row] = Map({f"prop:{column}": "5"})
+    selection = select_items(read_tree(source), [UUID(page), UUID(plain), UUID(row)])
+    ids = {page: _id(), plain: _id(), row: _id()}
+    columns = dict(db_doc.get(PROPERTIES, type=Map).items())
+    rows = {UUID(row): (columns, db_doc.get(PAGES, type=Map)[row])}
+    write_entries(source, dest, selection, ids, None, ALICE, "copy", row_values=rows)
+    pages = dest.get(PAGES, type=Map)
+    assert pages[ids[page]]["propOrder"] == [status, there]
+    assert "propOrder" not in pages[ids[plain]]
+    assert pages[ids[row]]["propOrder"] == [there]
+
+
 def test_source_cleared_and_relations_rewritten() -> None:
     source: Doc[Any] = Doc()
     moved, stays, prop = _id(), _id(), _id()
