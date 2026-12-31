@@ -137,8 +137,8 @@ async def test_page_triggers_dispatch(
     await _change(services, root_id, setup)
     await services.projector.flush()
     dispatcher = PageTriggers(services)
-    while await dispatcher.dispatch_due():
-        pass
+    # Past what the earlier tests left, gaps in the ids included.
+    await services.automations.set_cursor(CURSOR, await services.store.last_id())
 
     admin_id = UUID(admin.user_id)
     in_inbox = await services.automations.create(
