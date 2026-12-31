@@ -66,6 +66,12 @@ Cliquez sur la valeur, puis tapez pour chercher les pages ; cliquez sur une page
 
 Dans le menu de la propriété, **Lie à** choisit les pages proposées : **N'importe quelle page** de l'espace, ou les lignes d'une base de données. **Une seule page** n'en garde qu'une. Une base peut ne proposer qu'une partie de ses lignes aux relations vers **N'importe quelle page** ([Lignes proposées dans les liens](../databases.md#lignes-proposées-dans-les-liens)).
 
+Quand la propriété lie à une base de données, **Filtrer les lignes proposées…**, dans son menu, limite le choix aux lignes qui remplissent des conditions sur les colonnes de cette base : les clients actifs seulement, par exemple. Le nombre de filtres est indiqué à côté.
+
+![Le filtre des lignes proposées par une relation](../images/relation-filter.png)
+
+Le filtre est enregistré avec la propriété, pour tout le monde. Il ne limite que ce qui peut être choisi : une page déjà choisie reste, même si elle ne remplit plus le filtre, et peut être retirée. La liste indique qu'un filtre limite les lignes proposées. Choisir une autre base dans **Lie à** retire le filtre.
+
 ### Format d'un nombre
 
 Dans le menu d'une propriété nombre, **Format : Nombre** (il affiche le format actuel) propose : **Nombre**, **Nombre avec séparateur de milliers**, **Pourcentage**, ou une devise (**Euro (€)**, **Dollar américain ($)**, **Livre sterling (£)**, **Franc suisse (CHF)**, **Yen (¥)** et d'autres). Les nombres se saisissent et s'affichent avec votre propre séparateur décimal.
@@ -76,7 +82,7 @@ Cliquez sur le nom d'une propriété sur une page :
 
 - **Renommer** (sur toutes les pages) ;
 - **Une seule personne**, pour une propriété personne ;
-- **Une seule page** et **Lie à**, pour une propriété relation (voir plus bas) ;
+- **Une seule page**, **Lie à** et **Filtrer les lignes proposées…**, pour une propriété relation (voir plus bas) ;
 - **Format : Nombre** (ou le format actuel), pour une propriété nombre ;
 - **Retirer de cette page** : la propriété reste dans l'espace ;
 - **Supprimer la propriété…**, puis **Supprimer de toutes les pages** : la propriété et toutes ses valeurs sont effacées.

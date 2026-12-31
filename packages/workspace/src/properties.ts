@@ -12,6 +12,8 @@
  *     single     boolean    person or relation: at most one (true or absent; #23, #318)
  *     relationTo string     relation only: the database whose rows it links to (#318);
  *                           absent: any page of the workspace
+ *     relationFilters JSON  relation to a database only: filters of the rows it offers
+ *                           (#1011), on the columns of that database (`views.ts`)
  *     source     string     reverseRelation only: the database whose relation it shows
  *     sourceProperty string reverseRelation only: that relation column (ADR 0054)
  *     rollupRelation string rollup only: the relation (or reverse relation) it reads
@@ -89,6 +91,7 @@ import {
   type TagColor,
 } from "./schema.ts";
 import { timeOf } from "./time.ts";
+import { readFilters, type ViewFilter } from "./views.ts";
 
 export const PROPERTIES = "properties";
 export const PROP_PREFIX = "prop:";
@@ -271,6 +274,8 @@ export interface PropertyRecord {
   readonly single: boolean;
   /** A relation limited to the rows of a database (#318); null: any page. */
   readonly relationTo: string | null;
+  /** Filters of the rows offered by such a relation (#1011): all must match; none: every row. */
+  readonly relationFilters: readonly ViewFilter[];
   /** A reverse relation (#416): the relation of another database it shows; null otherwise. */
   readonly reverseOf: { readonly database: string; readonly property: string } | null;
   /** A rollup (#417): what it reads and computes; null for the other types. */
@@ -834,6 +839,10 @@ export function readProperties(doc: Y.Doc): PropertySnapshot {
         PAGE_ID_PATTERN.test(entry.get("relationTo") as string)
           ? (entry.get("relationTo") as string)
           : null,
+      relationFilters:
+        type === "relation" && entry.has("relationTo")
+          ? readFilters(entry.get("relationFilters"))
+          : [],
       reverseOf: type === "reverseRelation" ? reverseOf(entry) : null,
       rollup: type === "rollup" ? rollupOf(entry) : null,
       formula:
@@ -1127,8 +1136,23 @@ export function setRequired(doc: Y.Doc, id: string, required: boolean): void {
 export function setRelationTarget(doc: Y.Doc, id: string, databaseId: string | null): void {
   doc.transact(() => {
     const entry = definition(doc, id);
+    // The filters of the rows offered read the columns of the former database (#1011).
+    if (entry.get("relationTo") !== databaseId) entry.delete("relationFilters");
     if (databaseId) entry.set("relationTo", databaseId);
     else entry.delete("relationTo");
+  });
+}
+
+/** Filters of the rows a relation to a database offers (#1011); none: every row. */
+export function setRelationFilters(doc: Y.Doc, id: string, filters: readonly ViewFilter[]): void {
+  doc.transact(() => {
+    const entry = definition(doc, id);
+    if (filters.length === 0) entry.delete("relationFilters");
+    else
+      entry.set(
+        "relationFilters",
+        filters.map((filter) => ({ ...filter })),
+      );
   });
 }
 

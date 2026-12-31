@@ -40,7 +40,7 @@ Click the name of a column to open its menu:
 - **Rename**;
 - **Required**: a row without a value in this column is flagged (“Required value missing”);
 - **One person only**, for a person column;
-- **One page only**, **Links to** and **Show in the linked database**, for a relation column ([Pages of a relation](organize/properties.md#pages-of-a-relation), [Reverse relation columns](#reverse-relation-columns));
+- **One page only**, **Links to**, **Filter the rows offered…** and **Show in the linked database**, for a relation column ([Pages of a relation](organize/properties.md#pages-of-a-relation), [Reverse relation columns](#reverse-relation-columns));
 - **Format: Number** (or the current format), for a number column;
 - **Hide in this view**;
 - **Move left** and **Move right**, in the current view;
@@ -268,7 +268,7 @@ When you link to a page with `[[`, or in a relation that links to **Any page**, 
 
 A row left out is never offered, even when you type its exact title. The database itself still is. The choice is saved with the database, for everyone who links to its rows.
 
-It only changes what is offered: links and relations already made still show the row, search still finds it, and the views show it. A relation that links to this database offers all its rows.
+It only changes what is offered: links and relations already made still show the row, search still finds it, and the views show it. A relation that links to this database follows its own filter instead ([Pages of a relation](organize/properties.md#pages-of-a-relation)).
 
 ## Duplicating a database
 

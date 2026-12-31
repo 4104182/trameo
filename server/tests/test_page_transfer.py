@@ -15,6 +15,7 @@ from tests.test_automation_actions import _apply
 from tests.test_files import _upload
 from trameo.api.page_transfer import (
     TransferError,
+    _RootWriter,
     check_destination,
     clear_source,
     copy_document,
@@ -241,6 +242,27 @@ def test_source_cleared_and_relations_rewritten() -> None:
     pages = source.get(PAGES, type=Map)
     assert moved not in pages
     assert pages[stays][f"prop:{prop}"] == [new]
+
+
+def test_filters_of_a_relation_follow_its_database_only() -> None:
+    """The filters of the rows a relation offers read the columns of its database (#1011)."""
+    carried, left = _id(), _id()
+    filters = [{"property": "active", "op": "checked"}]
+    source: Doc[Any] = Doc()
+    defs = source.get(PROPERTIES, type=Map)
+    for prop, database in (("with", carried), ("without", left)):
+        defs[prop] = Map(
+            {"name": prop, "type": "relation", "relationTo": database, "relationFilters": filters}
+        )
+    new = _id()
+    dest: Doc[Any] = Doc()
+    writer = _RootWriter(dest, {carried: new}, ALICE, 1.0)
+    for prop in ("with", "without"):
+        assert writer.property(defs, prop) is not None
+    columns = dest.get(PROPERTIES, type=Map)
+    assert columns["with"]["relationTo"] == new
+    assert columns["with"]["relationFilters"] == filters
+    assert not {"relationTo", "relationFilters"} & set(columns["without"].keys())
 
 
 # --------------------------------------------------------------------------- the API

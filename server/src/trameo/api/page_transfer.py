@@ -308,6 +308,8 @@ class _RootWriter:
             relation = fields.get("relationTo", {}).get("value")
             if isinstance(relation, str) and relation.lower() not in self.ids:
                 del fields["relationTo"]
+                # They read the columns of that database (#1011).
+                fields.pop("relationFilters", None)
             set_encoded(props, target_id, remap(encoded, self.ids))
             existing[target_id] = props[target_id]
             self._by_name.setdefault((kind, name.casefold()), target_id)
