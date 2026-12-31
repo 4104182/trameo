@@ -33,8 +33,12 @@
  *     journalHome true           the folder where new journal pages go
  *     templateParent string      a template's parent template (#32, `templates.ts`)
  *     contentTemplate string     database: template shown in its rows (#347, `row-template.ts`)
+ *     linkRows   string          database: "none" = its rows are not offered as links (#1010)
+ *     linkFilters JSON           database: filters of the rows offered (`offered-rows.ts`)
  *     tag:<id>   true            the page carries this tag (one key per tag)
  *     prop:<id>  any             property value (ADR 0014, `properties.ts`)
+ *     propOrder  JSON            the page's own order of its properties: `[propertyId]`
+ *                                (#396, `property-order.ts`; absent: order of the workspace)
  *   tags: Y.Map<tagId, Y.Map>       tags of the workspace
  *     name       string          displayed name
  *     color      string          color name (`TAG_COLORS`)
@@ -59,6 +63,7 @@
 import type * as Y from "yjs";
 import type { PageCover } from "./covers.ts";
 import type { ListView } from "./listview.ts";
+import type { RowsOffered } from "./offered-rows.ts";
 import type { Review } from "./review.ts";
 
 export const SCHEMA_VERSION = 2;
@@ -70,6 +75,8 @@ export const TAG_PREFIX = "tag:";
 export const TEMPLATE = "template";
 /** Folder entry key: id of the template of new pages in the folder (ADR 0017). */
 export const DEFAULT_TEMPLATE = "defaultTemplate";
+/** Page entry key: the order of its properties, ids (#396, `property-order.ts`). */
+export const PROPERTY_ORDER = "propOrder";
 /** The parent of a template (#32): inherited properties and `{{PARENT}}` content. */
 export const TEMPLATE_PARENT = "templateParent";
 /** Who may read an item with AI (#112): "off", "local" (local models only), absent: every
@@ -167,6 +174,8 @@ export interface PageRecord {
   readonly tags: readonly string[];
   /** Raw property values by property id (`prop:` keys); see `PropertySnapshot.values`. */
   readonly props: Readonly<Record<string, unknown>>;
+  /** The page's own order of its properties (#396), [] for the order of the workspace. */
+  readonly propertyOrder: readonly string[];
   /** A template (ADR 0017, #19): a page kept out of the tree, copied into new pages. */
   readonly isTemplate: boolean;
   /** How a folder lists its items (#4). */
@@ -179,6 +188,8 @@ export interface PageRecord {
   readonly defaultTemplate: string | null;
   /** Database: template shown by the "Template content" block of its rows (#347), or null. */
   readonly contentTemplate: string | null;
+  /** Rows of a database offered as links to any page (#1010, `offered-rows.ts`). */
+  readonly rowsOffered: RowsOffered;
   /** The parent of a template (#32). */
   readonly templateParent: string | null;
   /** Reminder day of a scratchpad note (#413), null for any other page. */

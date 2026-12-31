@@ -257,7 +257,10 @@ async def add_member(
         raise ApiError(
             status.HTTP_409_CONFLICT, "already_member", "Already a member of this workspace"
         )
-    await services.access.grant(workspace_id, member.id, body.role)
+    try:
+        await services.access.grant(workspace_id, member.id, body.role)
+    except LastOwner as exc:  # added and made the only owner meanwhile
+        raise ApiError.of(status.HTTP_409_CONFLICT, exc) from exc
     services.revoke_user(member.id)
     return MemberOut(user_id=member.id, name=member.name, email=member.email, role=body.role)
 
