@@ -2,7 +2,7 @@
  * Reading a CSV file (#100): its encoding, its separator, its columns, the type each column
  * looks like, and its cells as values. Nothing is written here (see `csv-import.ts`).
  */
-import { currentFormats, readNumber } from "@trameo/i18n";
+import { currentFormats, formatNumber, readNumber } from "@trameo/i18n";
 import { utcMinute } from "./days.ts";
 import { isDate, type KnownPropertyType, MAX_MULTI, MAX_TEXT_VALUE } from "./properties.ts";
 import { EMAIL, FALSE, fold, type Person, TRUE, URL } from "./retype.ts";
@@ -190,7 +190,11 @@ function best<T>(readers: readonly Reader<T>[], cells: readonly string[]): Reade
 function numberReader(cells: readonly string[]): Reader<number> {
   const formats = currentFormats();
   // The person's own way comes first: `1,234` is a thousand or a decimal, as they write it.
-  const read = best<number>([(text) => readNumber(text, formats), ...NUMBERS], cells);
+  // `readNumber` gives no answer for `1.234` when their `.` separates thousands: a whole
+  // column written so has one (#1170).
+  const dotted = formatNumber(1234567, formats, { useGrouping: true }).at(1) === ".";
+  const own = dotted ? [grouped(".", ",")] : [];
+  const read = best<number>([(text) => readNumber(text, formats), ...own, ...NUMBERS], cells);
   return (text) => {
     const value = read(text);
     return value !== null && Number.isFinite(value) ? value : null;

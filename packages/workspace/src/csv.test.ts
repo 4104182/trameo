@@ -110,6 +110,16 @@ describe("types of the columns", () => {
     expect(values("number", ["1,234.50", "12"])).toEqual([1234.5, 12]);
   });
 
+  it("reads thousands written with a dot by who writes them so (#1170)", () => {
+    const cells = ["1.234", "950", "12.500"];
+    expect(values("number", cells)).toEqual([1.234, 950, 12.5]);
+    setFormats({ ...FRENCH, numberStyle: "1.234,5" });
+    expect(values("number", cells)).toEqual([1234, 950, 12500]);
+    expect(values("number", ["1.234", "950,5"])).toEqual([1234, 950.5]);
+    // Here a dot can only write decimals.
+    expect(values("number", ["1.234", "950.5"])).toEqual([1.234, 950.5]);
+  });
+
   it("reads the time of a zone", () => {
     expect(values("date", ["2026-05-10 14:30:00+02:00", "2026-05-10T14:30:00+0200"])).toEqual([
       { start: "2026-05-10T12:30Z" },
