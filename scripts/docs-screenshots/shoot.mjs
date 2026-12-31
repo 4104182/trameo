@@ -3366,6 +3366,15 @@ async function tutorialScene(lang, t, data, out, page) {
       },
     });
     console.log(`  ${lang}/images/block-mermaid.png`);
+    // The wizard (#503), on the same diagram.
+    await page.getByRole("button", { name: t("Diagram wizard") }).click();
+    const wizard = page.getByRole("dialog", { name: t("Flowchart") });
+    await wizard.locator(".trameo-mermaid-image").waitFor();
+    await page.evaluate(() => document.activeElement?.blur());
+    await settle(page);
+    await page.screenshot({ path: join(out, "diagram-wizard.png") });
+    console.log(`  ${lang}/images/diagram-wizard.png`);
+    await wizard.getByRole("button", { name: t("Cancel") }).click();
   }
 
   await openPage(blocksPage.id);
