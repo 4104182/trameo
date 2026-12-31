@@ -9,7 +9,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { DateInput, formatDateRange, parseDateValue, safeLinkHref } from "@trameo/editor";
-import { currentFormats, formatNumber as formatLocaleNumber, parseNumber } from "@trameo/i18n";
 import {
   cn,
   Menu,
@@ -130,6 +129,7 @@ import { t } from "./i18n.ts";
 import { pageLabel } from "./labels.ts";
 import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
+import { editedNumber, parseTyped } from "./number-text.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
 import { usePageTitles } from "./page-titles.ts";
@@ -1426,13 +1426,6 @@ function TextValue({
   );
 }
 
-// Same, without grouping: what the field shows while editing.
-/** Typed number, with the reader's separators: null when empty, NaN when unreadable. */
-function parseTyped(text: string): number | null {
-  if (text.trim() === "") return null;
-  return parseNumber(text, currentFormats()) ?? Number.NaN;
-}
-
 function NumberValue({
   name,
   value,
@@ -1446,13 +1439,7 @@ function NumberValue({
   editable: boolean;
   onChange: (value: PropertyValue | undefined) => void;
 }) {
-  const shown =
-    value === undefined
-      ? ""
-      : formatLocaleNumber(value, currentFormats(), {
-          maximumFractionDigits: 10,
-          useGrouping: false,
-        });
+  const shown = value === undefined ? "" : editedNumber(value);
   const [draft, setDraft] = useState(shown);
   // Formatted ("450,00 €") until edited, where the plain number is typed.
   const [focused, setFocused] = useState(false);
