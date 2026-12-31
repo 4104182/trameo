@@ -257,6 +257,19 @@ The **Views of the block** button, next to the title of the database, offers:
 
 In **Database actions**, **Page width** sets how wide the database is shown on its own page, for all its views: **Narrow**, **Wide** (by default) or **Full width**. The choice is saved with the database, for everyone.
 
+## Rows offered in links
+
+When you link to a page with `[[`, or in a relation that links to **Any page**, the rows of the databases are offered with the other pages. To offer fewer of them, choose **Rows offered in links…** in **Database actions**:
+
+- add filters, with the same conditions as those of a view: only the rows that meet them all are offered. The window says how many;
+- or check **Offer no row**. The filters are kept for later.
+
+![The rows of a database offered in links](images/rows-offered-in-links.png)
+
+A row left out is never offered, even when you type its exact title. The database itself still is. The choice is saved with the database, for everyone who links to its rows.
+
+It only changes what is offered: links and relations already made still show the row, search still finds it, and the views show it. A relation that links to this database offers all its rows.
+
 ## Duplicating a database
 
 In **Database actions**, or in the menu of the database in the tree:

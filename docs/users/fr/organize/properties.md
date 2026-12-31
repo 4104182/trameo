@@ -64,7 +64,7 @@ Cliquez sur la valeur, puis tapez pour chercher parmi les options. Cliquez sur u
 
 Cliquez sur la valeur, puis tapez pour chercher les pages ; cliquez sur une page pour l'ajouter ou la retirer. Une page liée s'affiche par son titre : cliquez dessus pour ouvrir la page. Une page supprimée depuis n'est plus affichée.
 
-Dans le menu de la propriété, **Lie à** choisit les pages proposées : **N'importe quelle page** de l'espace, ou les lignes d'une base de données. **Une seule page** n'en garde qu'une.
+Dans le menu de la propriété, **Lie à** choisit les pages proposées : **N'importe quelle page** de l'espace, ou les lignes d'une base de données. **Une seule page** n'en garde qu'une. Une base peut ne proposer qu'une partie de ses lignes aux relations vers **N'importe quelle page** ([Lignes proposées dans les liens](../databases.md#lignes-proposées-dans-les-liens)).
 
 ### Format d'un nombre
 

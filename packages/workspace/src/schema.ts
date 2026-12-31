@@ -33,6 +33,8 @@
  *     journalHome true           the folder where new journal pages go
  *     templateParent string      a template's parent template (#32, `templates.ts`)
  *     contentTemplate string     database: template shown in its rows (#347, `row-template.ts`)
+ *     linkRows   string          database: "none" = its rows are not offered as links (#1010)
+ *     linkFilters JSON           database: filters of the rows offered (`offered-rows.ts`)
  *     tag:<id>   true            the page carries this tag (one key per tag)
  *     prop:<id>  any             property value (ADR 0014, `properties.ts`)
  *     propOrder  JSON            the page's own order of its properties: `[propertyId]`
@@ -61,6 +63,7 @@
 import type * as Y from "yjs";
 import type { PageCover } from "./covers.ts";
 import type { ListView } from "./listview.ts";
+import type { RowsOffered } from "./offered-rows.ts";
 import type { Review } from "./review.ts";
 
 export const SCHEMA_VERSION = 2;
@@ -185,6 +188,8 @@ export interface PageRecord {
   readonly defaultTemplate: string | null;
   /** Database: template shown by the "Template content" block of its rows (#347), or null. */
   readonly contentTemplate: string | null;
+  /** Rows of a database offered as links to any page (#1010, `offered-rows.ts`). */
+  readonly rowsOffered: RowsOffered;
   /** The parent of a template (#32). */
   readonly templateParent: string | null;
   /** Reminder day of a scratchpad note (#413), null for any other page. */
