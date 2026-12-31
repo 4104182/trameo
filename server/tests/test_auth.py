@@ -22,6 +22,7 @@ from trameo.api.v1.auth import account_limiter, account_network_limiter, login_l
 from trameo.api.v1.invitations import accept_limiter
 from trameo.api.v1.workspaces import member_limiter
 from trameo.core.config import Settings
+from trameo.core.token_scope import reading_for_model
 from trameo.identity.credentials import PasswordWork, PasswordWorkBusy, normalize_setup_code
 
 pytestmark = pytest.mark.db
@@ -159,12 +160,14 @@ async def test_plain_http_warning_once(caplog: pytest.LogCaptureFixture) -> None
     with caplog.at_level(logging.WARNING, logger="trameo.api.security"):
         await request("/healthz")  # health checks of the container: not a client
         await request("/api/v1/me", scheme="https")
+        with reading_for_model():
+            await request("/api/v1/me")  # the MCP server asks its own API
         assert not caplog.records
         await request("/api/v1/me")
         await request("/api/v1/me")
     assert len(caplog.records) == 1
     assert "TRAMEO_TRUSTED_PROXIES" in caplog.records[0].getMessage()
-    assert len(calls) == 4
+    assert len(calls) == 5
 
 
 async def test_too_many_attempts(client: httpx.AsyncClient, alice: Account) -> None:
