@@ -750,8 +750,9 @@ export function ValueEditor({
   pageId?: string | undefined;
 }) {
   const type = property.type;
-  if (type === "rollup" && property.rollupError) {
-    const message = rollupErrorMessage(property.rollupError);
+  const rollupError = type === "rollup" ? (property.rollupError ?? error?.code) : null;
+  if (rollupError) {
+    const message = rollupErrorMessage(rollupError);
     return (
       <span className="flex min-h-7 items-center gap-1 px-1.5 text-danger" title={message}>
         <TriangleAlert className="size-3.5" aria-hidden />
