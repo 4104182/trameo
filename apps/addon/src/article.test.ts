@@ -78,6 +78,19 @@ describe("toMarkdown", () => {
     expect(text).toBe("![A \\[b\\]](images/pending-0)\n\n![](images/pending-0)");
   });
 
+  it("puts the link of a card on its texts, its image beside them", () => {
+    expect(
+      markdown(
+        '<a href="/one"><div><img src="/a.png" alt="A"></div><h3>One</h3><p>The <b>first</b></p></a>',
+      ),
+    ).toBe(
+      "![A](images/pending-0)\n\n### [One](https://example.org/one)\n\n[The **first**](https://example.org/one)",
+    );
+    expect(markdown('<p>See <a href="/one"><img src="/a.png" alt="A"> the page</a>.</p>')).toBe(
+      "See \n\n![A](images/pending-0)\n\n [the page](https://example.org/one).",
+    );
+  });
+
   it("takes the file the browser chose, and leaves out what counts the visits", () => {
     const { images } = toMarkdown(
       body('<img src="/a.png"><img src="/pixel.gif">'),
