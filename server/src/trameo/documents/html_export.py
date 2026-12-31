@@ -142,7 +142,8 @@ def _value(value: Any) -> str:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     text = "" if value is None else str(value)
-    if text.startswith(("https://", "http://")) and safe_href(text):
+    # A text that only starts with an address is not one (#1165).
+    if text.startswith(("https://", "http://")) and len(text.split()) == 1 and safe_href(text):
         return _link(safe_href(text), text)
     return escape(text)
 

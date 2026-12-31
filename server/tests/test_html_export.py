@@ -20,7 +20,7 @@ from trameo.blocks import BlockConverter, BlockModule, BlockRegistry, Node, inst
 from trameo.blocks.core_html import math_html
 from trameo.blocks.html import safe_href
 from trameo.documents import NewItem, add_items
-from trameo.documents.html_export import index_page
+from trameo.documents.html_export import _value, index_page
 from trameo.documents.markdown_export import export_layout
 from trameo.jobs.exports import WorkspaceExporter, run_export
 from trameo.transfer.exports import ExportJobs
@@ -130,6 +130,9 @@ def test_hostile_texts_stay_texts() -> None:
     [
         ("https://e.org/a?b#c", "https://e.org/a?b#c"),
         ("mailto:a@e.org", "mailto:a@e.org"),
+        (" https://e.org/My file.pdf\n", "https://e.org/My%20file.pdf"),
+        ("mailto:a@e.org?subject=Hello World", "mailto:a@e.org?subject=Hello%20World"),
+        ("java script:alert(1)", "java%20script:alert(1)"),
         ("../A%20b.html#x", "../A%20b.html#x"),
         ("java\nscript:alert(1)", None),
         (" JavaScript:alert(1)", None),
@@ -144,6 +147,12 @@ def test_hostile_texts_stay_texts() -> None:
 )
 def test_addresses_of_links(href: object, kept: str | None) -> None:
     assert safe_href(href) == kept
+
+
+def test_a_property_is_a_link_when_it_is_an_address() -> None:
+    link = '<a href="https://e.org/a">https://e.org/a</a>'
+    assert _value("https://e.org/a") == link
+    assert _value("https://e.org/a (old version)") == "https://e.org/a (old version)"
 
 
 def test_neighbours_share_the_tags_of_a_mark() -> None:

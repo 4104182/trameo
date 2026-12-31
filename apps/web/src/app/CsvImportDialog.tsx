@@ -134,7 +134,7 @@ export function CsvImportDialog({
   destination?: CsvDestination | null;
   onClose: () => void;
 }) {
-  const { doc: root, tree } = useWorkspace();
+  const { info, doc: shownRoot, tree } = useWorkspace();
   const { people } = useMembers();
   const input = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<Source | null>(null);
@@ -192,20 +192,27 @@ export function CsvImportDialog({
           : null;
 
   async function run() {
-    if (!root || !table || problem) return;
+    if (!info || !shownRoot || !table || problem) return;
     setDone(0);
     setError(null);
+    const from = location.pathname;
     let id = destination?.id ?? null;
-    let held: Awaited<ReturnType<typeof holdDocument>> | null = null;
+    // Both documents stay open until the end: the person may leave the page (#1153).
+    const held: Awaited<ReturnType<typeof holdDocument>>[] = [];
+    const hold = async (docId: string) => {
+      const document = await holdDocument(docId, 0);
+      held.push(document);
+      return document.doc;
+    };
+    let root = shownRoot;
     try {
-      let doc = database;
-      if (!doc) {
-        id = createDatabase(root, { title: title.trim() });
-        held = await holdDocument(id, 0);
-        doc = held.doc;
-      }
-      const target = id as string;
-      const result = await importCsv(root, doc, target, table, targets, {
+      const [workspaceDoc, rowsDoc] = await Promise.all([
+        hold(info.root_doc_id),
+        destination ? hold(destination.id) : null,
+      ]);
+      root = workspaceDoc;
+      id ??= createDatabase(root, { title: title.trim() });
+      const result = await importCsv(root, rowsDoc ?? (await hold(id)), id, table, targets, {
         people,
         titles,
         progress: async (count) => {
@@ -223,17 +230,19 @@ export function CsvImportDialog({
           : t("Import done: {{rows}}.", { rows: rowCount(result.rows) }),
       );
       onClose();
-      navigateToPage(target);
+      if (location.pathname === from) navigateToPage(id);
     } catch {
       const written = id ? databaseRows(readTree(root), id).length : 0;
-      setDone(null);
-      setError(
+      const message =
         written > 0
           ? t("The import stopped before its end: check the rows of the database.")
-          : t("The import failed."),
-      );
+          : t("The import failed.");
+      setDone(null);
+      setError(message);
+      // The window may be gone with its page.
+      if (location.pathname !== from) notify(message);
     } finally {
-      held?.release();
+      for (const document of held) document.release();
     }
   }
 
@@ -381,7 +390,7 @@ export function CsvImportDialog({
           {source && (
             <Button
               variant="primary"
-              disabled={running || problem !== null || !root}
+              disabled={running || problem !== null || !info || !shownRoot}
               onClick={() => void run()}
             >
               {t("Import")}
