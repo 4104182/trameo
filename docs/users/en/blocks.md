@@ -69,6 +69,16 @@ Links and scripts written in the source are not kept in the diagram.
 
 ![A Mermaid diagram above its source](images/block-mermaid.png)
 
+#### The diagram wizard
+
+A new diagram opens the **Diagram wizard**, which writes the source for you. Choose a kind of diagram: **Flowchart**, **Sequence diagram**, **Gantt chart**, **Mind map**, **Timeline** or **Pie chart**. **Start from an empty source** and **Start from an example** leave the wizard to write the source by hand.
+
+Fill in the form: the diagram is drawn as you type, and the lines not filled in yet are left out. In a text, <kbd>Enter</kbd> adds a line below. The buttons beside a line move or remove it; in a mind map, two more change its level. A step added at the end of a flowchart is linked to the one before. **Insert the diagram** puts the result in the block.
+
+To change a diagram later, use **Diagram wizard** in the toolbar of the block: the form shows what the source holds. When the source holds something the wizard does not know, such as another kind of diagram or a comment, it says so, and the source is edited in the block.
+
+![The diagram wizard, with the preview of a flowchart](images/diagram-wizard.png)
+
 ## Formulas
 
 Formulas are written in LaTeX.
