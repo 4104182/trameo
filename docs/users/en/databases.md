@@ -257,6 +257,19 @@ The **Views of the block** button, next to the title of the database, offers:
 
 In **Database actions**, **Page width** sets how wide the database is shown on its own page, for all its views: **Narrow**, **Wide** (by default) or **Full width**. The choice is saved with the database, for everyone.
 
+## Rows offered in links
+
+When you link to a page with `[[`, or in a relation that links to **Any page**, the rows of the databases are offered with the other pages. To offer fewer of them, choose **Rows offered in links…** in **Database actions**:
+
+- add filters, with the same conditions as those of a view: only the rows that meet them all are offered. The window says how many;
+- or check **Offer no row**. The filters are kept for later.
+
+![The rows of a database offered in links](images/rows-offered-in-links.png)
+
+A row left out is never offered, even when you type its exact title. The database itself still is. The choice is saved with the database, for everyone who links to its rows.
+
+It only changes what is offered: links and relations already made still show the row, search still finds it, and the views show it. A relation that links to this database offers all its rows.
+
 ## Duplicating a database
 
 In **Database actions**, or in the menu of the database in the tree:
@@ -302,7 +315,7 @@ A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front of it, 
 - A formula reads the columns of its own database only. In exports, `today()` and `now()` are the day and time of the server, in UTC.
 - Formula results are not found by search.
 - A formula cannot build a text longer than 100,000 characters: the cell then shows an error.
-- The formulas of a view have a limit for all its rows together: past it, the cells of the remaining rows show the same error, a filter on these formulas leaves these rows out, and a rollup shows **Error** in the rows linked to them. Only very long texts, or tens of thousands of rows with many formulas, reach it.
+- The formulas of a view have a limit for all its rows together: past it, the cells of the remaining rows show the same error, these rows count as empty for a filter on these formulas (**is empty** and **is not** keep them), and a rollup shows **Error** in the rows linked to them. Only very long texts, or tens of thousands of rows with many formulas, reach it.
 - A reverse relation column is read only, and is not shown until the database of its relation is available on the device.
 - A relation that links to any page has no reverse column.
 - A rollup cannot read another rollup, nor a formula that reads one. It is not shown until the linked database is available on the device.

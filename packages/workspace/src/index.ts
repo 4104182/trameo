@@ -166,6 +166,12 @@ export {
   setListView,
 } from "./listview.ts";
 export {
+  knownFilters,
+  type RowsOffered,
+  rowsLeftOut,
+  setRowsOffered,
+} from "./offered-rows.ts";
+export {
   type CreatePageOptions,
   createFolder,
   createPage,

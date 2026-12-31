@@ -44,6 +44,7 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   password_too_short: (p) => t("At least {{min}} characters", p),
   password_too_long: (p) => t("At most {{max}} characters", p),
   too_many_attempts: () => t("Too many attempts"),
+  too_many_requests: () => t("Too many requests, try again in a moment"),
   too_many_attempts_wait: () => t("Too many attempts, try again in a few minutes"),
   server_busy: () => t("The server is busy, try again in a moment"),
   session_not_found: () => t("Session not found"),
@@ -169,6 +170,8 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   ai_workspace_disabled: () => t("AI is turned off in this workspace."),
   ai_page_disabled: () => t("AI is turned off for this page."),
   ai_no_local_key: () => t("Only local models may read this page, and none can be used here."),
+  ai_conversation_local_only: () =>
+    t("This conversation can only be continued with a local model."),
   ai_no_key: () => t("No AI key can be used here."),
   ai_key_not_found: () => t("AI key not found"),
   ai_provider_refused: (p) => reasonText(String(p.reason ?? "")),

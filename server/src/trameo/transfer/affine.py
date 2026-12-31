@@ -13,6 +13,7 @@ block (JSON) followed by their texts.
 import json
 import posixpath
 import re
+import sys
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -41,10 +42,12 @@ from trameo.transfer.markdown_in import (
     paragraph,
     text_node,
 )
-from trameo.transfer.model import PlannedItem
+from trameo.transfer.model import MAX_INSTANT, PlannedItem
 
 ORIGIN = "AFFiNE"
 SNAPSHOT_SUFFIX = ".snapshot.json"
+# The largest width, height or rank read from an export.
+MAX_SIZE = 1_000_000
 
 # AFFiNE colors (CSS variables) to Trameo names.
 _COLORS = {
@@ -95,6 +98,20 @@ def _props(block: dict[str, Any]) -> dict[str, Any]:
 def _children(block: dict[str, Any]) -> list[Any]:
     children = block.get("children")
     return children if isinstance(children, list) else []
+
+
+def _size(value: Any) -> int | None:
+    """A width, a height or a rank of the export, when it is one."""
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return None
+    return int(value) if 1 <= value <= MAX_SIZE else None
+
+
+def instant(value: Any) -> float | None:
+    """A date in milliseconds, when it is one."""
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return None
+    return float(value) if 0 <= value <= MAX_INSTANT else None
 
 
 def _color(value: Any) -> str | None:
@@ -285,7 +302,7 @@ class Snapshot:
         rather than failing the whole import (#556)."""
         try:
             return convert()
-        except AttributeError, KeyError, TypeError, ValueError:
+        except AttributeError, KeyError, OverflowError, TypeError, ValueError:
             flavour = str(block.get("flavour", ""))
             self.c.warn(
                 tr("AFFiNE block {kind} could not be read: kept as JSON", kind=flavour),
@@ -387,8 +404,7 @@ class Snapshot:
             }
         list_items = [{"type": "listItem", "content": body(i)} for i in items]
         if kind == "numbered":
-            start = props.get("order")
-            first = start if isinstance(start, int) and start > 0 else 1
+            first = _size(props.get("order")) or 1
             return {"type": "orderedList", "attrs": {"start": first}, "content": list_items}
         return {"type": "bulletList", "content": list_items}
 
@@ -399,10 +415,10 @@ class Snapshot:
             return []
         node = media_block(file)
         if node["type"] == "image":
-            width, height = props.get("width"), props.get("height")
-            if isinstance(width, int | float) and isinstance(height, int | float) and width > 0:
-                node["attrs"]["naturalWidth"] = int(width)
-                node["attrs"]["naturalHeight"] = int(height)
+            width, height = _size(props.get("width")), _size(props.get("height"))
+            if width is not None and height is not None:
+                node["attrs"]["naturalWidth"] = width
+                node["attrs"]["naturalHeight"] = height
             caption = props.get("caption")
             if isinstance(caption, str) and caption:
                 node["content"] = [{"type": "text", "text": caption}]
@@ -554,11 +570,10 @@ class Snapshot:
             ):
                 # A row naming a document: its link opens the row page.
                 content.insert(0, paragraph(self.inline(text)))
-            created = row_props.get("meta:createdAt")
             out_rows.append(
                 DatabaseRow(
                     title=self._row_title(text) or tr("Untitled"),
-                    created_ms=float(created) if isinstance(created, int | float) else None,
+                    created_ms=instant(row_props.get("meta:createdAt")),
                     values=values,
                     content=content or [paragraph()],
                 )
@@ -591,6 +606,8 @@ class Snapshot:
             return PlannedValue(name, "text", text.strip()) if text.strip() else None
         if target == "number":
             if not isinstance(value, int | float) or isinstance(value, bool):
+                return None
+            if not abs(value) <= sys.float_info.max:
                 return None
             return PlannedValue(name, "number", value / 100 if kind == "progress" else value)
         if target == "checkbox":
@@ -679,9 +696,9 @@ class Snapshot:
             name = names[column["id"]]
             if column.get("hide") is True:
                 hidden.append(name)
-            width = column.get("width")
-            if isinstance(width, int | float) and not isinstance(width, bool) and width > 0:
-                widths.append((name, int(width)))
+            width = _size(column.get("width"))
+            if width is not None:
+                widths.append((name, width))
         group = _dict(view.get("groupBy"))
         date = _dict(view.get("date"))
         return PlannedView(
