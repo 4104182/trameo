@@ -69,6 +69,16 @@ Les liens et scripts écrits dans la source ne sont pas gardés dans le diagramm
 
 ![Un diagramme Mermaid au-dessus de sa source](images/block-mermaid.png)
 
+#### L'assistant de diagramme
+
+Un nouveau diagramme ouvre l'**Assistant de diagramme**, qui écrit la source à votre place. Choisissez un type de diagramme : **Organigramme**, **Diagramme de séquence**, **Diagramme de Gantt**, **Carte mentale**, **Chronologie** ou **Camembert**. **Partir d'une source vide** et **Partir d'un exemple** quittent l'assistant pour écrire la source à la main.
+
+Remplissez le formulaire : le diagramme est dessiné au fil de la saisie, sans les lignes encore vides. Dans un texte, <kbd>Entrée</kbd> ajoute une ligne dessous. Les boutons à côté d'une ligne la déplacent ou la retirent ; dans une carte mentale, deux autres changent son niveau. Une étape ajoutée à la fin d'un organigramme est reliée à la précédente. **Insérer le diagramme** place le résultat dans le bloc.
+
+Pour modifier un diagramme ensuite, utilisez **Assistant de diagramme** dans la barre d'outils du bloc : le formulaire reprend le contenu de la source. Quand la source contient quelque chose que l'assistant ne connaît pas, comme un autre type de diagramme ou un commentaire, il le dit, et la source se modifie dans le bloc.
+
+![L'assistant de diagramme, avec l'aperçu d'un organigramme](images/diagram-wizard.png)
+
 ## Formules
 
 Les formules s'écrivent en LaTeX.
