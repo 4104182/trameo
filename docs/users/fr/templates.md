@@ -1,6 +1,6 @@
 # Modèles
 
-Un modèle est une page dont d'autres pages partent. Une page créée depuis un modèle reçoit une copie de son contenu, de ses propriétés, de ses tags, de son icône et de sa couverture ; modifier le modèle ensuite ne change pas les pages déjà créées.
+Un modèle est une page dont d'autres pages partent. Une page créée depuis un modèle reçoit une copie de son contenu, de ses propriétés (dans le même ordre), de ses tags, de son icône et de sa couverture ; modifier le modèle ensuite ne change pas les pages déjà créées.
 
 ## Créer un modèle
 
@@ -23,7 +23,7 @@ Sur un modèle, **Largeur de la page** dans **Actions sur la page** donne aussi 
 
 ## Appliquer un modèle à une page
 
-Dans **Actions sur la page** d'une page, choisissez **Appliquer un modèle…**, puis le modèle. Les propriétés du modèle qui manquent à la page sont ajoutées ; celles de la page gardent leur valeur. Si la page a déjà du contenu, choisissez ce qu'il devient :
+Dans **Actions sur la page** d'une page, choisissez **Appliquer un modèle…**, puis le modèle. Les propriétés du modèle qui manquent à la page sont ajoutées ; celles de la page gardent leur valeur et leur place. Si la page a déjà du contenu, choisissez ce qu'il devient :
 
 - **Ajouter le contenu du modèle à la fin** ;
 - **Remplacer le contenu de la page** ;

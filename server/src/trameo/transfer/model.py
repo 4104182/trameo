@@ -20,6 +20,9 @@ from trameo.core.planned import (
     PlannedView,
 )
 
+# The last date a page may have, in milliseconds: the end of 9999.
+MAX_INSTANT = 253_402_300_799_000.0
+
 Kind = Literal["page", "folder", "database"]
 
 

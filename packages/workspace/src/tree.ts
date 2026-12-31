@@ -7,6 +7,7 @@ import { COVER, type PageCover, readCover } from "./covers.ts";
 import { isDay } from "./day.ts";
 import { LIST_VIEW, type ListView, readListView } from "./listview.ts";
 import { rawValues } from "./properties.ts";
+import { readPropertyOrder } from "./property-order.ts";
 import { type Review, readReview } from "./review.ts";
 import { CONTENT_TEMPLATE } from "./row-template.ts";
 import {
@@ -22,6 +23,7 @@ import {
   PAGE_ID_PATTERN,
   type PageRecord,
   type PageWidth,
+  PROPERTY_ORDER,
   pagesOf,
   TAG_PREFIX,
   TEMPLATE,
@@ -59,6 +61,7 @@ interface RawPage {
   defaultTemplate: string | null;
   contentTemplate: string | null;
   templateParent: string | null;
+  propertyOrder: readonly string[];
   /** Reminder day of a scratchpad note (#413), null for any other page. */
   scratchpad: string | null;
   /** An item of the reading list (ADR 0060), null for any other page. */
@@ -158,6 +161,7 @@ function readRaw(doc: Y.Doc): RawPage[] {
       kind: itemKind,
       tags: tags.sort(),
       props: rawValues(entry),
+      propertyOrder: readPropertyOrder(entry.get(PROPERTY_ORDER)),
       parent: typeof parent === "string" && PAGE_ID_PATTERN.test(parent) ? parent : null,
       order: typeof order === "string" ? order : "",
       title: title instanceof Y.Text ? title.toString() : "",

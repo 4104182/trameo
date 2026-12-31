@@ -975,6 +975,33 @@ def test_plan_affine_snapshot_database(tmp_path: Path) -> None:
     assert (page.content or {})["content"][0]["type"] == "databaseView"
 
 
+def test_odd_values_do_not_stop_an_import(tmp_path: Path) -> None:
+    """One value that cannot be read is left out, and the rest is imported (#984)."""
+    text = _block("affine:paragraph", type="text", text=_text("kept"))
+    page = _block("affine:page", [_block("affine:note", [text]), {**text, "children": 3}])
+    untitled = {**page, "props": ["x"]}
+    surface = {**_block("affine:surface"), "children": ["x", text]}
+    snapshots = {
+        "a.snapshot.json": {"meta": {"createDate": 10**400}, "blocks": untitled},
+        "b.snapshot.json": {"meta": {"title": "B"}, "blocks": {**page, "children": 3}},
+        "c.snapshot.json": {"meta": {"title": "C"}, "blocks": {**page, "children": [surface]}},
+    }
+    archive = archive_of(tmp_path, zip_bytes({k: json.dumps(v) for k, v in snapshots.items()}))
+    with archive:
+        plan, _ = build_plan("affine", archive, None)
+    found = {i.title: i for i in plan.items}
+    assert len(found) == 3
+    assert "kept" in json.dumps(found["C"].content)
+    first = next(i for i in plan.items if i.title not in ("B", "C"))
+    assert first.created_ms is None
+    assert "kept" in json.dumps(first.content)
+
+    notes = {"n.md": f"---\ncreated: {10**400}\n---\nText", "o.md": "Other"}
+    with archive_of(tmp_path, zip_bytes(notes), "n.zip") as archive:
+        plan, _ = build_plan("markdown", archive, None)
+    assert [i.created_ms for i in plan.items if i.kind == "page"] == [None, None]
+
+
 def test_front_matter_icons_keep_only_known_native_names() -> None:
     """#464: a name Trameo does not draw (`constructor`…) is dropped on import."""
     from trameo.transfer.sources import _front_icon

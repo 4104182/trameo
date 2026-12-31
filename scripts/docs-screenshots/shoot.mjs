@@ -372,6 +372,7 @@ async function shoot(page, lang, t, data) {
   await save("properties-hidden");
   await showProperties.click();
   await page.getByRole("region", { name: t("Properties") }).waitFor();
+  await pagePropertyOrderScene(lang, t, out, page);
   // Width of the sidebar (#325): the arrows on its edge change it, kept in the account.
   {
     const nav = page.getByRole("navigation", { name: t("Main navigation") });
@@ -4168,6 +4169,26 @@ async function propertyOrderScene(lang, t, _data, out, page) {
   await settle(page);
   await page.screenshot({ path: join(out, "properties-order.png") });
   console.log(`  ${lang}/images/properties-order.png`);
+  await page.mouse.move(from.x, from.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+// The order of the properties in one page (#396): the last one dragged by its handle to the
+// top, then put back.
+async function pagePropertyOrderScene(lang, t, out, page) {
+  const rows = page.getByRole("region", { name: t("Properties") }).locator("[data-property-id]");
+  const last = rows.last();
+  await last.hover();
+  const handle = await last.getByRole("button").first().boundingBox();
+  const first = await rows.first().boundingBox();
+  if (!handle || !first) throw new Error("properties not shown");
+  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, first.y + 6, { steps: 8 });
+  await settle(page);
+  await page.screenshot({ path: join(out, "properties-page-order.png") });
+  console.log(`  ${lang}/images/properties-page-order.png`);
   await page.mouse.move(from.x, from.y, { steps: 8 });
   await page.mouse.up();
 }
