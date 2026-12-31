@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-/** Rows offered by the `[[` search and by relations, by the setting of their database (#1010). */
+/** Rows offered by the `[[` search and by relations, by the setting of their database
+ * (#1010) and the filters of the relation (#1011). */
 import {
   createColumn,
   createDatabase,
@@ -93,7 +94,12 @@ const search = (query: string, limit = 12) =>
   linkMatches(readTree(root), query, limit, null, notOffered()).map((m) => m.record.title);
 
 /** What a relation offers once its list is open. */
-function offered(relationTo: string | null, value: string[] = [], onChange = vi.fn()) {
+function offered(
+  relationTo: string | null,
+  value: string[] = [],
+  onChange = vi.fn(),
+  relationFilters: ViewFilter[] = [],
+) {
   const property = {
     id: "p",
     name: "Client",
@@ -101,6 +107,7 @@ function offered(relationTo: string | null, value: string[] = [], onChange = vi.
     options: [],
     single: false,
     relationTo,
+    relationFilters,
   } as unknown as PropertyRecord;
   const host = render(
     <ValueEditor
@@ -169,6 +176,40 @@ describe("relations", () => {
     const remove = document.querySelector<HTMLButtonElement>("[aria-label='Remove Client B']");
     act(() => remove?.click());
     expect(onChange).toHaveBeenCalledWith(undefined);
+  });
+});
+
+describe("relations with a filter (#1011)", () => {
+  const status = () => document.querySelector("[role=status]")?.textContent ?? null;
+
+  it("offer the rows that meet it, and say so", () => {
+    expect(offered(clients, [], vi.fn(), onlyActive())).toEqual(["Client A"]);
+    expect(status()).toBe("A filter limits the rows offered.");
+    act(() => mounted?.unmount());
+    // Whatever the database offers to the relations to any page.
+    setRowsOffered(root, clients, { none: true, filters: [] });
+    expect(offered(clients, [], vi.fn(), onlyActive())).toEqual(["Client A"]);
+  });
+
+  it("say nothing when every row meets it, and ignore a deleted column", () => {
+    expect(offered(clients, [], vi.fn(), [{ property: "gone", op: "checked" }])).toHaveLength(3);
+    expect(status()).toBeNull();
+  });
+
+  it("keep showing a chosen row left out, which can be removed", () => {
+    const onChange = vi.fn();
+    expect(offered(clients, [rows["Client B"] as string], onChange, onlyActive())).toEqual([
+      "Client A",
+    ]);
+    const remove = document.querySelector<HTMLButtonElement>("[aria-label='Remove Client B']");
+    act(() => remove?.click());
+    expect(onChange).toHaveBeenCalledWith(undefined);
+  });
+
+  it("offer nothing until the database is on the device, and say why", () => {
+    world.docs = new Map();
+    expect(offered(clients, [], vi.fn(), onlyActive())).toEqual([]);
+    expect(status()).toBe("The rows are offered once their database is on this device.");
   });
 });
 

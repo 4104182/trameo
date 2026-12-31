@@ -730,6 +730,7 @@ async function shoot(page, lang, t, data) {
   await activityScene(lang, t, data, out, page);
   await automationsScene(lang, t, data, out, page);
   await rowsOfferedScene(lang, t, data, out, page);
+  await relationFilterScene(lang, t, data, out, page);
   await formulaScene(lang, t, data, out, page);
   await selectOptionsScene(lang, t, data, out, page);
   await relationScene(lang, t, data, out, page);
@@ -4295,6 +4296,47 @@ async function rowsOfferedScene(lang, t, data, out, page) {
   console.log(`  ${lang}/images/rows-offered-in-links.png`);
   await dialog.getByRole("button", { name: t("Remove the filter") }).click();
   await page.keyboard.press("Escape");
+}
+
+/** The filter of the rows a relation offers (#1011), on a property removed after. */
+async function relationFilterScene(lang, t, data, out, page) {
+  const { columns, database, rows } = data.content;
+  const name = lang === "fr" ? "Activité" : "Activity";
+  const city = await data.byTitle(lang === "fr" ? "Lisbonne" : "Lisbon");
+  await page.goto(`${BASE}/p/${city}`);
+  const region = page.getByRole("region", { name: t("Properties") });
+  await region.waitFor();
+  await page.getByRole("button", { name: t("Add a property") }).click();
+  const create = page.getByLabel(t("Property name"));
+  await create.fill(name);
+  await page.getByRole("radio", { name: t("Relation"), exact: true }).click();
+  await page.getByRole("button", { name: t("Create"), exact: true }).click();
+  const menu = () => region.getByRole("button", { name, exact: true }).click();
+  await menu();
+  await page.getByRole("menuitem", { name: t("Links to") }).click();
+  await page.getByRole("menuitem", { name: t("Rows of {{name}}", { name: database }) }).click();
+  await menu();
+  await page.getByRole("menuitem", { name: t("Filter the rows offered…") }).click();
+  const dialog = page.getByRole("dialog", { name: t("Filter the rows offered") });
+  await dialog.getByRole("button", { name: t("Add a filter") }).click();
+  await dialog.getByLabel(t("Filtered column")).selectOption({ label: columns.cost });
+  await dialog.getByLabel(t("Condition")).selectOption("lt");
+  await dialog.getByLabel(t("Value"), { exact: true }).fill("20");
+  const offered = rows.filter((row) => row.cost < 20).length;
+  await dialog
+    .getByRole("status")
+    .filter({
+      hasText: t("Rows offered: {{offered}} of {{total}}", { offered, total: rows.length }),
+    })
+    .waitFor();
+  await settle(page);
+  await page.screenshot({ path: join(out, "relation-filter.png") });
+  console.log(`  ${lang}/images/relation-filter.png`);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await menu();
+  await page.getByRole("menuitem", { name: t("Delete the property…") }).click();
+  await page.getByRole("button", { name: t("Delete from all pages") }).click();
 }
 
 async function formulaScene(lang, t, data, out, page) {

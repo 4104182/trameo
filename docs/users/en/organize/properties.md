@@ -66,6 +66,12 @@ Click the value, then type to search the pages; click a page to add or remove it
 
 In the menu of the property, **Links to** chooses which pages it offers: **Any page** of the workspace, or the rows of one database. **One page only** keeps a single page. A database can offer only some of its rows to the relations that link to **Any page** ([Rows offered in links](../databases.md#rows-offered-in-links)).
 
+When the property links to a database, **Filter the rows offered…**, in its menu, limits the choice to the rows that meet conditions on the columns of that database: the active clients only, for example. The number of filters is shown next to it.
+
+![The filter of the rows offered by a relation](../images/relation-filter.png)
+
+The filter is saved with the property, for everyone. It only limits what can be chosen: a page already chosen stays, even when it no longer meets the filter, and can be removed. The list says that a filter limits the rows offered. Choosing another database in **Links to** removes the filter.
+
 ### Format of a number
 
 In the menu of a number property, **Format: Number** (it shows the current format) offers: **Number**, **Number with thousands separator**, **Percent**, or a currency (**Euro (€)**, **US dollar ($)**, **Pound sterling (£)**, **Swiss franc (CHF)**, **Yen (¥)** and others). Numbers are typed and shown with your own decimal separator.
@@ -76,7 +82,7 @@ Click the name of a property on a page:
 
 - **Rename** it (on every page);
 - **One person only**, for a person property;
-- **One page only** and **Links to**, for a relation property (see below);
+- **One page only**, **Links to** and **Filter the rows offered…**, for a relation property (see below);
 - **Format: Number** (or the current format), for a number property;
 - **Move up** and **Move down** change its place in this page (see below);
 - **Remove from this page**: the property stays in the workspace;

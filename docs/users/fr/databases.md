@@ -40,7 +40,7 @@ Cliquez sur le nom d'une colonne pour ouvrir son menu :
 - **Renommer** ;
 - **Obligatoire** : une ligne sans valeur dans cette colonne est signalée (« Valeur obligatoire manquante ») ;
 - **Une seule personne**, pour une colonne personne ;
-- **Une seule page**, **Lie à** et **Afficher dans la base liée**, pour une colonne relation ([Pages d'une relation](organize/properties.md#pages-dune-relation), [Colonnes relation inverse](#colonnes-relation-inverse)) ;
+- **Une seule page**, **Lie à**, **Filtrer les lignes proposées…** et **Afficher dans la base liée**, pour une colonne relation ([Pages d'une relation](organize/properties.md#pages-dune-relation), [Colonnes relation inverse](#colonnes-relation-inverse)) ;
 - **Format : Nombre** (ou le format actuel), pour une colonne nombre ;
 - **Masquer dans cette vue** ;
 - **Déplacer à gauche** et **Déplacer à droite**, dans la vue actuelle ;
@@ -270,7 +270,7 @@ Quand vous liez une page avec `[[`, ou dans une relation vers **N'importe quelle
 
 Une ligne écartée n'est jamais proposée, même si vous tapez son titre exact. La base elle-même l'est toujours. Le choix est enregistré avec la base, pour tous ceux qui lient ses lignes.
 
-Il ne change que ce qui est proposé : les liens et les relations déjà créés montrent toujours la ligne, la recherche la trouve et les vues l'affichent. Une relation vers cette base propose toutes ses lignes.
+Il ne change que ce qui est proposé : les liens et les relations déjà créés montrent toujours la ligne, la recherche la trouve et les vues l'affichent. Une relation vers cette base suit plutôt son propre filtre ([Pages d'une relation](organize/properties.md#pages-dune-relation)).
 
 ## Dupliquer une base
 

@@ -272,7 +272,10 @@ export function retype(
     definition.set("type", to);
     if (to !== "number") definition.delete("numberFormat");
     if (to !== "person" && to !== "relation") definition.delete("single");
-    if (to !== "relation") definition.delete("relationTo");
+    if (to !== "relation") {
+      definition.delete("relationTo");
+      definition.delete("relationFilters");
+    }
     if (!isSelect(to)) definition.delete("options");
     else if (!(definition.get("options") instanceof Y.Map)) definition.set("options", new Y.Map());
     for (const [entry, result] of values) {

@@ -266,6 +266,7 @@ export {
   setOptionColor,
   setPropertyDisplay,
   setPropertyValue,
+  setRelationFilters,
   setRelationTarget,
   setRequired,
   setSingle,
