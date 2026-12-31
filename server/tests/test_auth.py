@@ -634,6 +634,39 @@ async def test_sharing_a_workspace(
     assert (await client.get(f"{url}/pages", headers=bob.headers)).status_code == 404
 
 
+async def test_a_disabled_owner_does_not_count(
+    client: httpx.AsyncClient, admin: Account, alice: Account, make_account: MakeAccount
+) -> None:
+    """#900: a workspace keeps an owner who can sign in."""
+    created = await client.post(
+        "/api/v1/workspaces", headers=alice.headers, json={"name": "Projet"}
+    )
+    url = f"/api/v1/workspaces/{created.json()['id']}"
+    bob = await make_account()
+    added = await client.post(
+        f"{url}/members", headers=alice.headers, json={"email": bob.email, "role": "owner"}
+    )
+    assert added.status_code == 201
+
+    disabled = await client.patch(
+        f"/api/v1/users/{bob.user_id}", headers=admin.headers, json={"disabled": True}
+    )
+    assert disabled.status_code == 200, disabled.text
+    mine = f"{url}/members/{alice.user_id}"
+    left = await client.delete(mine, headers=alice.headers)
+    assert (left.status_code, left.json()["code"]) == (409, "last_owner")
+    demoted = await client.patch(mine, headers=alice.headers, json={"role": "editor"})
+    assert (demoted.status_code, demoted.json()["code"]) == (409, "last_owner")
+    own = (await client.get("/api/v1/me/deletion", headers=alice.headers)).json()
+    assert [w["name"] for w in own["owned"]] == ["Projet"]
+
+    # The administrator who deletes the account becomes its owner.
+    gone = await client.delete(f"/api/v1/users/{alice.user_id}", headers=admin.headers)
+    assert gone.status_code == 204, gone.text
+    spaces = (await client.get("/api/v1/workspaces", headers=admin.headers)).json()
+    assert ("Projet", "owner") in {(w["name"], w["role"]) for w in spaces}
+
+
 async def test_personal_workspace_cannot_be_shared(
     client: httpx.AsyncClient, alice: Account, make_account: MakeAccount
 ) -> None:
