@@ -44,6 +44,7 @@ import {
   FileSpreadsheet,
   FileText,
   Link,
+  ListFilter,
   Maximize2,
   MoreHorizontal,
   Plus,
@@ -75,6 +76,7 @@ import { duplicateAndOpen } from "./duplicate.ts";
 import { useFileHost } from "./files.ts";
 import { Header } from "./Header.tsx";
 import { t } from "./i18n.ts";
+import { useMoment } from "./moment.ts";
 import { MoveToDialog } from "./moves.tsx";
 import { navigateToPage } from "./navigation.ts";
 import { AddCoverButton, CoverBanner } from "./PageCover.tsx";
@@ -83,6 +85,7 @@ import { usePageTitles } from "./page-titles.ts";
 import { PageWidthChoice, widthClass } from "./page-width.tsx";
 import { useMembers } from "./people.ts";
 import { AddProperty, PropertyName, ValueEditor } from "./properties.tsx";
+import { RowsOfferedDialog } from "./RowsOffered.tsx";
 import { useReverseColumns } from "./reverse-columns.ts";
 import { useDocument } from "./sync.ts";
 import { TitleInput } from "./TitleInput.tsx";
@@ -121,6 +124,8 @@ function OtherView({
   const filterKey = `${view.id}:${JSON.stringify(view.filters)}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the filters change.
   useEffect(() => setAdded(new Set()), [filterKey]);
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   const read = useMemo(() => {
     const byId = new Map(rows.map((row) => [row.id, row]));
     return columns.reader(
@@ -128,7 +133,7 @@ function OtherView({
       (id) => byId.get(id),
       { names: members.name, titles },
     );
-  }, [columns, values, rows, members.name, titles]);
+  }, [columns, values, rows, members.name, titles, moment]);
   const shownRows = useMemo(
     () => applyView(rows, read, columns, view, added, (id) => titles(id) || members.name(id)),
     [rows, read, columns, view, added, members, titles],
@@ -462,6 +467,8 @@ function DatabaseTable({
   // Column being dragged by its header, and where it would land.
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ column: string; after: boolean } | null>(null);
+  const moment = useMoment();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is what `today()` and `now()` read.
   const valuesOf = useMemo(() => {
     const byId = new Map(allRows.map((row) => [row.id, row]));
     return allColumns.reader(
@@ -469,7 +476,7 @@ function DatabaseTable({
       (id) => byId.get(id),
       { names: members.name, titles },
     );
-  }, [allRows, allColumns, values, members.name, titles]);
+  }, [allRows, allColumns, values, members.name, titles, moment]);
   const rows = useMemo(
     () =>
       applyView(allRows, valuesOf, allColumns, view, added, (id) => titles(id) || members.name(id)),
@@ -1008,6 +1015,7 @@ export function DatabaseView({
   };
   const [focusTitle] = useState(() => wantsTitleFocus(databaseId));
   const instance = useInstance();
+  const [offering, setOffering] = useState(false);
   const inTrash = tree.isInTrash(databaseId);
   const editable = canWrite && !inTrash;
   const files = useFileHost(
@@ -1064,6 +1072,9 @@ export function DatabaseView({
                   <PageWidthChoice doc={root} id={databaseId} width={record.width} />
                   <MenuSeparator />
                   <AiAccessChoice doc={root} tree={tree} id={databaseId} />
+                  <MenuItem icon={ListFilter} onSelect={() => setOffering(true)}>
+                    {t("Rows offered in links…")}
+                  </MenuItem>
                   <MenuItem icon={Copy} onSelect={() => void duplicateAndOpen(root, databaseId)}>
                     {rows.length > 0 ? t("Duplicate without rows") : t("Duplicate")}
                   </MenuItem>
@@ -1084,6 +1095,9 @@ export function DatabaseView({
           </Menu>
         }
       />
+      {offering && editable && db && (
+        <RowsOfferedDialog root={root} record={record} db={db} onClose={() => setOffering(false)} />
+      )}
       {!canWrite && (
         <div className="border-y border-border bg-bg-subtle px-4 py-1.5 text-center text-[12px] text-fg-muted">
           {t("Read only: your role in this workspace does not allow changing pages.")}

@@ -144,6 +144,12 @@ export {
   setListView,
 } from "./listview.ts";
 export {
+  knownFilters,
+  type RowsOffered,
+  rowsLeftOut,
+  setRowsOffered,
+} from "./offered-rows.ts";
+export {
   type CreatePageOptions,
   createFolder,
   createPage,
@@ -242,6 +248,7 @@ export {
   timeValue,
   valueType,
 } from "./properties.ts";
+export { inPageOrder, placed, setPropertyOrder } from "./property-order.ts";
 export {
   READ_AT,
   readSaved,

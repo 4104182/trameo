@@ -259,6 +259,19 @@ Le bouton **Vues du bloc**, à côté du titre de la base, propose :
 
 Dans **Actions sur la base**, **Largeur de la page** règle la largeur de la base affichée sur sa propre page, pour toutes ses vues : **Étroite**, **Large** (par défaut) ou **Pleine largeur**. Le choix est enregistré avec la base, pour tout le monde.
 
+## Lignes proposées dans les liens
+
+Quand vous liez une page avec `[[`, ou dans une relation vers **N'importe quelle page**, les lignes des bases sont proposées avec les autres pages. Pour en proposer moins, choisissez **Lignes proposées dans les liens…** dans **Actions sur la base** :
+
+- ajoutez des filtres, avec les mêmes conditions que ceux d'une vue : seules les lignes qui les remplissent tous sont proposées. La fenêtre indique combien ;
+- ou cochez **Ne proposer aucune ligne**. Les filtres sont gardés pour plus tard.
+
+![Les lignes d'une base proposées dans les liens](images/rows-offered-in-links.png)
+
+Une ligne écartée n'est jamais proposée, même si vous tapez son titre exact. La base elle-même l'est toujours. Le choix est enregistré avec la base, pour tous ceux qui lient ses lignes.
+
+Il ne change que ce qui est proposé : les liens et les relations déjà créés montrent toujours la ligne, la recherche la trouve et les vues l'affichent. Une relation vers cette base propose toutes ses lignes.
+
 ## Dupliquer une base
 
 Dans **Actions sur la base**, ou dans le menu de la base dans l'arbre :
@@ -283,7 +296,7 @@ Un texte qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant lui
 - Une formule ne lit que les colonnes de sa propre base. Dans les exports, `today()` et `now()` sont le jour et l'heure du serveur, en UTC.
 - Les résultats des formules ne sont pas trouvés par la recherche.
 - Une formule ne peut pas construire un texte de plus de 100 000 caractères : la cellule affiche alors une erreur.
-- Les formules d'une vue ont une limite pour toutes ses lignes ensemble : au-delà, les cellules des lignes restantes affichent la même erreur, un filtre sur ces formules écarte ces lignes, et une agrégation qui les lit affiche **Erreur**. Seuls des textes très longs, ou des dizaines de milliers de lignes avec beaucoup de formules, l'atteignent.
+- Les formules d'une vue ont une limite pour toutes ses lignes ensemble : au-delà, les cellules des lignes restantes affichent la même erreur, ces lignes comptent comme vides pour un filtre sur ces formules (**est vide** et **n'est pas** les gardent), et une agrégation affiche **Erreur** dans les lignes qui leur sont liées. Seuls des textes très longs, ou des dizaines de milliers de lignes avec beaucoup de formules, l'atteignent.
 - Une colonne relation inverse est en lecture seule, et ne s'affiche pas tant que la base de sa relation n'est pas disponible sur l'appareil.
 - Une relation qui lie à n'importe quelle page n'a pas de colonne inverse.
 - Une agrégation ne peut lire ni une autre agrégation, ni une formule qui en lit une. Elle ne s'affiche pas tant que la base liée n'est pas disponible sur l'appareil.

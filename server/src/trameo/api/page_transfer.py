@@ -41,6 +41,7 @@ from trameo.documents.properties import (
     COMPUTED_TYPES,
     PROP_PREFIX,
     PROPERTIES,
+    PROPERTY_ORDER,
     SELECT_TYPES,
     clean_property_name,
 )
@@ -421,6 +422,7 @@ def write_entries(
             dest_pages[ids[str(node.id)]] = Map()
             fresh: Map[Any] = dest_pages[ids[str(node.id)]]
             in_database = node.parent_id in carried_databases
+            carried: dict[str, str] = {}
             for key, value in entry.items():
                 if key in skipped:
                     continue
@@ -433,6 +435,7 @@ def write_entries(
                         continue
                     prop = writer.property(source_props, key[len(PROP_PREFIX) :])
                     if prop is not None:
+                        carried[key[len(PROP_PREFIX) :]] = prop.id
                         fresh[PROP_PREFIX + prop.id] = writer.value(prop, value)
                 elif key in ITEM_KEYS:
                     mapped = ids.get(str(value).lower()) if isinstance(value, str) else None
@@ -453,7 +456,10 @@ def write_entries(
                         continue
                     prop = writer.property(columns, key[len(PROP_PREFIX) :])
                     if prop is not None:
+                        carried[key[len(PROP_PREFIX) :]] = prop.id
                         fresh[PROP_PREFIX + prop.id] = writer.value(prop, value)
+            if not in_database:
+                _map_order(fresh, carried)
             if node.id in selection.tops:
                 order = order_after(order)
                 fresh["parent"] = str(parent) if parent is not None else None
@@ -469,6 +475,18 @@ def write_entries(
             registry[ids[old]] = Map({"createdAt": now, "createdBy": str(user)})
     update = dest.get_update(before)
     return update if update != baseline else None
+
+
+def _map_order(entry: Map[Any], ids: Mapping[str, str]) -> None:
+    """The page's own order of its properties (#396), with the ids they have now."""
+    order = entry.get(PROPERTY_ORDER)
+    if order is None:
+        return
+    mapped = [ids[i] for i in order if i in ids] if isinstance(order, list) else []
+    if mapped:
+        entry[PROPERTY_ORDER] = mapped
+    else:
+        del entry[PROPERTY_ORDER]
 
 
 def _keep_values(
@@ -497,12 +515,15 @@ def _keep_values(
         if levels.get(row_id, "all") != "all":
             entry[AI_ACCESS] = levels[row_id]
         row = values[db_id].get(str(row_id))
+        carried_ids: dict[str, str] = {}
         for key, value in row.items() if row is not None else ():
             if not key.startswith(PROP_PREFIX):
                 continue
             prop = writer.property(columns[db_id], key[len(PROP_PREFIX) :])
             if prop is not None:
+                carried_ids[key[len(PROP_PREFIX) :]] = prop.id
                 entry[PROP_PREFIX + prop.id] = writer.value(prop, value)
+        _map_order(entry, carried_ids)
 
 
 def clear_source(

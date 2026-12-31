@@ -64,7 +64,7 @@ Cliquez sur la valeur, puis tapez pour chercher parmi les options. Cliquez sur u
 
 Cliquez sur la valeur, puis tapez pour chercher les pages ; cliquez sur une page pour l'ajouter ou la retirer. Une page liée s'affiche par son titre : cliquez dessus pour ouvrir la page. Une page supprimée depuis n'est plus affichée.
 
-Dans le menu de la propriété, **Lie à** choisit les pages proposées : **N'importe quelle page** de l'espace, ou les lignes d'une base de données. **Une seule page** n'en garde qu'une.
+Dans le menu de la propriété, **Lie à** choisit les pages proposées : **N'importe quelle page** de l'espace, ou les lignes d'une base de données. **Une seule page** n'en garde qu'une. Une base peut ne proposer qu'une partie de ses lignes aux relations vers **N'importe quelle page** ([Lignes proposées dans les liens](../databases.md#lignes-proposées-dans-les-liens)).
 
 ### Format d'un nombre
 
@@ -78,8 +78,19 @@ Cliquez sur le nom d'une propriété sur une page :
 - **Une seule personne**, pour une propriété personne ;
 - **Une seule page** et **Lie à**, pour une propriété relation (voir plus bas) ;
 - **Format : Nombre** (ou le format actuel), pour une propriété nombre ;
+- **Monter** et **Descendre** changent sa place dans cette page (voir plus bas) ;
 - **Retirer de cette page** : la propriété reste dans l'espace ;
 - **Supprimer la propriété…**, puis **Supprimer de toutes les pages** : la propriété et toutes ses valeurs sont effacées.
+
+## L'ordre des propriétés dans une page
+
+Une page affiche ses propriétés dans l'ordre de l'espace ou, pour une ligne d'une base de données, dans l'ordre des colonnes. Pour donner son propre ordre à une page, faites glisser une propriété par la poignée qui apparaît à gauche de son nom, à la souris ou au doigt, ou choisissez **Monter** ou **Descendre** dans son menu. Seule cette page change, pour tous les membres.
+
+- Une propriété ajoutée ensuite se place à la fin.
+- Une page créée depuis un modèle prend l'ordre du modèle ([Modèles](../templates.md)).
+- **Reprendre l'ordre de l'espace**, dans le menu d'une propriété (**Reprendre l'ordre des colonnes** dans une ligne), revient à l'ordre commun.
+
+![Une propriété glissée à une autre place dans sa page](../images/properties-page-order.png)
 
 ## Toutes les propriétés de l'espace
 
@@ -89,7 +100,7 @@ Cliquez sur **Propriétés** en bas de la barre latérale pour voir toutes les *
 - **Fusionner dans « … »** une autre propriété : ses valeurs passent dans l'autre ; une page qui a déjà une valeur la garde ;
 - **Supprimer**, avec toutes ses valeurs.
 
-Dans l'**ordre des pages**, un éditeur change l'ordre des propriétés sur toutes les pages : faites glisser une propriété par sa poignée, à gauche de son nom, à la souris ou au doigt (tenue près du haut ou du bas de la page, elle fait défiler la liste), ou choisissez **Monter** ou **Descendre** dans son menu « ⋯ ». Le nouvel ordre s'affiche aussitôt sur toutes les pages, pour tous les membres.
+Dans l'**ordre des pages**, un éditeur change l'ordre des propriétés sur toutes les pages qui n'ont pas [le leur](#lordre-des-propriétés-dans-une-page) : faites glisser une propriété par sa poignée, à gauche de son nom, à la souris ou au doigt (tenue près du haut ou du bas de la page, elle fait défiler la liste), ou choisissez **Monter** ou **Descendre** dans son menu « ⋯ ». Le nouvel ordre s'affiche aussitôt, pour tous les membres.
 
 ![Les propriétés de l'espace dans l'ordre des pages, l'une en cours de déplacement](../images/properties-order.png)
 
