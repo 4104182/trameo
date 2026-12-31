@@ -765,6 +765,13 @@ async def test_restore_reads_every_attached_file_first(
     assert all(name == digest for name, digest in found.items())
 
 
+@pytest.mark.parametrize("name", ["2026-12-01T033000Z", "../other", ""])
+def test_a_name_without_a_backup(tmp_path: Path, name: str) -> None:
+    service = _service(tmp_path / "backups", "", tmp_path / "files", _Hook())
+    with pytest.raises(BackupError, match="no backup named"):
+        service.require(name)
+
+
 def test_a_proof_keeps_a_damaged_file_the_instance_does_not_have(tmp_path: Path) -> None:
     from trameo.backup import run
 
