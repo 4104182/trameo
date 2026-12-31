@@ -10,7 +10,7 @@ import { currentFormats, dateTimeFormat } from "@trameo/i18n";
 import { Button, cn, Dialog } from "@trameo/ui";
 import { CheckCircle2, Download, FileArchive, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "./api.ts";
+import { answered, api } from "./api.ts";
 import { serverMessage } from "./errors.ts";
 import { t } from "./i18n.ts";
 import { errorMessage } from "./session.tsx";
@@ -83,12 +83,20 @@ export function ExportDialog({
     let active = true;
     setStage({ kind: "loading" });
     const recent = pageId
-      ? api.GET("/api/v1/pages/{page_id}/exports", { params: { path: { page_id: pageId } } })
-      : api.GET("/api/v1/workspaces/{workspace_id}/exports", {
-          params: { path: { workspace_id: workspaceId }, query: { format } },
-        });
-    void recent.then(({ data }) => {
+      ? answered(
+          api.GET("/api/v1/pages/{page_id}/exports", { params: { path: { page_id: pageId } } }),
+        )
+      : answered(
+          api.GET("/api/v1/workspaces/{workspace_id}/exports", {
+            params: { path: { workspace_id: workspaceId }, query: { format } },
+          }),
+        );
+    void recent.then(({ data, error }) => {
       if (!active) return;
+      if (error) {
+        setStage({ kind: "error", message: errorMessage(error) });
+        return;
+      }
       // An export of a page takes a moment, and the page may have changed: only one being
       // made is shown again.
       const latest = data?.find((job) => !pageId || waiting(job));
@@ -121,12 +129,16 @@ export function ExportDialog({
 
   async function start() {
     const { data, error } = pageId
-      ? await api.POST("/api/v1/pages/{page_id}/exports", {
-          params: { path: { page_id: pageId }, query: { subpages: subpages || !page?.choice } },
-        })
-      : await api.POST("/api/v1/workspaces/{workspace_id}/exports", {
-          params: { path: { workspace_id: workspaceId }, query: { format } },
-        });
+      ? await answered(
+          api.POST("/api/v1/pages/{page_id}/exports", {
+            params: { path: { page_id: pageId }, query: { subpages: subpages || !page?.choice } },
+          }),
+        )
+      : await answered(
+          api.POST("/api/v1/workspaces/{workspace_id}/exports", {
+            params: { path: { workspace_id: workspaceId }, query: { format } },
+          }),
+        );
     if (data) setStage({ kind: "job", job: data });
     else setStage({ kind: "error", message: errorMessage(error, t("The export failed.")) });
   }
