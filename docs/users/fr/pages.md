@@ -113,7 +113,7 @@ Cliquez sur le bouton des liens, en haut à droite d'une page, pour ouvrir **Pag
 - **Liée depuis** : les pages qui lient vers cette page, avec le texte autour de chaque lien ;
 - **Lie à** : les pages vers lesquelles cette page fait un lien.
 
-Un lien vers un bloc ou un titre de la page compte comme un lien vers la page. Les pages d'une colonne relation comptent aussi, marquées « relation » : décochez **Inclure les colonnes relation** pour les écarter. Cliquez sur une page pour l'ouvrir. Les pages dans la corbeille, et celles que vous ne pouvez pas lire, ne sont pas listées. Hors ligne, le panneau affiche les dernières listes reçues.
+Un lien vers un bloc ou un titre de la page compte comme un lien vers la page. Un lien écrit dans un [bloc synchronisé](blocks.md#blocs-synchronisés) compte pour chaque page qui affiche le bloc, marqué « dans un bloc synchronisé ». Les pages d'une colonne relation comptent aussi, marquées « relation » : décochez **Inclure les colonnes relation** pour les écarter. Cliquez sur une page pour l'ouvrir. Les pages dans la corbeille, et celles que vous ne pouvez pas lire, ne sont pas listées. Hors ligne, le panneau affiche les dernières listes reçues.
 
 ![Les pages liées d'une page](images/linked-pages.png)
 
