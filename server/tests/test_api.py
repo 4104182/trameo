@@ -12,20 +12,16 @@ from tests.conftest import Account
 pytestmark = pytest.mark.db
 
 # The last revision; the tests below rewind a database past what it adds.
-HEAD = "0024_html_exports"
-# What 0024_html_exports adds, undone: as 0023_page_translations left it.
-AFTER_0023 = (
+HEAD = "0020_version_0_6_0"
+# What 0020_version_0_6_0 adds, undone: as 0019_reading_list left it.
+AFTER_0019 = (
     "ALTER TABLE export_jobs DROP COLUMN subpages",
     "ALTER TABLE export_jobs DROP COLUMN page_id",
+    "DROP TABLE page_translations",
+    "ALTER TABLE workspaces DROP COLUMN default_page_width",
+    "ALTER TABLE attachment_history_refs DROP COLUMN granted",
+    "ALTER TABLE workspaces DROP COLUMN erasing_at",
 )
-# What 0023_page_translations adds, undone: as 0022_page_width left it.
-AFTER_0022 = (*AFTER_0023, "DROP TABLE page_translations")
-# What 0022_page_width adds, undone: as 0021_shared_files left it.
-AFTER_0021 = (*AFTER_0022, "ALTER TABLE workspaces DROP COLUMN default_page_width")
-# What 0021_shared_files adds, undone: as 0020_workspace_erasure left it.
-AFTER_0020 = (*AFTER_0021, "ALTER TABLE attachment_history_refs DROP COLUMN granted")
-# What 0020_workspace_erasure adds, undone: as 0019_reading_list left it.
-AFTER_0019 = (*AFTER_0020, "ALTER TABLE workspaces DROP COLUMN erasing_at")
 # What 0019_reading_list adds, undone: as 0018_automation_buttons left it (`api_tokens` keeps
 # its wider check, which the migration replaces).
 AFTER_0018 = (*AFTER_0019, "ALTER TABLE pages DROP COLUMN saved_at")
@@ -181,6 +177,7 @@ RELEASED = {
         "DROP TABLE automation_buttons",
     ),
     "0018_automation_buttons": AFTER_0018,  # 0.4.3
+    "0019_reading_list": AFTER_0019,  # 0.5.0, 0.5.1
 }
 
 
