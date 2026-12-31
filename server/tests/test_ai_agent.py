@@ -12,7 +12,7 @@ from tests.conftest import Account, MakeAccount
 from tests.test_ai import FakeProvider, _add, _team, fake  # noqa: F401
 from trameo.ai import agent_prompt, fit_pages
 from trameo.ai.prompts import ContextPage
-from trameo.api.page_triggers import PageTriggers
+from trameo.api.page_triggers import CURSOR, PageTriggers
 from trameo.blocks import fragment_to_json
 
 pytestmark = pytest.mark.db
@@ -471,9 +471,9 @@ async def test_agent_online_refuses_what_a_local_run_wrote(
     second = await automation({"type": "core.page_created", "config": {}}, copy)
     asks = ("core.ai_agent", {"prompt": "{{trigger.title}}", "mode": "new_page", "title": "Out"})
     third = await automation({"type": "core.page_created", "config": {}}, asks)
-    # Past every change made before: those of the pages above, and of the earlier tests.
-    while await PageTriggers(services).dispatch_due():
-        pass
+    # Past every change made before: those of the pages above, and of the earlier tests, which
+    # may leave gaps in the ids that the dispatcher waits for.
+    await services.automations.set_cursor(CURSOR, await services.store.last_id())
 
     started = await client.post(f"/api/v1/automations/{first}/run", headers=alice.headers)
     assert started.status_code == 202, started.text
