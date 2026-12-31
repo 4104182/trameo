@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 
 from trameo.api.bootstrap import NOBODY
 from trameo.core.i18n import tr
+from trameo.documents.covers import cover_ref_key
 from trameo.files import QuotaExceeded, TooLarge
 from trameo.transfer import Archive, ArchiveError, ImportInfo
 from trameo.transfer.workspace_archive import (
@@ -179,6 +180,7 @@ class TrameoTask:
         # The files each cites, not the documents: an archive holds thousands.
         written: dict[UUID, frozenset[UUID]] = {}
         extract = services.references.extract
+        brought = {UUID(ids[f.id.lower()]) for f in manifest.files}
         for document in documents:
             data = await asyncio.to_thread(read_document, archive, document.id)
             if data is None:
@@ -186,13 +188,17 @@ class TrameoTask:
             else:
                 update, cited = await asyncio.to_thread(_decoded, data, ids, extract)
                 new_id = ids[document.id]
+                # A file the archive lacks was not readable where it was made (or it was
+                # written by hand): the importer does not make it so.
+                services.references.refuse(UUID(new_id), cited - brought)
                 await services.hub.apply_server_update(new_id, update, writer)
                 written[UUID(new_id)] = cited
             done += 1
             await progress(done, total)
 
         await services.imports.update(job.id, phase="tree")
-        tree, _ = await asyncio.to_thread(_decoded, root, ids, extract)
+        tree, cited = await asyncio.to_thread(_decoded, root, ids, services.covers.extract)
+        services.covers.refuse(cover_ref_key(workspace.id), cited - brought)
         await services.hub.apply_server_update(workspace.root_doc_id, tree, writer)
         await services.projector.flush()
         # File references found before the tree had no workspace.
