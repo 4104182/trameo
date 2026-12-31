@@ -482,6 +482,9 @@ def _unwrap_synced(node: Node) -> Node:
 async def print_content(page_id: UUID, services: ServicesDep, user: CurrentUser) -> PrintContentOut:
     """What the printable page shows: what the rendering service prints."""
     page, _ = await page_access(services, user, page_id)
+    # A page in the trash is not exported, as for the Markdown and CSV exports (#871).
+    if page.in_trash:
+        raise ApiError(404, "page_not_found", "Page not found")
     if page.kind != "page":
         raise ApiError(404, "not_a_page", "This item is not a page")
     loaded = await services.store.load(str(page_id))
@@ -516,6 +519,9 @@ async def export_pdf(
     if user.token is not None and is_print_ticket(bearer_token(request) or ""):
         raise ApiError(403, "session_required", "Not available with a print ticket")
     page, _ = await page_access(services, user, page_id)
+    # A page in the trash is not exported, as for the Markdown and CSV exports (#871).
+    if page.in_trash:
+        raise ApiError(404, "page_not_found", "Page not found")
     if page.kind != "page":
         raise ApiError(404, "not_a_page", "This item is not a page")
     settings = await services.instance.get()

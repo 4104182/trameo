@@ -9,6 +9,8 @@ import { t } from "./i18n.ts";
 type Params = Record<string, unknown>;
 
 const MESSAGES: Record<string, (params: Params) => string> = {
+  // Not from the server: it gave no answer (`answered`, `api.ts`)
+  unreachable: () => t("Cannot reach the server. Try again when the network is back."),
   // Codes reachable from the interface that had no translation (#557)
   ambiguous_credentials: () => t("Send either a token or a session cookie, not both."),
   conflict: () => t("This module uses a name already taken by an installed module."),

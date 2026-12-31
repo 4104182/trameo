@@ -94,8 +94,18 @@ export function readSaved(entry: Y.Map<unknown>): Saved | null {
   const at = entry.get(SAVED_AT);
   const readAt = entry.get(READ_AT);
   if (typeof url !== "string" || !/^https?:\/\//.test(url)) return null;
-  if (typeof at !== "number" || !Number.isFinite(at)) return null;
-  return { url, at, readAt: typeof readAt === "number" ? readAt : null };
+  if (url.length > MAX_SAVED_URL || typeof at !== "number") return null;
+  return { url, at: instant(at), readAt: typeof readAt === "number" ? instant(readAt) : null };
+}
+
+/** Longest address of a saved page; the same as on the server. */
+const MAX_SAVED_URL = 4000;
+/** The end of 9999. */
+const MAX_INSTANT = 253_402_300_799_000;
+
+/** An instant brought back into those a date can hold, as `_instant` of the server does. */
+function instant(value: number): number {
+  return Number.isNaN(value) ? 0 : Math.min(Math.max(value, 0), MAX_INSTANT);
 }
 
 export const MAX_ALIASES = 20;

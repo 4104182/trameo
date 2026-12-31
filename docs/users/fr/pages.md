@@ -100,7 +100,7 @@ Pour envoyer une page à un autre membre de l'espace, choisissez **Copier le lie
 
 Le lien reste valable si la page est renommée ou déplacée. En l'ouvrant, seuls les membres de son espace voient la page.
 
-Quand vous collez le lien d'une page ou d'un bloc dans une page que vous modifiez, il devient un lien de page qui affiche le titre actuel de la cible. Un lien, dans une page, qui pointe vers une autre page de l'espace ouvre cette page dans Trameo, dans le même onglet ; maintenez <kbd>Ctrl</kbd> (<kbd>⌘</kbd> sur un Mac) ou utilisez le bouton du milieu de la souris pour l'ouvrir dans un nouvel onglet.
+Quand vous collez le lien d'une page ou d'un bloc dans une page que vous modifiez, il devient un lien de page qui affiche le titre actuel de la cible. Collé sur des mots sélectionnés, il fait de ces mots le lien. Dans du code, il reste du texte. Un lien, dans une page, qui pointe vers une autre page de l'espace ouvre cette page dans Trameo, dans le même onglet ; maintenez <kbd>Ctrl</kbd> (<kbd>⌘</kbd> sur un Mac) ou utilisez le bouton du milieu de la souris pour l'ouvrir dans un nouvel onglet.
 
 ![Le menu d'une page dans l'arbre, sur Copier le lien](images/copy-link.png)
 
