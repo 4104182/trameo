@@ -186,6 +186,7 @@ def _backup(
                     show(info)
             case "verify":
                 try:
+                    service.require(name or "")
                     info = await service.verify(
                         name or "", allow_clear=allow_clear, allow_unsigned=allow_unsigned
                     )
@@ -197,6 +198,10 @@ def _backup(
                 if info.status != "ok":
                     sys.exit(1)
             case "restore":
+                try:
+                    service.require(name or "")
+                except BackupError as exc:
+                    sys.exit(f"restore refused: {exc}")
                 info = service.layout.info(name or "")
                 if not yes:
                     print(
