@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 MAX_NAME: Final = 255
 _MEDIA_TYPE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+# A writer that may read nothing.
+_NO_ACCOUNT: Final = UUID(int=0)
 
 # Types displayed in the page; everything else is sent as a download.
 INLINE_TYPES: Final = frozenset(
@@ -438,6 +440,30 @@ class FileService:
             )
             return set(found.scalars())
 
+    async def refused_in(
+        self,
+        workspace_id: UUID,
+        attachment_ids: Collection[UUID],
+        except_pages: Collection[UUID] = (),
+    ) -> set[UUID]:
+        """Those of these files that a page of this workspace, other than `except_pages`,
+        cites, none with a granted citation, and that were never shared in it."""
+        if not attachment_ids:
+            return set()
+        async with self._engine.connect() as conn:
+            rows = await conn.execute(
+                select(AttachmentRef.attachment_id)
+                .where(
+                    AttachmentRef.attachment_id.in_(attachment_ids),
+                    AttachmentRef.workspace_id == workspace_id,
+                    AttachmentRef.page_id.not_in(except_pages),
+                )
+                .group_by(AttachmentRef.attachment_id)
+                .having(~func.bool_or(AttachmentRef.granted))
+            )
+            refused = set(rows.scalars())
+        return refused - await self.shared_in(workspace_id, refused)
+
     async def granted_refs(self, page_id: UUID) -> set[UUID]:
         """Files this page cites with a granted citation."""
         return {i for i, granted in (await self.recorded_refs(page_id)).items() if granted}
@@ -609,9 +635,11 @@ class ReferenceProjector:
     A citation of a file from another workspace is granted only if every account that wrote
     it in the batch may read that file (`may_read`); `None` as a writer is the server itself.
     Once refused, it stays so whoever changes the page next: the file must be removed from
-    the page, then cited again by someone who can read it. A file cited before its upload is
-    decided at the first change that follows it, for those who cited it. A file granted once
-    in the workspace is granted in its other pages too: its members could read it (#1070).
+    the page, then cited again by someone who can read it. The same holds between the pages of
+    a workspace: a copy of a page does not decide for the page it comes from. A file cited
+    before its upload is decided at the first change that follows it, for those who cited it.
+    A file granted once in the workspace is granted in its other pages too: its members could
+    read it (#1070).
 
     An import or a transfer gives the list again once the page is in the tree of its
     workspace. It was read before: someone may have changed the page since, and the list
@@ -647,6 +675,13 @@ class ReferenceProjector:
         else:
             self._debouncer.put(page_id, doc)
 
+    def refuse(self, page_id: UUID, attachment_ids: Collection[UUID]) -> None:
+        """These files, about to be cited in the page, give no access: whoever copies them
+        from elsewhere does not decide for the one who cited them there."""
+        if attachment_ids:
+            writers = self._writers.setdefault(page_id, _Writers())
+            writers.add(_NO_ACCOUNT, frozenset(attachment_ids))
+
     async def _granted(
         self,
         page_id: UUID,
@@ -665,6 +700,13 @@ class ReferenceProjector:
         shared = await self.service.shared_in(workspace_id, new) if workspace_id else set()
         granted: set[UUID] = set()
         awaited = self._awaited.pop(page_id, {})
+        # Not decided yet elsewhere: not refused.
+        undecided = [p for p, files in self._awaited.items() if not files.keys().isdisjoint(new)]
+        elsewhere = (
+            await self.service.refused_in(workspace_id, new, [page_id, *undecided])
+            if workspace_id
+            else set()
+        )
         waiting: dict[UUID, set[UUID | None]] = {}
         for attachment_id in ids:
             info = found.get(attachment_id)
@@ -682,6 +724,8 @@ class ReferenceProjector:
                 continue
             if attachment_id in shared:
                 granted.add(attachment_id)
+                continue
+            if attachment_id in elsewhere:
                 continue
             for writer in authors:
                 if writer is not None and not await self.may_read(writer, info):

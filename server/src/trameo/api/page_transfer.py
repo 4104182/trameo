@@ -37,6 +37,7 @@ from weakref import WeakValueDictionary
 from pycrdt import Doc, Map
 
 from trameo.comments.document import PREFIX as COMMENTS_PREFIX
+from trameo.documents.covers import cover_ref_key
 from trameo.documents.properties import (
     COMPUTED_TYPES,
     PROP_PREFIX,
@@ -689,6 +690,8 @@ class _Read:
     comments: dict[str, bytes]
     row_databases: dict[UUID, Doc[Any]]
     files: list[UUID]
+    # The ids written in the entries of the tree, those of files among them.
+    tree_ids: frozenset[UUID]
     # What gets a new id: items, synced contents, files, threads and comments.
     renamed: set[str]
 
@@ -782,14 +785,16 @@ class _Reader:
             row_databases[db_id] = await _copy_of(services, str(db_id))
         # Files of the source workspace cited anywhere in what is carried.
         source_pages = _entries(source_root, PAGES)
+        in_tree: set[str] = set()
         for item_id in selection.ids:
             entry = source_pages.get(str(item_id))
             if entry is not None:
-                cited |= _ids_in(encode_value(entry))
+                in_tree |= _ids_in(encode_value(entry))
         for row_id, db_id in selection.rows_alone.items():
             values = row_databases[db_id].get(PAGES, type=Map).get(str(row_id))
             if isinstance(values, Map):
-                cited |= _ids_in(encode_value(values))
+                in_tree |= _ids_in(encode_value(values))
+        cited |= in_tree
         known = await services.files.get_many([UUID(i) for i in cited])
         files = [f.id for f in known.values() if f.workspace_id == source_ws]
         renamed |= {str(i) for i in files}
@@ -802,6 +807,7 @@ class _Reader:
             comments,
             row_databases,
             files,
+            frozenset(UUID(i) for i in in_tree),
             renamed,
         )
 
@@ -875,9 +881,11 @@ async def transfer(
                 # The source is left alone: nobody waits for it.
                 if allowed is not None:
                     await allowed()
-                written = await _write_documents(services, user, read, copies)
+                written = await _write_documents(services, user, source_ws, read, copies)
                 async with services.hub.holding([root_doc_id(dest_ws)]) as held:
-                    await _write_tree(services, user, held, read, copies.ids, dest_ws, parent, mode)
+                    await _write_tree(
+                        services, user, held, read, copies.ids, source_ws, dest_ws, parent, mode
+                    )
                 break
             # From here on, what others write in the pages waits: it is either in the copies,
             # or refused, never lost.
@@ -894,8 +902,10 @@ async def transfer(
                 if allowed is not None:
                     await allowed()
                 await copies.prepare(read)
-                written = await _write_documents(services, user, read, copies)
-                await _write_tree(services, user, held, read, copies.ids, dest_ws, parent, mode)
+                written = await _write_documents(services, user, source_ws, read, copies)
+                await _write_tree(
+                    services, user, held, read, copies.ids, source_ws, dest_ws, parent, mode
+                )
                 await _clear(services, user, held, read, copies.ids)
             break
         await services.projector.flush()
@@ -908,13 +918,16 @@ async def transfer(
 
 
 async def _write_documents(
-    services: Services, user: Any, read: _Read, copies: _Copies
+    services: Services, user: Any, source_ws: UUID, read: _Read, copies: _Copies
 ) -> dict[UUID, frozenset[UUID]]:
     """Writes the copies; returns the files each one cites."""
     ids = copies.ids
     written: dict[UUID, frozenset[UUID]] = {}
     for doc_id, state in read.documents.items():
         copy, cited = await copies.of(doc_id, state, read.rows_of(doc_id, ids))
+        refused = await services.files.refused_in(source_ws, cited)
+        # Not readable where they come from: the copy does not make them so.
+        services.references.refuse(UUID(ids[doc_id]), refused)
         await services.hub.apply_server_update(ids[doc_id], copy, user)
         written[UUID(ids[doc_id])] = cited
     for page_id, state in read.comments.items():
@@ -929,6 +942,7 @@ async def _write_tree(
     held: Held,
     read: _Read,
     ids: Mapping[str, str],
+    source_ws: UUID,
     dest_ws: UUID,
     parent: UUID | None,
     mode: Mode,
@@ -957,7 +971,13 @@ async def _write_tree(
         row_values=row_values,
     )
     if update is not None:
+        # Covers, icons and files of properties: the same as those of the pages.
+        refused = await services.files.refused_in(source_ws, read.tree_ids)
+        key = cover_ref_key(dest_ws)
+        services.covers.refuse(key, refused)
         await held.apply(dest_root_id, update, user)
+        # Again, if the files of the destination were recorded in between.
+        services.covers.refuse(key, refused)
 
 
 async def _clear(
