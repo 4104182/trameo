@@ -3003,6 +3003,25 @@ async function tutorialScene(lang, t, data, out, page) {
   await page.keyboard.press("Escape");
   await importing.waitFor({ state: "hidden" });
 
+  // Import of a CSV file: the columns of the file, with the types they look like.
+  await switcher.click();
+  await page.getByRole("menuitem", { name: t("Import a CSV file…") }).click();
+  const csv = page.getByRole("dialog", { name: t("Import a CSV file") });
+  await csv.getByLabel(t("CSV file")).setInputFiles({
+    name: lang === "fr" ? "Dépenses.csv" : "Expenses.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      lang === "fr"
+        ? "Dépense;Catégorie;Montant;Jour;Payée\nTram;Transport;3,20;11.05.2027;Oui\nOcéanarium;Visite;25,00;12.05.2027;Oui\nTrain de Sintra;Transport;4,80;14.05.2027;Non\nPalais de Pena;Visite;14,00;14.05.2027;Non\n"
+        : "Expense,Category,Amount,Day,Paid\nTram,Transport,3.20,2027-05-11,Yes\nOceanarium,Visit,25.00,2027-05-12,Yes\nTrain to Sintra,Transport,4.80,2027-05-14,No\nPena Palace,Visit,14.00,2027-05-14,No\n",
+    ),
+  });
+  await csv.getByRole("list").waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await settle(page);
+  await shot("import-csv");
+  await page.keyboard.press("Escape");
+
   // Export: the export items of the page actions, then the export of the workspace.
   await openPage(trip);
   await page.getByRole("button", { name: t("Page actions") }).click();

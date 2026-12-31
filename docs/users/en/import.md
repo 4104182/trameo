@@ -1,6 +1,6 @@
 # Importing notes
 
-Trameo imports notes from Obsidian, Notion, Joplin, AFFiNE, and any folder of Markdown files. To bring a whole workspace from another Trameo server, see [Moving a workspace to another Trameo server](export.md#moving-a-workspace-to-another-trameo-server).
+Trameo imports notes from Obsidian, Notion, Joplin, AFFiNE, and any folder of Markdown files. To bring a whole workspace from another Trameo server, see [Moving a workspace to another Trameo server](export.md#moving-a-workspace-to-another-trameo-server). To turn a table into a database, see [Importing a CSV file](databases.md#importing-a-csv-file).
 
 ## Starting an import
 

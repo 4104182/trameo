@@ -73,6 +73,28 @@ export {
   setCoverPosition,
 } from "./covers.ts";
 export {
+  CSV_ENCODINGS,
+  CSV_SEPARATORS,
+  CSV_TYPES,
+  type CsvEncoding,
+  type CsvSeparator,
+  type CsvTable,
+  type CsvType,
+  cellReader,
+  detectEncoding,
+  detectSeparator,
+  MAX_CSV_BYTES,
+  MAX_CSV_ROWS,
+  readCsv,
+} from "./csv.ts";
+export {
+  type CsvTarget,
+  columnsFit,
+  importCsv,
+  isFillable,
+  proposeTargets,
+} from "./csv-import.ts";
+export {
   createColumn,
   createDatabase,
   createRow,

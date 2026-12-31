@@ -44,6 +44,7 @@ import {
   FileCode,
   FileSpreadsheet,
   FileText,
+  Import,
   Link,
   ListFilter,
   Maximize2,
@@ -60,6 +61,7 @@ import { useInstance } from "./api.ts";
 import { BlockViewsMenu, startingViews, useBlockViews } from "./block-views.tsx";
 import { ViewBoundary } from "./boundaries.tsx";
 import { ChartView } from "./ChartView.tsx";
+import { CsvImportDialog } from "./CsvImportDialog.tsx";
 import { copyPageLink } from "./copy-link.ts";
 import { DatabaseViewBar, useViews } from "./DatabaseViewBar.tsx";
 import {
@@ -1020,6 +1022,7 @@ export function DatabaseView({
   const [offering, setOffering] = useState(false);
   const inTrash = tree.isInTrash(databaseId);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const editable = canWrite && !inTrash;
   const files = useFileHost(
     workspace.info?.id ?? null,
@@ -1069,6 +1072,11 @@ export function DatabaseView({
               >
                 {t("Export as CSV")}
               </MenuItem>
+              {editable && db && database.loaded && (
+                <MenuItem icon={Import} onSelect={() => setImporting(true)}>
+                  {t("Import a CSV file…")}
+                </MenuItem>
+              )}
               {!inTrash && workspace.info && (
                 <MenuItem icon={FileCode} onSelect={() => setExporting(true)}>
                   {t("Export as HTML…")}
@@ -1103,6 +1111,12 @@ export function DatabaseView({
           </Menu>
         }
       />
+      {importing && db && (
+        <CsvImportDialog
+          destination={{ id: databaseId, title: label, doc: db }}
+          onClose={() => setImporting(false)}
+        />
+      )}
       {workspace.info && (
         <ExportDialog
           workspaceId={workspace.info.id}

@@ -281,6 +281,26 @@ Dans **Actions sur la base**, ou dans le menu de la base dans l'arbre :
 
 La copie, intitulée « <nom> (copie) », se place juste après l'original et s'ouvre. Quand la base n'a aucune ligne, le menu ne propose que **Dupliquer**.
 
+## Importer un fichier CSV
+
+Un fichier CSV, que tout tableur sait enregistrer, devient une base de données, ou ajoute des lignes à une base. Sa première ligne nomme les colonnes, et chacune des autres devient une ligne de la base.
+
+1. Pour une nouvelle base, cliquez sur le nom de l'espace en haut de la barre latérale, puis sur **Importer un fichier CSV…**. Pour ajouter des lignes à une base, ouvrez-la et choisissez **Importer un fichier CSV…** dans **Actions sur la base**.
+2. Cliquez sur **Choisir un fichier…**.
+3. Vérifiez la fenêtre : le nom de la base, et la destination de chaque colonne du fichier.
+4. Cliquez sur **Importer**.
+
+![Importer un fichier CSV dans une nouvelle base](images/import-csv.png)
+
+- Le **Séparateur** et l'**Encodage** sont reconnus. Si les colonnes sont coupées au mauvais endroit, ou si les accents s'affichent mal, choisissez-en d'autres.
+- Trameo propose un type pour chaque colonne : nombre, date, sélection, lien… Choisissez-en un autre, **Nom de la ligne**, ou **Ne pas importer**.
+- Dans une base existante, une colonne du fichier va par défaut dans la colonne du même nom. Vous pouvez en choisir une autre, ou créer une nouvelle colonne.
+- Les valeurs qui ne conviennent pas au type de leur colonne sont comptées sous elle avant l'import.
+
+Les nombres et les dates sont lus de la même façon dans toute une colonne : `03/04/2026` est le 3 avril si une autre date de la colonne ne peut se lire qu'avec le jour en premier. Quand rien ne tranche, ce sont votre [région et vos formats](getting-started.md#langue-région-et-formats) qui décident. Les codes qui commencent par des zéros, comme les codes postaux, restent des textes.
+
+Les personnes sont retrouvées par leur nom parmi les membres de l'espace, et les pages d'une relation par leur titre.
+
 ## Exporter une base
 
 **Exporter en CSV**, dans **Actions sur la base**, télécharge la base en fichier CSV : le nom de chaque ligne, puis ses colonnes, dans l'ordre de la base.
@@ -289,6 +309,7 @@ Un texte qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant lui
 
 ## Limitations
 
+- Un import CSV prend 5 000 lignes et 20 Mo au maximum. Il ne fait qu'ajouter des lignes : il ne met jamais à jour celles de la base. Les lignes ajoutées ne prennent pas le modèle de ligne par défaut. Il ne remplit ni les colonnes de fichiers, ni celles que Trameo calcule.
 - Un kanban ne regroupe les lignes que par une colonne sélection ou personne ; une ligne avec plusieurs personnes va dans le couloir de la première. Glisser sa carte dans un autre couloir remplace cette personne et garde les autres ; la glisser dans le couloir des lignes sans valeur retire tout le monde.
 - Le calendrier a besoin d'une colonne date.
 - Dans une fiche, l'aperçu de la page est en lecture seule et n'affiche pas les bases de données qu'elle contient.

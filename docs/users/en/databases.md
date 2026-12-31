@@ -279,6 +279,26 @@ In **Database actions**, or in the menu of the database in the tree:
 
 The copy, titled “<name> (copy)”, goes right after the original and opens. When the database has no rows, the menu only offers **Duplicate**.
 
+## Importing a CSV file
+
+A CSV file, which every spreadsheet can save, becomes a database, or adds rows to one. Its first line names the columns, and each other line becomes a row.
+
+1. For a new database, click the name of the workspace at the top of the sidebar, then **Import a CSV file…**. To add rows to a database, open it and choose **Import a CSV file…** in **Database actions**.
+2. Click **Choose a file…**.
+3. Check the window: the name of the database, and where each column of the file goes.
+4. Click **Import**.
+
+![Importing a CSV file into a new database](images/import-csv.png)
+
+- **Separator** and **Encoding** are recognized. If the columns are cut in the wrong place, or if accents look wrong, choose others.
+- Trameo proposes a type for each column: number, date, select, link… Choose another one, **Name of the row**, or **Do not import**.
+- In an existing database, a column of the file goes by default to the column of the same name. You can choose another one, or create a new column.
+- Values that do not fit the type of their column are counted under it before the import.
+
+Numbers and dates are read the same way in a whole column: `03/04/2026` is April 3rd if another date of the column can only be read with the day first. When nothing decides, your [region and formats](getting-started.md#language-region-and-formats) do. Codes with leading zeros, such as postal codes, stay texts.
+
+People are found by their name among the members of the workspace, and the pages of a relation by their title.
+
 ## Exporting a database
 
 **Export as CSV**, in **Database actions**, downloads the database as a CSV file: the name of each row, then its columns, in the order of the database.
@@ -287,6 +307,7 @@ A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front of it, 
 
 ## Limitations
 
+- A CSV import takes 5,000 rows and 20 MB at most. It only adds rows: it never updates those of the database. The rows it adds do not take the default template of rows. It fills neither the columns of files nor those that Trameo computes.
 - A kanban groups rows by a select or person column only; a row with several people goes in the lane of the first one. Dragging its card to another lane replaces that person and keeps the others; dragging it to the lane of the rows without a value removes everyone.
 - The calendar needs a date column.
 - In a record, the preview of the page is read only and does not show the databases it contains.
