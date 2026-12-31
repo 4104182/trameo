@@ -290,7 +290,7 @@ export function ScratchpadBanner({
   return (
     <div
       role="note"
-      className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-border bg-bg-subtle px-3 py-2 text-[13px]"
+      className="mb-4 flex flex-wrap items-center gap-2 print:hidden rounded-md border border-border bg-bg-subtle px-3 py-2 text-[13px]"
     >
       <NotebookPen className="size-4 shrink-0 text-fg-muted" />
       <span className="flex-1">
