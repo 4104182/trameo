@@ -138,6 +138,7 @@ import { useMoment } from "./moment.ts";
 import { navigateToPage, pagePath } from "./navigation.ts";
 import { editedNumber, parseTyped } from "./number-text.ts";
 import { formatNumber, NUMBER_FORMAT_LABEL } from "./numbers.ts";
+import { useRowsNotOffered } from "./offered-rows.ts";
 import { creatableName, enterChoice, matchingOptions, pickOption } from "./option-picker.ts";
 import { usePageTitles } from "./page-titles.ts";
 import { useMembers } from "./people.ts";
@@ -974,12 +975,20 @@ export function ValueEditor({
   }
 }
 
-/** The pages a relation may link to: the rows of its database, or any page. */
-function relationCandidates(tree: TreeSnapshot, property: PropertyRecord) {
+/**
+ * The pages a relation may link to: the rows of its database, or any page but the rows
+ * their database does not offer (`leftOut`, #1010).
+ */
+function relationCandidates(
+  tree: TreeSnapshot,
+  property: PropertyRecord,
+  leftOut: () => ReadonlySet<string>,
+) {
   const all = property.relationTo
     ? tree.children(property.relationTo).filter((p) => p.kind === "page")
     : [...tree.pages.values()].filter(
-        (p) => (p.kind === "page" || p.kind === "database") && !p.isTemplate,
+        (p) =>
+          (p.kind === "page" || p.kind === "database") && !p.isTemplate && !leftOut().has(p.id),
       );
   return all.filter((p) => !tree.isInTrash(p.id));
 }
@@ -1089,7 +1098,12 @@ function RelationValue({
   const { tree } = useWorkspace();
   const titles = usePageTitles();
   const [query, setQuery] = useState("");
-  const field = useFieldPopover((open) => !open && setQuery(""));
+  const [open, setOpen] = useState(false);
+  const field = useFieldPopover((open) => {
+    setOpen(open);
+    if (!open) setQuery("");
+  });
+  const leftOut = useRowsNotOffered(open && !property.relationTo);
   // A page deleted since is not shown.
   const shown = selected.filter((id) => titles(id) !== "");
   const chips = (remove: boolean) =>
@@ -1112,7 +1126,7 @@ function RelationValue({
   if (!editable)
     return <div className="flex min-h-7 flex-wrap items-center gap-1 px-1.5">{chips(false)}</div>;
   const wanted = fold(query.trim());
-  const found = relationCandidates(tree, property)
+  const found = (open ? relationCandidates(tree, property, leftOut) : [])
     .filter((p) => fold(p.title).includes(wanted))
     .sort((a, b) => pageLabel(a.title).localeCompare(pageLabel(b.title)))
     .slice(0, 50);

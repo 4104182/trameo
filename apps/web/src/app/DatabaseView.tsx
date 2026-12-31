@@ -45,6 +45,7 @@ import {
   FileSpreadsheet,
   FileText,
   Link,
+  ListFilter,
   Maximize2,
   MoreHorizontal,
   Plus,
@@ -86,6 +87,7 @@ import { usePageTitles } from "./page-titles.ts";
 import { PageWidthChoice, widthClass } from "./page-width.tsx";
 import { useMembers } from "./people.ts";
 import { AddProperty, PropertyName, ValueEditor } from "./properties.tsx";
+import { RowsOfferedDialog } from "./RowsOffered.tsx";
 import { useReverseColumns } from "./reverse-columns.ts";
 import { useDocument } from "./sync.ts";
 import { TitleInput } from "./TitleInput.tsx";
@@ -1015,6 +1017,7 @@ export function DatabaseView({
   };
   const [focusTitle] = useState(() => wantsTitleFocus(databaseId));
   const instance = useInstance();
+  const [offering, setOffering] = useState(false);
   const inTrash = tree.isInTrash(databaseId);
   const [exporting, setExporting] = useState(false);
   const editable = canWrite && !inTrash;
@@ -1077,6 +1080,9 @@ export function DatabaseView({
                   <PageWidthChoice doc={root} record={record} />
                   <MenuSeparator />
                   <AiAccessChoice doc={root} tree={tree} id={databaseId} />
+                  <MenuItem icon={ListFilter} onSelect={() => setOffering(true)}>
+                    {t("Rows offered in links…")}
+                  </MenuItem>
                   <MenuItem icon={Copy} onSelect={() => void duplicateAndOpen(root, databaseId)}>
                     {rows.length > 0 ? t("Duplicate without rows") : t("Duplicate")}
                   </MenuItem>
@@ -1106,6 +1112,9 @@ export function DatabaseView({
           open={exporting}
           onOpenChange={setExporting}
         />
+      )}
+      {offering && editable && db && (
+        <RowsOfferedDialog root={root} record={record} db={db} onClose={() => setOffering(false)} />
       )}
       {!canWrite && (
         <div className="border-y border-border bg-bg-subtle px-4 py-1.5 text-center text-[12px] text-fg-muted">
