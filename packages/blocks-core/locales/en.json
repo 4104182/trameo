@@ -34,6 +34,7 @@
   "Audio": "Audio",
   "automation": "automation",
   "Automation": "Automation",
+  "Background: {{color}}": "Background: {{color}}",
   "bars": "bars",
   "Bars, lines, a pie or a key figure from a database": "Bars, lines, a pie or a key figure from a database",
   "Blocks side by side": "Blocks side by side",

@@ -20,6 +20,7 @@
   ", “New connection”, method “API token”, then “Create connection”.": ", “New connection”, method “API token”, then “Create connection”.",
   ", {{pages}} emptied": ", {{pages}} emptied",
   ": ": ": ",
+  ": {{pages}} converted": ": {{pages}} converted",
   "“{{from}}” to the {{kind}} “{{to}}”": "“{{from}}” to the {{kind}} “{{to}}”",
   "“{{name}}” already exists ({{type}})": "“{{name}}” already exists ({{type}})",
   "“{{name}}” and its subpages go {{where}}.": "“{{name}}” and its subpages go {{where}}.",
