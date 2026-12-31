@@ -91,7 +91,14 @@ module = BlockModule(
     id="progress",
     name="Progress bar (example)",
     blocks=(
-        BlockConverter(PROGRESS_TYPE, to_markdown, plain_text, version=2, migrations={1: to_v2}),
+        BlockConverter(
+            PROGRESS_TYPE,
+            to_markdown,
+            plain_text,
+            version=2,
+            migrations={1: to_v2},
+            texts=("label",),
+        ),
     ),
-    api="^1.0",
+    api="^1.1",
 )

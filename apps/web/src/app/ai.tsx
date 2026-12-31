@@ -57,6 +57,7 @@ type StreamBodies = {
   "/api/v1/ai/write": Schemas["WriteIn"];
   "/api/v1/ai/edit": Schemas["EditIn"];
   "/api/v1/ai/image": Schemas["ImageIn"];
+  "/api/v1/ai/translation": Schemas["TranslateIn"];
 };
 
 export async function streamAi<Path extends keyof StreamBodies>(

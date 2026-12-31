@@ -7599,6 +7599,116 @@
         }
       }
     },
+    "/api/v1/ai/translation": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Translation Status",
+        "description": "Whether a page can be translated here, with which keys. With a language, also what is\nalready translated. Never asks a model.",
+        "operationId": "aiTranslationStatus",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Translate",
+        "description": "Translates a page, or gives the translation already made. Server-sent events: `meta`\n(key, model), `progress` (texts done, out of how many), then `done` (the translation) or\n`error` (reason). Nothing is written to the page.",
+        "operationId": "aiTranslate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/automations/catalog": {
       "get": {
         "tags": [
@@ -18061,6 +18171,172 @@
           "ids"
         ],
         "title": "TransferOut"
+      },
+      "TranslateIn": {
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workspace Id"
+          },
+          "page_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Page Id"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Language"
+          },
+          "key_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "page_id",
+          "language"
+        ],
+        "title": "TranslateIn"
+      },
+      "TranslationOut": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ],
+            "title": "Direction"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "State of the Yjs document of the content, in base64."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "direction",
+          "title",
+          "description",
+          "content",
+          "created_at"
+        ],
+        "title": "TranslationOut",
+        "description": "A page translated, as shown in place of the page."
+      },
+      "TranslationStatusOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "A new translation can be made."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_master_key",
+                  "instance_disabled",
+                  "workspace_disabled",
+                  "page_disabled",
+                  "no_key",
+                  "no_local_key"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ChatKeyOut"
+            },
+            "type": "array",
+            "title": "Keys"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "ready": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ready",
+            "description": "Languages already translated, shown at once."
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranslationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The translation in the language asked for, unless the page changed since."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "keys",
+          "languages",
+          "ready",
+          "translation"
+        ],
+        "title": "TranslationStatusOut"
       },
       "TurnIn": {
         "properties": {

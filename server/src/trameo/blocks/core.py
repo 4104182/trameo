@@ -388,6 +388,7 @@ def _media(type_: str, *, image: bool = False) -> BlockConverter:
         type_,
         lambda node, ctx: _file_link(node, ctx, image=image),
         lambda node, ctx: _file_text(node, ctx, key=key),
+        texts=("alt",) if image else (),
     )
 
 
@@ -548,7 +549,7 @@ core_module = BlockModule(
         BlockConverter("codeBlock", _code_block),
         BlockConverter("horizontalRule", lambda _n, _c: "---", lambda _n, _c: ""),
         BlockConverter("hardBreak", lambda _n, _c: "\\\n", lambda _n, _c: "\n"),
-        BlockConverter("callout", _callout, _callout_text),
+        BlockConverter("callout", _callout, _callout_text, texts=("title",)),
         BlockConverter("table", _table),
         BlockConverter("tableRow"),
         BlockConverter("tableHeader"),
@@ -562,14 +563,14 @@ core_module = BlockModule(
         BlockConverter(
             "mathInline", lambda node, _: f"${_latex(node)}$", lambda node, _: _latex(node)
         ),
-        BlockConverter("footnote", _footnote, _footnote_text),
-        BlockConverter("pageLink", _page_link, _page_link_text),
+        BlockConverter("footnote", _footnote, _footnote_text, texts=("note",)),
+        BlockConverter("pageLink", _page_link, _page_link_text, texts=("label",)),
         BlockConverter("mention", _mention, lambda node, _: "@" + _mention_label(node)),
         BlockConverter("date", _date_markdown, lambda node, _: neutral_range(node)),
         BlockConverter("columns", _columns),
         BlockConverter("column", lambda node, ctx: ctx.blocks(node.get("content"))),
         BlockConverter("tabs", _tabs, _tabs_text),
-        BlockConverter("tab", lambda node, ctx: ctx.blocks(node.get("content"))),
+        BlockConverter("tab", lambda node, ctx: ctx.blocks(node.get("content")), texts=("title",)),
         BlockConverter("tableOfContents", _toc, lambda _n, _c: ""),
         BlockConverter("databaseView", _database_view, lambda _n, _c: ""),
         BlockConverter("pageList", _page_list, _page_list_text),
@@ -578,6 +579,7 @@ core_module = BlockModule(
             "automationButton",
             lambda node, ctx: ctx.escape(_text_attr(node, "label") or ""),
             lambda node, _: _text_attr(node, "label") or "",
+            texts=("label",),
         ),
         # Its content once expanded (ADR 0028, `synced.py`); nothing otherwise.
         BlockConverter("syncedBlock", lambda node, ctx: ctx.blocks(node.get("content"))),

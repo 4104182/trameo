@@ -11,7 +11,7 @@ The reference module is [`extensions/progress`](../extensions/progress): a progr
 | Client | `@trameo/module-api` | `import { defineModule, Node } from "@trameo/module-api"` |
 | Server | `trameo_module_api`  | `from trameo_module_api import BlockModule`               |
 
-Both carry the same version, `1.0.0` today (`MODULE_API_VERSION`, `API_VERSION`), and follow semantic versioning:
+Both carry the same version, `1.1.0` today (`MODULE_API_VERSION`, `API_VERSION`), and follow semantic versioning:
 
 - a module written for `1.x` keeps working with every later `1.y`;
 - a name to be removed is first deprecated for at least one minor version, with a warning, and goes only with the next major version;
@@ -58,6 +58,16 @@ A block receives what it needs through its contexts: the editor in its node view
   - `log`: a logger named after the module.
 
 The context is the only door: a module that keeps to it can later run its server side in a separate process limited to its permissions (#244) without changing.
+
+## Texts of a block
+
+A page can be [translated](../specs/adr/0063-page-translations.md) for its reader. The text inside a block is, without anything to declare. Text kept in **attributes** (a label, a title) must be declared on the server side, since version 1.1:
+
+```python
+BlockConverter("progressBar", to_markdown, plain_text, texts=("label",))
+```
+
+Declare what a reader reads, never an id, an address or a value that code compares.
 
 ## Block migrations
 

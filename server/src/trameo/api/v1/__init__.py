@@ -6,6 +6,7 @@ from trameo.api.v1 import (
     activity,
     ai,
     ai_tools,
+    ai_translation,
     auth,
     automations,
     backups,
@@ -76,6 +77,7 @@ router.include_router(extensions.router)
 router.include_router(search.router)
 router.include_router(ai.router)
 router.include_router(ai_tools.router)
+router.include_router(ai_translation.router)
 router.include_router(automations.router)
 router.include_router(hooks.router)
 router.include_router(buttons.router)
