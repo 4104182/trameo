@@ -750,3 +750,24 @@ async def test_a_new_password_during_the_exchange_leaves_no_token(
     )
     assert late.json()["error"] == "invalid_grant"
     assert not await services.tokens.of_user(UUID(alice.user_id))
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"redirect_uris":["https://a.example/cb"],"grant_types":[{}]}',
+        b'{"redirect_uris":["https://a.example/cb"],"response_types":[["code"]]}',
+        b'{"redirect_uris":["https://a.example/cb"],"client_name":"\\ud800"}',
+        b'{"redirect_uris":[{}]}',
+        b'{"redirect_uris":' + b"[" * 15_000,
+    ],
+)
+async def test_an_invalid_registration_is_refused(
+    client: httpx.AsyncClient, admin: Account, raw: bytes
+) -> None:
+    await _policy(client, admin, "open")
+    response = await client.post(
+        "/api/oauth/register", content=raw, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 400, response.text
+    assert response.json()["error"].startswith("invalid_")
