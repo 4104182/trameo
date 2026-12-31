@@ -91,6 +91,8 @@ export function toMarkdown(
     const link = image.closest("a");
     if (link && !link.textContent?.trim()) link.replaceWith(...link.childNodes);
   }
+  // Lines of code that end with `<br>`: the text alone, read below, would join them (#973).
+  for (const end of [...body.querySelectorAll("pre br")]) end.replaceWith("\n");
   for (const link of body.querySelectorAll("a[href]")) {
     const href = absolute(link.getAttribute("href"), base);
     if (href && /^(https?|mailto|tel):/i.test(href)) link.setAttribute("href", href);
