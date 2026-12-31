@@ -242,8 +242,8 @@ async def test_a_batch_waits_once_for_the_tree(
     workspace = await services.workspaces.create("Batch")
     root_id = root_doc_id(workspace.id)
     dispatcher = PageTriggers(services)
-    while await dispatcher.dispatch_due():
-        pass
+    # Past what the earlier tests left, gaps in the ids included.
+    await services.automations.set_cursor(CURSOR, await services.store.last_id())
     empty = Doc[Any]().get_update()
     for _ in range(3):
         await services.store.append(root_id, empty, changes={"created": {}})
