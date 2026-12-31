@@ -105,6 +105,8 @@ def index_page(layout: ExportLayout, workspace: str) -> str:
         level = levels.get(item.parent_id, 0) + 1 if item.parent_id else 1
         parent = layout.by_id.get(item.parent_id) if item.parent_id else None
         if parent is not None and parent.node.kind == "database":
+            # What is under a row is then listed under its database (#1166).
+            levels[item.node.id] = level - 1
             continue
         levels[item.node.id] = level
         while depth < level:
