@@ -160,6 +160,10 @@ def _check_size(rows: list[Any], columns: list[Any]) -> None:
         raise ValueError("table too large")
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 class Snapshot:
     """An AFFiNE document converted into Trameo blocks."""
 
@@ -712,7 +716,7 @@ class Snapshot:
     def ai_chat(self, props: dict[str, Any]) -> list[Node]:
         """An AFFiNE AI chat: the conversation, each message under its author."""
         try:
-            messages = json.loads(props.get("messages") or "[]")
+            messages = json.loads(props.get("messages") or "[]", parse_constant=_reject_json_constant)
         except TypeError, ValueError:
             messages = None
         if not isinstance(messages, list):

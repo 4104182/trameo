@@ -41,6 +41,7 @@ async function endSession(context) {
   const answer = await fetch(`${BASE}/api/v1/auth/logout`, {
     method: "POST",
     headers: { cookie, origin: BASE },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!answer.ok) throw new Error(`logout: ${answer.status}`);
 }

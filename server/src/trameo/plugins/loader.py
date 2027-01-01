@@ -77,7 +77,7 @@ def package_path(modules_dir: Path, file: str) -> Path:
 def read_state(modules_dir: Path) -> list[Installed]:
     path = modules_dir / STATE_FILE
     try:
-        data: Any = json.loads(path.read_text("utf-8"))
+        data: Any = json.loads(path.read_text("utf-8"), parse_constant=_reject_json_constant)
     except FileNotFoundError:
         return []
     except (OSError, ValueError) as exc:
