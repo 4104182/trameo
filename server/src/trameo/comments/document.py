@@ -293,9 +293,9 @@ def _check_nodes(body: object) -> dict[str, Any]:
         for node in block.get("content") or []:
             _check_inline(node)
     try:
-        written = json.dumps(body)
+        written = json.dumps(body, allow_nan=False)
         # Half a surrogate pair cannot be stored.
-        json.dumps(body, ensure_ascii=False).encode("utf-8")
+        json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
     except (TypeError, ValueError, RecursionError) as exc:
         raise CommentError("Unsupported content in a comment") from exc
     if len(written) > MAX_BODY_CHARS:
@@ -359,7 +359,7 @@ def _valid_anchor(value: object) -> bool:
     return (
         isinstance(quote, str)
         and len(quote) <= MAX_QUOTE_CHARS
-        and len(json.dumps([value.get("start"), value.get("end")])) <= MAX_ANCHOR_CHARS
+        and len(json.dumps([value.get("start"), value.get("end")], allow_nan=False)) <= MAX_ANCHOR_CHARS
     )
 
 

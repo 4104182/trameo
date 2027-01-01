@@ -92,7 +92,7 @@ class PdfRenderer:
         form = {
             "url": f"{self._page}/print/{page_id}",
             "extraHttpHeaders": json.dumps(
-                {"Authorization": f"Bearer {ticket}", "Accept-Language": language}
+                {"Authorization": f"Bearer {ticket}", "Accept-Language": language}, allow_nan=False
             ),
             "waitForExpression": READY_EXPRESSION,
             "emulatedMediaType": "print",

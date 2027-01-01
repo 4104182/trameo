@@ -112,7 +112,7 @@ def write_state(modules_dir: Path, modules: list[Installed]) -> None:
         ]
     }
     temporary = modules_dir / f".{STATE_FILE}.{os.getpid()}"
-    temporary.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
+    temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", "utf-8")
     temporary.replace(modules_dir / STATE_FILE)
 
 

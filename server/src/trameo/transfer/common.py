@@ -37,7 +37,7 @@ def table_cell(content: list[Node], header: bool = False) -> Node:
 def pretty_json(value: Any) -> str:
     """JSON as kept in an imported block: indented, characters as they are. Values nested
     so deep that the indentation would outweigh them stay on one line."""
-    compact = json.dumps(value, ensure_ascii=False)
+    compact = json.dumps(value, ensure_ascii=False, allow_nan=False)
     limit = 10 * len(compact) + 1000
     parts: list[str] = []
     for part in json.JSONEncoder(ensure_ascii=False, indent=2).iterencode(value):

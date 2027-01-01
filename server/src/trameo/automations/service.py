@@ -203,7 +203,7 @@ class AutomationInfo:
         """Changes with what the editor saves, and only with it (#920): pausing it or giving
         it a new URL leaves the revision as it is, unlike `updated_at`."""
         definition = [self.name, self.description, self.trigger, self.steps, self.offline_mode]
-        return hashlib.sha256(json.dumps(definition, sort_keys=True).encode()).hexdigest()
+        return hashlib.sha256(json.dumps(definition, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)

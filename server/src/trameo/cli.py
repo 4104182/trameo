@@ -92,7 +92,7 @@ def _openapi(public: bool) -> None:
     document = create_app().openapi()
     if public:
         document = public_openapi(document)
-    json.dump(document, sys.stdout, ensure_ascii=False, indent=2)
+    json.dump(document, sys.stdout, ensure_ascii=False, indent=2, allow_nan=False)
     sys.stdout.write("\n")
 
 

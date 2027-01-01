@@ -37,7 +37,7 @@ def blocks_of(doc: Doc[Any]) -> list[Node]:
 
 def block_key(block: Node) -> str:
     """A block's identity for comparison: its whole content."""
-    return json.dumps(block, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(block, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 @dataclass(slots=True)

@@ -151,7 +151,7 @@ MAX_TEMPLATE_SIZE = 2_000_000
 
 
 def _size(block: Node) -> int:
-    return len(json.dumps(block, ensure_ascii=False, separators=(",", ":")))
+    return len(json.dumps(block, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
 
 def expand_template(

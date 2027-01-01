@@ -424,7 +424,7 @@ async def send_device_run(
             "This button cannot be used.",
             {"reason": "online_only"},
         )
-    if len(json.dumps(body.variables)) > MAX_DEVICE_STATE or len(json.dumps(body.log)) > (
+    if len(json.dumps(body.variables, allow_nan=False)) > MAX_DEVICE_STATE or len(json.dumps(body.log, allow_nan=False)) > (
         MAX_DEVICE_STATE
     ):
         raise ApiError(status.HTTP_413_CONTENT_TOO_LARGE, "device_run_too_large", "Run too large")

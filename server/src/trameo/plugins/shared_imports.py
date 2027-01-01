@@ -41,7 +41,7 @@ def _relative(name: str) -> bool:
 
 def _bindings(clause: str, source: str) -> str:
     """The declarations of an import clause (`a`, `* as a`, `{a as b, c}`, `a, {b}`)."""
-    access = f"{GLOBAL}[{json.dumps(source)}]"
+    access = f"{GLOBAL}[{json.dumps(source, allow_nan=False)}]"
     parts: list[str] = []
     rest = clause.strip()
     default, _, after = rest.partition(",") if not rest.startswith(("{", "*")) else ("", "", rest)

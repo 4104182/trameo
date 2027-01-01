@@ -125,7 +125,7 @@ async def _text(response: httpx.Response) -> str:
 
 
 def _dump(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, indent=1)
+    return json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False)
 
 
 async def _workspaces(api: Api, args: dict[str, Any]) -> str:
@@ -617,7 +617,7 @@ class ResourceMissing(Exception):
 
 
 def _cursor(position: tuple[int, int]) -> str:
-    return base64.urlsafe_b64encode(json.dumps(list(position)).encode()).decode()
+    return base64.urlsafe_b64encode(json.dumps(list(position), allow_nan=False).encode()).decode()
 
 
 def _position(cursor: Any) -> tuple[int, int]:
