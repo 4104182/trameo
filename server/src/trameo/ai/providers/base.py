@@ -5,6 +5,10 @@ import base64
 import binascii
 import codecs
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -199,7 +203,7 @@ type StreamEvent = Delta | Calls | Done
 
 def arguments_of(raw: str) -> dict[str, Any]:
     try:
-        value = json.loads(raw) if raw.strip() else {}
+        value = json.loads(raw, parse_constant=_reject_json_constant) if raw.strip() else {}
     except ValueError:
         return {}
     return value if isinstance(value, dict) else {}
@@ -341,7 +345,7 @@ async def sse_events(response: httpx.Response) -> AsyncIterator[tuple[str | None
 
 def json_object(data: str) -> dict[str, Any]:
     try:
-        value = json.loads(data)
+        value = json.loads(data, parse_constant=_reject_json_constant)
     except ValueError as exc:
         raise ProviderError("bad_answer") from exc
     if not isinstance(value, dict):

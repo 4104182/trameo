@@ -9,6 +9,10 @@ with the new set of modules (`loader.watch_state`).
 
 import asyncio
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import mimetypes
 import time
 import uuid
@@ -506,7 +510,7 @@ def _styles(package: Path, sha256: str) -> tuple[str, ...]:
     """The stylesheets of a module's client side, loaded with it."""
     del sha256
     with zipfile.ZipFile(package) as archive:
-        manifest = parse_manifest(json.loads(archive.read("trameo-module.json")))
+        manifest = parse_manifest(json.loads(archive.read("trameo-module.json"), parse_constant=_reject_json_constant))
         return tuple(n for n in client_files(manifest, archive.namelist()) if n.endswith(".css"))
 
 
@@ -533,7 +537,7 @@ def _read_client_file(package: Path, path: str) -> ClientFile:
     if pure.is_absolute() or ".." in pure.parts:
         raise ExtensionError("not_found", "no such file")
     with zipfile.ZipFile(package) as archive:
-        manifest = parse_manifest(json.loads(archive.read("trameo-module.json")))
+        manifest = parse_manifest(json.loads(archive.read("trameo-module.json"), parse_constant=_reject_json_constant))
         if path not in client_files(manifest, archive.namelist()):
             raise ExtensionError("not_found", "no such file")
         body = archive.read(path)

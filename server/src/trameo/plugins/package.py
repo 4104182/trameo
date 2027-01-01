@@ -19,6 +19,10 @@ import binascii
 import hashlib
 import io
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import stat
 import tempfile
 import zipfile
@@ -169,7 +173,7 @@ def _signature(
     if SIGNATURE_FILE not in files:
         return Signature("none")
     try:
-        data = json.loads(archive.read(SIGNATURE_FILE))
+        data = json.loads(archive.read(SIGNATURE_FILE), parse_constant=_reject_json_constant)
         key_text = str(data["key"])
         key = Ed25519PublicKey.from_public_bytes(base64.b64decode(key_text, validate=True))
         key.verify(base64.b64decode(str(data["signature"]), validate=True), digest.encode())
@@ -266,8 +270,8 @@ def read_package(path: Path, *, limit_mb: int, keys: dict[str, Ed25519PublicKey]
         if MANIFEST_FILE not in files:
             raise PackageError(f"{MANIFEST_FILE} is missing at the root of the package")
         try:
-            manifest = parse_manifest(json.loads(archive.read(MANIFEST_FILE)))
-        except json.JSONDecodeError as exc:
+            manifest = parse_manifest(json.loads(archive.read(MANIFEST_FILE), parse_constant=_reject_json_constant))
+        except (json.JSONDecodeError, ValueError) as exc:
             raise PackageError(f"{MANIFEST_FILE} is not valid JSON") from exc
         except ManifestError as exc:
             raise PackageError(f"{MANIFEST_FILE}: {exc}") from exc
