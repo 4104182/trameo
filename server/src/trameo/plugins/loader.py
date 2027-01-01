@@ -66,6 +66,10 @@ ACTIVATION = Activation()
 _lock = threading.Lock()
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def package_path(modules_dir: Path, file: str) -> Path:
     return modules_dir / PACKAGES / file
 
@@ -164,7 +168,7 @@ def activate(modules_dir: Path, *, safe_mode: bool, limit_mb: int = 50) -> Activ
                 continue
             try:
                 with zipfile.ZipFile(package) as archive:
-                    manifest = json.loads(archive.read("trameo-module.json"))
+                    manifest = json.loads(archive.read("trameo-module.json"), parse_constant=_reject_json_constant)
                 wheels = [str(w) for w in (manifest.get("server") or {}).get("wheels", [])]
                 target = runtime / module.id
                 target.mkdir()

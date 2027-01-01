@@ -104,6 +104,10 @@ class ToolFailed(Exception):
     """The API refused the call: the message goes back to the model."""
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def _id(description: str) -> dict[str, Any]:
     return {"type": "string", "format": "uuid", "description": description}
 
@@ -624,7 +628,7 @@ def _position(cursor: Any) -> tuple[int, int]:
     if cursor is None:
         return 0, 0
     try:
-        space, offset = json.loads(base64.urlsafe_b64decode(str(cursor).encode()))
+        space, offset = json.loads(base64.urlsafe_b64decode(str(cursor).encode()), parse_constant=_reject_json_constant)
     except ValueError, TypeError, binascii.Error:
         raise BadArguments("Invalid cursor") from None
     if not (isinstance(space, int) and isinstance(offset, int) and space >= 0 and offset >= 0):
@@ -947,7 +951,7 @@ async def mcp(request: Request) -> Response:
     if len(raw) > MAX_BODY:
         return JSONResponse(_error(None, -32600, "Message too large"), status_code=413)
     try:
-        message = json.loads(raw)
+        message = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError:
         return JSONResponse(_error(None, -32700, "Parse error"), status_code=400)
     if not isinstance(message, dict):
