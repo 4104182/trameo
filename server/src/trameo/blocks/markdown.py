@@ -52,7 +52,7 @@ def indent_lines(text: str, prefix: str, first: str | None = None) -> str:
 
 def stable_json(value: Any) -> str:
     """JSON with sorted keys, identical to `stableJson` on the client."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
 def _attrs(node: Node) -> Mapping[str, Any]:

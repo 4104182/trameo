@@ -89,6 +89,6 @@ def sign(package: Path, private_pem: bytes) -> str:
     with zipfile.ZipFile(package, "w") as archive:
         for name, data in entries.items():
             _entry(archive, name, data)
-        sealed = json.dumps({"key": public, "signature": signature}).encode()
+        sealed = json.dumps({"key": public, "signature": signature}, allow_nan=False).encode()
         _entry(archive, SIGNATURE_FILE, sealed)
     return public

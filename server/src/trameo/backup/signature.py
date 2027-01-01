@@ -37,7 +37,7 @@ class Signer:
         """`name`: the folder of the backup, so that an old backup is not passed off as a
         recent one."""
         content = {k: v for k, v in manifest.items() if k != SIGNATURE}
-        body = json.dumps([name, content], sort_keys=True, separators=(",", ":"))
+        body = json.dumps([name, content], sort_keys=True, separators=(",", ":"), allow_nan=False)
         return hmac.new(self.key, _INFO + body.encode(), hashlib.sha256).hexdigest()
 
     def sign(self, manifest: dict[str, Any], name: str) -> dict[str, Any]:

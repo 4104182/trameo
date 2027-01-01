@@ -79,7 +79,7 @@ def _message(m: Message) -> dict[str, Any]:
             {
                 "id": c.id,
                 "type": "function",
-                "function": {"name": c.name, "arguments": json.dumps(c.arguments)},
+                "function": {"name": c.name, "arguments": json.dumps(c.arguments, allow_nan=False)},
             }
             for c in m.calls
         ],

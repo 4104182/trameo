@@ -97,8 +97,8 @@ class Vapid:
             "exp": (now or int(time.time())) + 12 * 3600,
             "sub": self.subject,
         }
-        header = b64url(json.dumps({"typ": "JWT", "alg": "ES256"}).encode())
-        body = b64url(json.dumps(claims, separators=(",", ":")).encode())
+        header = b64url(json.dumps({"typ": "JWT", "alg": "ES256"}, allow_nan=False).encode())
+        body = b64url(json.dumps(claims, separators=(",", ":"), allow_nan=False).encode())
         signing_input = f"{header}.{body}".encode("ascii")
         r, s = decode_dss_signature(self._private.sign(signing_input, ec.ECDSA(hashes.SHA256())))
         signature = r.to_bytes(32, "big") + s.to_bytes(32, "big")
@@ -150,7 +150,7 @@ async def send(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> None:
     """Raises `SubscriptionGone` (remove it) or `PushError`."""
-    body = encrypt(subscription, json.dumps(message, ensure_ascii=False).encode("utf-8"))
+    body = encrypt(subscription, json.dumps(message, ensure_ascii=False, allow_nan=False).encode("utf-8"))
     headers = {
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",

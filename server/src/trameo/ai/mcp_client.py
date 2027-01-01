@@ -208,7 +208,7 @@ class McpSession:
             else:
                 parts.append(f"[{item.get('type', 'content')}]")
         if not parts and "structuredContent" in result:
-            parts.append(json.dumps(result["structuredContent"], ensure_ascii=False))
+            parts.append(json.dumps(result["structuredContent"], ensure_ascii=False, allow_nan=False))
         text = "\n".join(parts)
         if len(text) > MAX_RESULT:
             text = text[:MAX_RESULT] + "\n[…]"

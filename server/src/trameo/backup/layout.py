@@ -73,7 +73,7 @@ def valid_name(name: str) -> bool:
 def write_json(path: Path, value: Any) -> None:
     """Writes to a temporary file first: a JSON file is never half written."""
     tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n", "utf-8")
     os.replace(tmp, path)
 
 
@@ -162,7 +162,7 @@ class Layout:
         except FileExistsError:
             return False
         with os.fdopen(fd, "w", encoding="utf-8") as out:
-            json.dump({"name": name, "since": time.time(), "pid": os.getpid()}, out)
+            json.dump({"name": name, "since": time.time(), "pid": os.getpid()}, out, allow_nan=False)
         return True
 
     def relabel(self, name: str) -> None:

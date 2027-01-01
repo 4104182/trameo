@@ -44,7 +44,7 @@ _PROGRESS_STEP = 25
 
 
 def _json(value: Any) -> bytes:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
 def _add_file(out: zipfile.ZipFile, source: Path, path: str) -> bool:
