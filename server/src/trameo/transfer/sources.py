@@ -12,6 +12,10 @@ Everything here is synchronous and touches neither the database nor the document
 import csv
 import io
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import math
 import mimetypes
 import posixpath
@@ -740,7 +744,7 @@ def _affine_snapshots(archive: Archive, plan: Plan, max_file: int | None) -> Non
         if text is None:
             continue
         try:
-            data = json.loads(text)
+            data = json.loads(text, parse_constant=_reject_json_constant)
         except ValueError:
             plan.warn(tr("{path}: unreadable snapshot", path=entry.path))
             continue

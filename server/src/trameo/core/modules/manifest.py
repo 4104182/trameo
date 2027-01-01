@@ -6,6 +6,10 @@ are checked on the client (`@trameo/module-api`).
 """
 
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -188,7 +192,7 @@ def read_manifest(folder: Path) -> Manifest:
     """The manifest of a module's folder; raises `ManifestError`."""
     path = folder / MANIFEST_FILE
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     except FileNotFoundError:
         raise ManifestError("manifest", f"{MANIFEST_FILE} is missing") from None
     except (OSError, ValueError) as exc:

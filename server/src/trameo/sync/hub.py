@@ -14,6 +14,10 @@ reconnects.
 import asyncio
 import contextlib
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping
@@ -808,7 +812,7 @@ class SyncHub:
         if state == "null":
             return state
         try:
-            value = json.loads(state)
+            value = json.loads(state, parse_constant=_reject_json_constant)
             if value is None:
                 return "null"
             if isinstance(value, dict):
