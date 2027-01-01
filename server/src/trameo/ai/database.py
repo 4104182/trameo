@@ -12,6 +12,10 @@ checked by a function the caller gives, that reads the language of ADR 0040.
 """
 
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 import math
 import re
 from collections.abc import Callable
@@ -176,7 +180,7 @@ def database_of(text: str, check_formula: FormulaCheck | None = None) -> Databas
     if block is None:
         return None
     try:
-        raw = json.loads(block)
+        raw = json.loads(block, parse_constant=_reject_json_constant)
     except ValueError as exc:
         raise BadDatabase("not JSON") from exc
     return normalize(raw, check_formula)

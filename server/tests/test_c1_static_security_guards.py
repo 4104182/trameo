@@ -95,5 +95,16 @@ class TestC1StaticSecurityGuards(unittest.TestCase):
         self.assertEqual(unsafe_hits, [], f"unsafe calls: {unsafe_hits}")
 
 
+    def test_all_parseable_active_files_require_json_parse_constant(self):
+        violations = []
+        for rel, tree in _iter_parseable_active_py_files():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                name = _dotted_name(node.func)
+                if name in {"json.loads", "json.load"} and not _has_kw(node, "parse_constant"):
+                    violations.append(f"{rel}:{node.lineno} {name}")
+        self.assertEqual(violations, [], f"missing parse_constant: {violations}")
+
 if __name__ == "__main__":
     unittest.main()
