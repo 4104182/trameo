@@ -10,6 +10,7 @@ without Trameo. The content goes through the command as a stream; the identity t
 pipe, never through a file or the command line.
 """
 
+import contextlib
 import hashlib
 import os
 import re
@@ -193,7 +194,8 @@ class AgeSealer:
                 raise _failure("age", err)
             os.replace(tmp, target)
         finally:
-            tmp.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
         return digest.hexdigest()
 
     def open_file(self, source: Path, target: Path | None) -> str:
@@ -222,9 +224,16 @@ class AgeSealer:
                 raise CryptoError("age not found: install age 1.3 or later") from None
             finally:
                 os.close(read)
-            with os.fdopen(write, "wb") as identity:
-                identity.write((self.identity + "\n").encode())
+            try:
+                identity = os.fdopen(write, "wb")
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.close(write)
+                write = -1
+                raise
             write = -1
+            with identity:
+                identity.write((self.identity + "\n").encode())
             if proc.stdout is None or proc.stderr is None:
                 raise CryptoError("age: no pipe")
             out = tmp.open("wb") if tmp is not None else None
@@ -243,9 +252,11 @@ class AgeSealer:
                 os.replace(tmp, target)
         finally:
             if write != -1:
-                os.close(write)
+                with contextlib.suppress(OSError):
+                    os.close(write)
             if tmp is not None:
-                tmp.unlink(missing_ok=True)
+                with contextlib.suppress(OSError):
+                    tmp.unlink(missing_ok=True)
         return digest.hexdigest()
 
 
