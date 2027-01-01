@@ -8,6 +8,10 @@ caller, made by `core.network.client_for` (the address guard)."""
 from __future__ import annotations
 
 import json
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
 from dataclasses import dataclass
 from typing import Any
 
@@ -68,7 +72,7 @@ def _events(raw: bytes) -> list[dict[str, Any]]:
         if not data:
             continue
         try:
-            message = json.loads(data)
+            message = json.loads(data, parse_constant=_reject_json_constant)
         except ValueError:
             continue
         if isinstance(message, dict):
@@ -118,7 +122,7 @@ class McpSession:
                 raise McpError("bad_answer")
             return answers[-1]
         try:
-            answer = json.loads(raw)
+            answer = json.loads(raw, parse_constant=_reject_json_constant)
         except ValueError as exc:
             raise McpError("bad_answer") from exc
         if not isinstance(answer, dict):
