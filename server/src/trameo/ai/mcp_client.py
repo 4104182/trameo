@@ -24,6 +24,10 @@ MAX_TOOL_PAGES = 16
 MAX_RESULT = 60_000
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {value}")
+
+
 class McpError(Exception):
     """The server could not be reached, refused, or answered something unexpected."""
 
@@ -68,7 +72,7 @@ def _events(raw: bytes) -> list[dict[str, Any]]:
         if not data:
             continue
         try:
-            message = json.loads(data)
+            message = json.loads(data, parse_constant=_reject_json_constant)
         except ValueError:
             continue
         if isinstance(message, dict):
@@ -118,7 +122,7 @@ class McpSession:
                 raise McpError("bad_answer")
             return answers[-1]
         try:
-            answer = json.loads(raw)
+            answer = json.loads(raw, parse_constant=_reject_json_constant)
         except ValueError as exc:
             raise McpError("bad_answer") from exc
         if not isinstance(answer, dict):

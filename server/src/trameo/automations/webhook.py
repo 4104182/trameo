@@ -31,6 +31,10 @@ WEBHOOK = "core.webhook"
 EVENT = "automation.run"
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {value}")
+
+
 def default_body(context: Context) -> dict[str, Any]:
     return {
         "event": EVENT,
@@ -66,7 +70,7 @@ def webhook_action(
             text = str(config.get("body") or "").strip()
             if text:
                 try:
-                    payload = json.loads(text)
+                    payload = json.loads(text, parse_constant=_reject_json_constant)
                 except ValueError as exc:
                     raise StepError(f"The body is not valid JSON: {exc}.") from exc
                 try:

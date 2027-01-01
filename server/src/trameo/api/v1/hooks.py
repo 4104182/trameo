@@ -27,6 +27,10 @@ ip_limiter = RateLimiter(limit=120, window=60)
 hook_limiter = RateLimiter(limit=60, window=60)
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {value}")
+
+
 class HookAccepted(BaseModel):
     accepted: bool
     run_id: str | None = None
@@ -58,7 +62,7 @@ def _parse(raw: bytes, content_type: str) -> Any:
     if "application/x-www-form-urlencoded" in content_type:
         return dict(parse_qsl(raw.decode("utf-8", errors="replace"), keep_blank_values=True))
     try:
-        return json.loads(raw)
+        return json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as exc:
         if "json" in content_type:
             raise ApiError(

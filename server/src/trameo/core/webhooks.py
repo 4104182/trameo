@@ -40,6 +40,10 @@ MAX_REPLY = 64 * 1024
 TEMPORARY_STATUSES = frozenset({408, 425, 429, 500, 502, 503, 504})
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {value}")
+
+
 class WebhookError(Exception):
     """The call failed; the message says why (for the member). `temporary`: worth retrying."""
 
@@ -206,7 +210,7 @@ async def _read(response: httpx.Response) -> bytes:
 def _reply_body(content: bytes, media_type: str) -> Any:
     if "json" in media_type and len(content) <= MAX_REPLY:
         try:
-            return json.loads(content)
+            return json.loads(content, parse_constant=_reject_json_constant)
         except ValueError:
             pass
     return content[:MAX_REPLY].decode("utf-8", errors="replace")
