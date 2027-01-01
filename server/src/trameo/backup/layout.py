@@ -158,10 +158,20 @@ class Layout:
         if self._lock.exists() and self.running() is None:
             self._lock.unlink(missing_ok=True)
         try:
-            fd = os.open(self._lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o640)
+            fd = os.open(
+                self._lock,
+                os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0),
+                0o640,
+            )
         except FileExistsError:
             return False
-        with os.fdopen(fd, "w", encoding="utf-8") as out:
+        try:
+            out = os.fdopen(fd, "w", encoding="utf-8")
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            raise
+        with out:
             json.dump({"name": name, "since": time.time(), "pid": os.getpid()}, out, allow_nan=False)
         return True
 
