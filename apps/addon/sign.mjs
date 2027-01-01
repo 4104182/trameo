@@ -38,6 +38,7 @@ export async function sign({
     const json = body !== undefined && !(body instanceof FormData);
     const response = await fetch(url, {
       method,
+      signal: AbortSignal.timeout(60_000),
       headers: {
         Authorization: authorization(),
         ...(json ? { "Content-Type": "application/json" } : {}),

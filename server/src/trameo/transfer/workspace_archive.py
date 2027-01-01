@@ -68,6 +68,10 @@ logger = logging.getLogger(__name__)
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def document_path(doc_id: str) -> str:
     return f"documents/{doc_id}.json"
 
@@ -503,7 +507,7 @@ def parse_manifest(raw: bytes) -> Manifest:
     """Reads and checks a manifest. Raises `ArchiveError`: not a Trameo archive, damaged,
     or written by a newer version."""
     try:
-        data = json.loads(raw)
+        data = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError:
         raise _bad() from None
     if not isinstance(data, dict) or data.get("format") != FORMAT:
