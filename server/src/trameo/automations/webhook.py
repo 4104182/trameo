@@ -9,6 +9,10 @@ keeps the type of its value. Without a body, a default one describes the run.
 from __future__ import annotations
 
 import json
+
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -66,7 +70,7 @@ def webhook_action(
             text = str(config.get("body") or "").strip()
             if text:
                 try:
-                    payload = json.loads(text)
+                    payload = json.loads(text, parse_constant=_reject_json_constant)
                 except ValueError as exc:
                     raise StepError(f"The body is not valid JSON: {exc}.") from exc
                 try:

@@ -12,6 +12,10 @@ With "title and link only", `body` is empty. The URL, headers and secret are sea
 """
 
 import json
+
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
@@ -86,7 +90,7 @@ def webhook_kind(
             if not isinstance(headers, Mapping):
                 raise ValueError("invalid_headers")
             checked = check_headers(headers)
-            out["headers"] = seal(box, json.dumps(checked), channel_id) if checked else None
+            out["headers"] = seal(box, json.dumps(checked, allow_nan=False), channel_id) if checked else None
             out["header_names"] = sorted(checked)
         if "secret" in incoming:
             secret = incoming["secret"]
@@ -123,7 +127,7 @@ def webhook_kind(
             return unseal(box, config.get(name), channel_id, WEBHOOK)
 
         url = opened("url")
-        headers = json.loads(opened("headers")) if config.get("headers") else {}
+        headers = json.loads(opened("headers"), parse_constant=_reject_json_constant) if config.get("headers") else {}
         secret = opened("secret") if config.get("secret") else None
         body = payload(recipient, messages, digest, bool(config.get("title_only", False)))
         try:

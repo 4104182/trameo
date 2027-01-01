@@ -10,6 +10,10 @@ import asyncio
 import hashlib
 import hmac
 import json
+
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
 import time
 import zlib
 from collections.abc import Mapping
@@ -149,7 +153,7 @@ async def send_json(
     body = (
         b""
         if payload is None
-        else json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        else json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
     )
     if len(body) > MAX_BODY:
         raise WebhookError("the body is too large")
@@ -206,7 +210,7 @@ async def _read(response: httpx.Response) -> bytes:
 def _reply_body(content: bytes, media_type: str) -> Any:
     if "json" in media_type and len(content) <= MAX_REPLY:
         try:
-            return json.loads(content)
+            return json.loads(content, parse_constant=_reject_json_constant)
         except ValueError:
             pass
     return content[:MAX_REPLY].decode("utf-8", errors="replace")
