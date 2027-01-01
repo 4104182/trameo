@@ -102,7 +102,7 @@ def _encode(value: Any) -> dict[str, Any]:
         if len(value) > _LONG_ARRAY:
             # `to_py` reads one item at a time too.
             with value.doc.transaction() as txn:
-                items = json.loads(value.integrated.to_json(txn._txn))
+                items = json.loads(value.integrated.to_json(txn._txn), parse_constant=_reject_json_constant)
             return {"array": [{"value": v} for v in items]}
         return {"array": [_encode(v) for v in value]}
     if isinstance(value, Text):
@@ -574,7 +574,7 @@ def read_document(archive: Archive, doc_id: str) -> dict[str, Any] | None:
     if raw.count(b"[") + raw.count(b"{") > MAX_CONTAINERS:
         raise _bad()
     try:
-        data = json.loads(raw)
+        data = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError:
         raise _bad() from None
     if not isinstance(data, dict):

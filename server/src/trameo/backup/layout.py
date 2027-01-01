@@ -77,9 +77,13 @@ def write_json(path: Path, value: Any) -> None:
     os.replace(tmp, path)
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def read_json(path: Path) -> dict[str, Any] | None:
     try:
-        value = json.loads(path.read_text("utf-8"))
+        value = json.loads(path.read_text("utf-8"), parse_constant=_reject_json_constant)
     except OSError, ValueError:
         return None
     return value if isinstance(value, dict) else None

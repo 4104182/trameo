@@ -61,9 +61,13 @@ def _git(*args: str) -> str | None:
     return result.stdout.strip()
 
 
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def _from_file(path: Path) -> BuildInfo | None:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(), parse_constant=_reject_json_constant)
     except OSError, ValueError:
         logger.warning("build information unreadable in %s", path)
         return None

@@ -275,7 +275,8 @@ async function inFirefox() {
     await firefox.goto(BASE);
     const status = await firefox.run(
       `return fetch("/api/v1/auth/login", { method: "POST",
-         headers: { "Content-Type": "application/json" }, body: arguments[0] })
+         headers: { "Content-Type": "application/json" }, body: arguments[0],
+         signal: AbortSignal.timeout(15_000) })
          .then((response) => response.status)`,
       JSON.stringify(ADMIN),
     );

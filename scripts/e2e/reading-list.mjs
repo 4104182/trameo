@@ -126,8 +126,8 @@ try {
   // Found by the search.
   await tab.waitForFunction(
     async (wanted) => {
-      const me = await (await fetch("/api/v1/workspaces")).json();
-      const found = await fetch(`/api/v1/search?q=paragraph&workspace_id=${me[0].id}`);
+      const me = await (await fetch("/api/v1/workspaces", { signal: AbortSignal.timeout(15_000) })).json();
+      const found = await fetch(`/api/v1/search?q=paragraph&workspace_id=${me[0].id}`, { signal: AbortSignal.timeout(15_000) });
       return JSON.stringify(await found.json()).includes(wanted);
     },
     saved.id,

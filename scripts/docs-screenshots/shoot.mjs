@@ -4022,7 +4022,7 @@ async function versionWarningScene(lang, data, out, platform) {
     );
     // The server of the screenshots, as if it ran an older version.
     await context.route("**/api/v1/instance", async (route) => {
-      const response = await route.fetch();
+      const response = await route.fetch({ timeout: 30_000 });
       const json = await response.json();
       await route.fulfill({ response, json: json.version ? { ...json, version: "0.4.3" } : json });
     });
@@ -4060,7 +4060,7 @@ async function modulesChangedScene(lang, t, data, out) {
         await route.fulfill({ json: { safe_mode: false, modules: [] } });
         return;
       }
-      const response = await route.fetch();
+      const response = await route.fetch({ timeout: 30_000 });
       const json = await response.json();
       const modules = json.modules?.length
         ? json.modules
