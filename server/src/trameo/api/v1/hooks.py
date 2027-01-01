@@ -55,6 +55,11 @@ async def _body(request: Request) -> bytes:
     return b"".join(chunks)
 
 
+
+def _reject_json_constant(token: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
+
+
 def _parse(raw: bytes, content_type: str) -> Any:
     """JSON (also without its content type), a form, or else the text."""
     if not raw.strip():
