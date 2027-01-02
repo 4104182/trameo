@@ -151,7 +151,7 @@ async def chat(
             usage.output_tokens = int_of(counts.get("candidatesTokenCount"))
         for candidate in payload.get("candidates") or []:
             content = candidate.get("content") if isinstance(candidate, dict) else None
-            for part in (content or {}).get("parts") or []:
+            for part in (content.get("parts") if isinstance(content, dict) else None) or []:
                 if not isinstance(part, dict):
                     continue
                 text = part.get("text")
@@ -214,7 +214,7 @@ async def image(endpoint: Endpoint, model: str, prompt: str, shape: Shape) -> Ge
         usage.output_tokens = int_of(counts.get("candidatesTokenCount"))
     for candidate in payload.get("candidates") or []:
         content = candidate.get("content") if isinstance(candidate, dict) else None
-        for part in (content or {}).get("parts") or []:
+        for part in (content.get("parts") if isinstance(content, dict) else None) or []:
             inline = part.get("inlineData") if isinstance(part, dict) else None
             if isinstance(inline, dict) and inline.get("data"):
                 return decode_image(inline["data"], usage)
