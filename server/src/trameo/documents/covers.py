@@ -31,7 +31,12 @@ _COVER_REFS = UUID("6d1f5a3c-2b7e-4e0a-9c4d-8f3b2a1e0c5d")
 
 
 def _position(value: object) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return DEFAULT_COVER_POSITION
+    try:
+        if not math.isfinite(value):
+            return DEFAULT_COVER_POSITION
+    except OverflowError:
         return DEFAULT_COVER_POSITION
     return round(min(100.0, max(0.0, float(value))), 1)
 
