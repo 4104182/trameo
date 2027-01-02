@@ -26,6 +26,7 @@ from trameo.notifications.sealed import seal, unseal
 
 URGENCY = {"low": "low", "normal": "normal", "high": "high", "urgent": "high"}
 ORDER = ("low", "normal", "high", "urgent")
+_ORDER_RANK = {name: i for i, name in enumerate(ORDER)}
 
 
 def endpoint_hash(endpoint: str) -> str:
@@ -50,7 +51,11 @@ def push_message(messages: list[Message], language: str) -> dict[str, Any]:
         "title": title,
         "body": "\n".join(f"• {m.title}" for m in messages)[:1500],
         "link": next((m.link for m in messages if m.link), None),
-        "severity": max((m.severity for m in messages), key=ORDER.index),
+        "severity": max(
+            (m.severity for m in messages),
+            key=lambda s: _ORDER_RANK.get(s, _ORDER_RANK["normal"]),
+            default="normal",
+        ),
         "tag": None,
     }
 
