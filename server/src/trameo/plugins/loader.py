@@ -18,7 +18,9 @@ again: Python cannot unload a module's code.
 import json
 import logging
 import os
+import secrets
 import signal
+import stat
 import sys
 import tempfile
 import threading
@@ -74,10 +76,36 @@ def package_path(modules_dir: Path, file: str) -> Path:
     return modules_dir / PACKAGES / file
 
 
+def _read_regular_text(path: Path, encoding: str = "utf-8") -> str:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        with os.fdopen(fd, "r", encoding=encoding) as handle:
+            fd = -1
+            return handle.read()
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
+def _write_new_text(path: Path, text: str, encoding: str = "utf-8") -> None:
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding=encoding) as handle:
+            fd = -1
+            handle.write(text)
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 def read_state(modules_dir: Path) -> list[Installed]:
     path = modules_dir / STATE_FILE
     try:
-        data: Any = json.loads(path.read_text("utf-8"), parse_constant=_reject_json_constant)
+        data: Any = json.loads(_read_regular_text(path, "utf-8"), parse_constant=_reject_json_constant)
     except FileNotFoundError:
         return []
     except (OSError, ValueError) as exc:
@@ -115,9 +143,12 @@ def write_state(modules_dir: Path, modules: list[Installed]) -> None:
             for m in modules
         ]
     }
-    temporary = modules_dir / f".{STATE_FILE}.{os.getpid()}"
-    temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", "utf-8")
-    temporary.replace(modules_dir / STATE_FILE)
+    temporary = modules_dir / f".{STATE_FILE}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+    try:
+        _write_new_text(temporary, json.dumps(data, indent=2, allow_nan=False) + "\n", "utf-8")
+        temporary.replace(modules_dir / STATE_FILE)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _unpack_wheels(package: Path, wheels: list[str], target: Path, limit_mb: int) -> None:
