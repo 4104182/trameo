@@ -29,7 +29,10 @@ class PageReport:
 
 def instance_origin(url: str | None) -> str | None:
     """The origin of an address of the instance, as links are compared to it."""
-    parts = urlsplit(url or "")
+    try:
+        parts = urlsplit(url or "")
+    except ValueError:
+        return None
     return f"{parts.scheme}://{parts.netloc}".lower() if parts.scheme and parts.netloc else None
 
 
