@@ -631,7 +631,14 @@ def _position(cursor: Any) -> tuple[int, int]:
         space, offset = json.loads(base64.urlsafe_b64decode(str(cursor).encode()), parse_constant=_reject_json_constant)
     except ValueError, TypeError, binascii.Error:
         raise BadArguments("Invalid cursor") from None
-    if not (isinstance(space, int) and isinstance(offset, int) and space >= 0 and offset >= 0):
+    if not (
+        isinstance(space, int)
+        and not isinstance(space, bool)
+        and isinstance(offset, int)
+        and not isinstance(offset, bool)
+        and space >= 0
+        and offset >= 0
+    ):
         raise BadArguments("Invalid cursor")
     return space, offset
 
