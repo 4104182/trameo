@@ -52,7 +52,7 @@ function loadEmojis(language: Language): Promise<EmojiList> {
   // A static file rather than a module: fetched once, kept by the browser cache.
   const known = emojiLists.get(language);
   if (known) return known;
-  const loading = fetch(EMOJI_URLS[language])
+  const loading = fetch(EMOJI_URLS[language], { signal: AbortSignal.timeout(15_000) })
     .then((response) => {
       if (!response.ok) throw new Error(`emoji list: ${response.status}`);
       return response.json() as Promise<EmojiData>;
