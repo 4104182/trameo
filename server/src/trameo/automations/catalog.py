@@ -91,7 +91,8 @@ async def _compare(context: Context, config: dict[str, Any]) -> bool:
 async def _notify(context: Context, config: dict[str, Any]) -> dict[str, Any]:
     members = set(await context.service.rights.members(context.workspace_id))
     wanted: list[UUID] = []
-    for raw in config.get("to") or []:
+    raw_to = config.get("to")
+    for raw in raw_to if isinstance(raw_to, list) else []:
         if raw == "author":
             wanted.append(context.author_id)
         elif raw == "trigger":
