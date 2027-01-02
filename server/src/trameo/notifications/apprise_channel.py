@@ -65,6 +65,7 @@ SCHEMES = frozenset(
 )
 MAX_URL = 2000
 NTFY_PRIORITY = {"low": "low", "normal": "default", "high": "high", "urgent": "max"}
+_PRIORITY_RANK = {name: i for i, name in enumerate(NTFY_PRIORITY)}
 GOTIFY_PRIORITY = {"low": "low", "normal": "normal", "high": "high", "urgent": "emergency"}
 
 
@@ -244,7 +245,9 @@ def apprise_kind(box: KeyBox | None, policy: AddressPolicy) -> ChannelKind:
         title_only = bool(config.get("title_only", False))
         title, body = compose(messages, recipient.language, title_only)
         severity = max(
-            (m.severity for m in messages), key=list(NTFY_PRIORITY).index, default="normal"
+            (m.severity for m in messages),
+            key=lambda s: _PRIORITY_RANK.get(s, _PRIORITY_RANK["normal"]),
+            default="normal",
         )
         await asyncio.to_thread(
             _send, with_priority(url, severity), title, body, severity == "urgent", policy
