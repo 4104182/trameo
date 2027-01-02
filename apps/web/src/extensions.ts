@@ -18,6 +18,7 @@ import { MODULES_KEY } from "./app/account-keys.ts";
 import { setExtensions } from "./modules.ts";
 
 const CACHE_KEY = MODULES_KEY;
+const MODULES_FETCH_TIMEOUT_MS = 10_000;
 
 interface ClientModule {
   id: string;
@@ -54,7 +55,7 @@ export function loadedModules(): string {
 /** The modules the server lists now, without the copy kept for offline starts; null offline. */
 export async function fetchModules(): Promise<ClientModules | null> {
   try {
-    const response = await fetch("/api/v1/modules", { credentials: "same-origin" });
+    const response = await fetch("/api/v1/modules", { credentials: "same-origin", signal: AbortSignal.timeout(MODULES_FETCH_TIMEOUT_MS) });
     return response.ok ? ((await response.json()) as ClientModules) : null;
   } catch {
     return null;
@@ -76,7 +77,7 @@ function exposeShared(): void {
 
 async function list(): Promise<ClientModules | null> {
   try {
-    const response = await fetch("/api/v1/modules", { credentials: "same-origin" });
+    const response = await fetch("/api/v1/modules", { credentials: "same-origin", signal: AbortSignal.timeout(MODULES_FETCH_TIMEOUT_MS) });
     if (response.ok) {
       const found = (await response.json()) as ClientModules;
       try {

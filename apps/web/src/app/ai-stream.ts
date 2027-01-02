@@ -64,7 +64,9 @@ export function parseEvents(buffer: string, emit: (event: ChatEvent) => void): s
     }
     if (!data.length) continue;
     try {
-      emit({ kind: name, ...JSON.parse(data.join("\n")) } as ChatEvent);
+      const parsed: unknown = JSON.parse(data.join("\n"));
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) continue;
+      emit({ kind: name, ...parsed } as ChatEvent);
     } catch {
       // A malformed event is skipped.
     }
