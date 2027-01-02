@@ -21,8 +21,10 @@ interface BuildInfo {
 export function buildDetail(info: BuildInfo): { kind: "date" | "commit"; value: string } | null {
   if (!info.release && info.commit) return { kind: "commit", value: info.commit.slice(0, 7) };
   if (!info.date) return null;
+  const date = new Date(info.date);
+  if (Number.isNaN(date.getTime())) return null;
   return {
     kind: "date",
-    value: dateTimeFormat(currentFormats(), { dateStyle: "long" }).format(new Date(info.date)),
+    value: dateTimeFormat(currentFormats(), { dateStyle: "long" }).format(date),
   };
 }
