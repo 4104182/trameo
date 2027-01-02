@@ -146,6 +146,7 @@ def find_price(prices: Iterable[Price], provider: str, model: str) -> Price | No
         if (
             model.startswith(price.model)
             and model[after] in "-.:@"
+            and model[after + 1 : after + 2].isascii()
             and model[after + 1 : after + 2].isdigit()
             and (best is None or len(price.model) > len(best.model))
         ):
