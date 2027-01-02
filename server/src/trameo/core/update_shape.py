@@ -322,9 +322,9 @@ def shape_of(
     document does not have."""
     reader = _Reader(update)
     found = _Structs()
-    known = {} if state is None else _state(state)
     first: dict[int, int] = {}
     try:
+        known = {} if state is None else _state(state)
         for _ in range(reader.uint()):
             count, client, clock = reader.uint(), reader.uint(), reader.uint()
             if client in first:
