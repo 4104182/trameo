@@ -497,7 +497,10 @@ def normalize_value(prop: PropertyDef, raw: object) -> Any:
     if kind == "number":
         if isinstance(raw, bool) or not isinstance(raw, int | float):
             return None
-        return raw if math.isfinite(raw) else None
+        try:
+            return raw if math.isfinite(raw) else None
+        except OverflowError:
+            return None
     if kind == "checkbox":
         return raw if isinstance(raw, bool) else None
     if kind == "date":
