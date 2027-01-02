@@ -1011,10 +1011,12 @@ class NotionReader:
             config.get("relation_property_id"),
             config.get("relation_property_name"),
         )
-        relation = self.links[database_id].get(relation_name) if relation_name else None
+        relation = self.links.get(database_id, {}).get(relation_name) if relation_name else None
         if relation is None or relation.type not in ("relation", "reverseRelation"):
             return None
-        target = self.link_targets[(database_id, str(relation_name))]
+        target = self.link_targets.get((database_id, str(relation_name)))
+        if target is None or target not in schemas:
+            return None
         read_name = _property_named(
             schemas[target], config.get("rollup_property_id"), config.get("rollup_property_name")
         )
