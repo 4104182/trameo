@@ -7,7 +7,9 @@ holds; a file's address carries the package's checksum, so it never changes.
 """
 
 import asyncio
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -198,6 +200,16 @@ async def list_modules(services: ServicesDep, admin: CurrentAdmin) -> ModulesOut
     )
 
 
+def _open_new_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 @admin_router.post("/inspect", operation_id="inspectModulePackage")
 async def inspect_upload(
     request: Request, services: ServicesDep, admin: CurrentAdmin
@@ -212,7 +224,7 @@ async def inspect_upload(
     path = await asyncio.to_thread(extensions.new_upload)
     size = 0
     try:
-        with path.open("wb") as out:
+        with _open_new_write(path) as out:
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > limit:
