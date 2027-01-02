@@ -3,6 +3,8 @@
  * channel that sends to it.
  */
 
+import { describeDevice } from "./session-device.ts";
+
 const WORKER = "/sw.js";
 
 /** Whether this browser can receive Web Push here (secure page, service workers, push). */
@@ -41,27 +43,9 @@ export async function endpointHash(endpoint: string): Promise<string> {
 
 /** A name for this device, from the browser and the system. */
 export function deviceName(agent: string = navigator.userAgent): string {
-  const browser = /Edg\//.test(agent)
-    ? "Edge"
-    : /Firefox\//.test(agent)
-      ? "Firefox"
-      : /Chrome\//.test(agent)
-        ? "Chrome"
-        : /Safari\//.test(agent)
-          ? "Safari"
-          : "Browser";
-  const system = /Android/.test(agent)
-    ? "Android"
-    : /iPhone|iPad/.test(agent)
-      ? "iOS"
-      : /Windows/.test(agent)
-        ? "Windows"
-        : /Mac OS X/.test(agent)
-          ? "macOS"
-          : /Linux/.test(agent)
-            ? "Linux"
-            : "";
-  return system ? `${browser} · ${system}` : browser;
+  const { browser, system } = describeDevice(agent);
+  const name = browser ?? "Browser";
+  return system ? `${name} · ${system}` : name;
 }
 
 interface PushSubscriptionKeys {
