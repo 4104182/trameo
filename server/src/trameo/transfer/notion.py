@@ -639,8 +639,10 @@ def _reason(response: httpx.Response) -> str | None:
 
 def _delay(response: httpx.Response, attempt: int) -> float:
     header = response.headers.get("retry-after")
-    if header is not None and header.strip().isdigit():
-        return min(float(header), 120.0) + _jitter()
+    if header is not None:
+        raw = header.strip()
+        if raw.isascii() and raw.isdigit():
+            return min(float(raw), 120.0) + _jitter()
     return float(min(2**attempt, 30)) + _jitter()
 
 
