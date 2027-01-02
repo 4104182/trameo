@@ -12,6 +12,7 @@ The ids of a module's entries start with `x.` (`x.progress.set`); a module that 
 this rule, or reuses an id already declared, is refused as a whole.
 """
 
+import math
 from __future__ import annotations
 
 import logging
@@ -315,7 +316,11 @@ def _fits(setting: Setting, value: object) -> bool:
         case "text":
             return isinstance(value, str) or value == SECRET
         case "number":
-            return isinstance(value, int | float) and not isinstance(value, bool)
+            return (
+                isinstance(value, int | float)
+                and not isinstance(value, bool)
+                and (not isinstance(value, float) or math.isfinite(value))
+            )
         case "boolean":
             return isinstance(value, bool)
         case "choice":
