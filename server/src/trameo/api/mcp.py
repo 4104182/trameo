@@ -589,12 +589,23 @@ class ModelGuard:
             data = [p for p in response.json() if uuid.UUID(str(p["id"])) in allowed]
         elif path in ("/api/v1/search", "/api/v1/search/semantic"):
             data = response.json()
-            kept = []
-            for hit in data.get("hits", []):
-                allowed = await self.allowed(uuid.UUID(str(hit["workspace_id"])))
-                if uuid.UUID(str(hit["id"])) in allowed:
-                    kept.append(hit)
-            data["hits"] = kept
+            if not isinstance(data, dict):
+                data = {"hits": []}
+            else:
+                raw_hits = data.get("hits")
+                kept = []
+                for hit in raw_hits if isinstance(raw_hits, list) else ():
+                    if not isinstance(hit, dict):
+                        continue
+                    try:
+                        ws_id = uuid.UUID(str(hit["workspace_id"]))
+                        hit_id = uuid.UUID(str(hit["id"]))
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    allowed = await self.allowed(ws_id)
+                    if hit_id in allowed:
+                        kept.append(hit)
+                data["hits"] = kept
         else:
             return response
         return httpx.Response(response.status_code, json=data, request=response.request)
