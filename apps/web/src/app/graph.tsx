@@ -47,7 +47,9 @@ interface Settings {
 function readSettings(): Settings {
   const fallback: Settings = { relations: true, isolated: false, depth: 2 };
   try {
-    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>;
+    const parsed: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fallback;
+    const raw = parsed as Partial<Settings>;
     return {
       relations: typeof raw.relations === "boolean" ? raw.relations : fallback.relations,
       isolated: typeof raw.isolated === "boolean" ? raw.isolated : fallback.isolated,
@@ -69,7 +71,9 @@ function saveSettings(settings: Settings): void {
 function cachedEdges(workspaceId: string): GraphEdge[] | undefined {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + workspaceId);
-    return raw ? (JSON.parse(raw) as GraphEdge[]) : undefined;
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as GraphEdge[]) : undefined;
   } catch {
     return undefined;
   }
