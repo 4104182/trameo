@@ -25,15 +25,23 @@ async function copyDocument(
   toId: string,
   copy: (from: Y.Doc, to: Y.Doc) => void,
 ): Promise<boolean> {
-  const [from, to] = await Promise.all([holdDocument(fromId), holdDocument(toId)]);
+  const [fromResult, toResult] = await Promise.allSettled([
+    holdDocument(fromId),
+    holdDocument(toId),
+  ]);
+  const from = fromResult.status === "fulfilled" ? fromResult.value : null;
+  const to = toResult.status === "fulfilled" ? toResult.value : null;
   try {
+    if (fromResult.status === "rejected") throw fromResult.reason;
+    if (toResult.status === "rejected") throw toResult.reason;
+    if (!from || !to) return false;
     // Never loaded on this device and not received: nothing to copy from.
     if (!from.synced && from.doc.store.clients.size === 0) return false;
     copy(from.doc, to.doc);
     return true;
   } finally {
-    from.release();
-    to.release();
+    from?.release();
+    to?.release();
   }
 }
 
