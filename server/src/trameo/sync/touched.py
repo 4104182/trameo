@@ -149,12 +149,19 @@ class Tracked:
 
     def changes(self) -> dict[str, Any] | None:
         """Properties changed (before, after) and entries created; None if neither."""
+        raw_props = self.values.get("props")
         props = {
-            entry: {k: v for k, v in fields.items() if v[0] != v[1]}
-            for entry, fields in self.values.get("props", {}).items()
+            entry: {
+                k: v
+                for k, v in fields.items()
+                if isinstance(v, list | tuple) and len(v) >= 2 and v[0] != v[1]
+            }
+            for entry, fields in (raw_props.items() if isinstance(raw_props, dict) else ())
+            if isinstance(fields, dict)
         }
         props = {entry: fields for entry, fields in props.items() if fields}
-        created = self.values.get("created", {})
+        raw_created = self.values.get("created")
+        created = raw_created if isinstance(raw_created, dict) else {}
         if not props and not created:
             return None
         found: dict[str, Any] = storable({"props": props, "created": created})
