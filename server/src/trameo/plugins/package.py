@@ -190,7 +190,11 @@ RESERVED_PACKAGES = frozenset({"trameo", "trameo_module_api"})
 def _wheel_entry_points(archive: zipfile.ZipFile, wheel: str) -> dict[str, set[str]]:
     """Entry points declared by a wheel, by group (`name = value` lines → values)."""
     with zipfile.ZipFile(io.BytesIO(archive.read(wheel))) as inner:
-        tops = {PurePosixPath(n).parts[0].removesuffix(".py") for n in inner.namelist()}
+        tops = {
+            parts[0].removesuffix(".py")
+            for n in inner.namelist()
+            if (parts := PurePosixPath(n).parts)
+        }
         if tops & RESERVED_PACKAGES:
             raise PackageError(f"“{wheel}” brings a package of Trameo itself")
         names = [n for n in inner.namelist() if n.endswith(".dist-info/entry_points.txt")]
