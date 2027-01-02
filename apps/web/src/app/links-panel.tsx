@@ -23,10 +23,15 @@ type LinkedPage = components["schemas"]["LinkedPageOut"];
 const CACHE_PREFIX = "trameo.links.";
 const RELATIONS_KEY = "trameo.links.relations";
 
-function cached(pageId: string): PageLinks | undefined {
+export function cached(pageId: string): PageLinks | undefined {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + pageId);
-    return raw ? (JSON.parse(raw) as PageLinks) : undefined;
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+    const candidate = parsed as Record<string, unknown>;
+    if (!Array.isArray(candidate.incoming) || !Array.isArray(candidate.outgoing)) return undefined;
+    return parsed as PageLinks;
   } catch {
     return undefined;
   }
