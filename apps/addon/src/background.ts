@@ -108,7 +108,7 @@ async function image(tabId: number, src: string): Promise<Blob | null> {
         (globalThis as unknown as { trameo: PageReader }).trameo.load(address, limit),
       args: [src, MAX_IMAGE],
     });
-    if (result?.result) return await (await fetch(result.result)).blob();
+    if (result?.result) return await (await fetch(result.result, { signal: AbortSignal.timeout(20_000) })).blob();
   } catch {
     // The tab was closed or left the page: directly, if allowed.
   }

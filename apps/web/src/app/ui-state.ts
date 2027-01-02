@@ -9,7 +9,9 @@ const EXPANDED_KEY = "trameo.expanded";
 function load(): ReadonlySet<string> {
   try {
     const raw = localStorage.getItem(EXPANDED_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : []);
   } catch {
     return new Set();
   }
