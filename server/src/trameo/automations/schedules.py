@@ -8,6 +8,7 @@ the moment a date value fires. Also meant for the review reminders (#113).
 from __future__ import annotations
 
 import calendar
+import math
 import re
 from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta
@@ -78,7 +79,12 @@ def latest_occurrence(config: Mapping[str, Any], now: datetime, zone: ZoneInfo) 
         return candidate if candidate <= local else candidate - timedelta(days=7)
     if every == "month":
         wanted = config.get("day") or 1
-        if not isinstance(wanted, int | float) or not 1 <= int(wanted) <= 31:
+        if (
+            isinstance(wanted, bool)
+            or not isinstance(wanted, int | float)
+            or not math.isfinite(wanted)
+            or not 1 <= int(wanted) <= 31
+        ):
             raise ScheduleError("day: 1 to 31")
         year, month = local.year, local.month
         for _ in range(2):
@@ -114,7 +120,13 @@ def date_moment(value: Any, config: Mapping[str, Any], zone: ZoneInfo) -> dateti
         return None
     day, own = found
     raw_days = config.get("days") or 0
-    days = int(raw_days) if isinstance(raw_days, int | float) else 0
+    days = (
+        int(raw_days)
+        if not isinstance(raw_days, bool)
+        and isinstance(raw_days, int | float)
+        and math.isfinite(raw_days)
+        else 0
+    )
     days = max(0, min(days, MAX_DAYS))
     when = config.get("when") or "on"
     try:
