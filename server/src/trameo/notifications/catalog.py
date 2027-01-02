@@ -56,8 +56,13 @@ def _grouped(title: str, n: Mapping[str, Any]) -> str:
     return title + tr(" ({count} times)", count=count) if count > 1 else title
 
 
+def _payload(n: Mapping[str, Any]) -> Mapping[str, Any]:
+    payload = n.get("payload")
+    return payload if isinstance(payload, Mapping) else {}
+
+
 def _excerpt(n: Mapping[str, Any]) -> str:
-    return str((n.get("payload") or {}).get("excerpt") or "")
+    return str(_payload(n).get("excerpt") or "")
 
 
 def _mention(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Rendered:
@@ -108,7 +113,7 @@ def kind_name(kind: str) -> str:
 
 
 def _failing(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Rendered:
-    payload = n.get("payload") or {}
+    payload = _payload(n)
     with speaking(language):
         channel = str(payload.get("channel") or "") or kind_name(str(payload.get("kind") or ""))
         return Rendered(
@@ -118,7 +123,7 @@ def _failing(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Ren
 
 
 def _automation_message(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Rendered:
-    payload = n.get("payload") or {}
+    payload = _payload(n)
     with speaking(language):
         title = str(payload.get("title") or "") or tr(
             "Message from the automation “{name}”", name=payload.get("name") or ""
@@ -127,7 +132,7 @@ def _automation_message(n: Mapping[str, Any], ctx: Mapping[str, Any], language: 
 
 
 def _automation_failed(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Rendered:
-    payload = n.get("payload") or {}
+    payload = _payload(n)
     with speaking(language):
         error = str(payload.get("error") or "")
         if error == "depth":
@@ -136,7 +141,7 @@ def _automation_failed(n: Mapping[str, Any], ctx: Mapping[str, Any], language: s
 
 
 def _automation_suspended(n: Mapping[str, Any], ctx: Mapping[str, Any], language: str) -> Rendered:
-    payload = n.get("payload") or {}
+    payload = _payload(n)
     with speaking(language):
         match payload.get("reason"):
             case "author_left":
