@@ -9,6 +9,8 @@ TRAMEO_MODULES_TRUSTED_KEYS.
 
 import base64
 import json
+import os
+import stat
 import zipfile
 from pathlib import Path
 
@@ -29,6 +31,20 @@ def _entry(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
     archive.writestr(info, data)
 
 
+def _read_regular_bytes(path: Path) -> bytes:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+            return handle.read()
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 def pack(folder: Path, output: Path | None = None) -> Path:
     """The package of a module's folder (its manifest must name built files)."""
     manifest = read_manifest(folder)
@@ -41,7 +57,7 @@ def pack(folder: Path, output: Path | None = None) -> Path:
             name
             for name in client_files(
                 manifest,
-                (p.relative_to(folder).as_posix() for p in client_root.rglob("*") if p.is_file()),
+                (p.relative_to(folder).as_posix() for p in client_root.rglob("*") if not p.is_symlink() and p.is_file()),
             )
         ]
     for wheel in manifest.wheels:
@@ -50,9 +66,9 @@ def pack(folder: Path, output: Path | None = None) -> Path:
         names.append(wheel)
     output = output or folder / f"{manifest.id}-{manifest.version}.zip"
     with zipfile.ZipFile(output, "w") as archive:
-        _entry(archive, MANIFEST_FILE, (folder / MANIFEST_FILE).read_bytes())
+        _entry(archive, MANIFEST_FILE, _read_regular_bytes(folder / MANIFEST_FILE))
         for name in sorted(set(names)):
-            _entry(archive, name, (folder / name).read_bytes())
+            _entry(archive, name, _read_regular_bytes(folder / name))
     return output
 
 

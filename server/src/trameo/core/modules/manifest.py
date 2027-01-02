@@ -6,6 +6,8 @@ are checked on the client (`@trameo/module-api`).
 """
 
 import json
+import os
+import stat
 
 
 def _reject_json_constant(value: str) -> None:
@@ -188,11 +190,25 @@ def parse_manifest(data: Any) -> Manifest:
     )
 
 
+def _read_regular_text(path: Path, encoding: str = "utf-8") -> str:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        with os.fdopen(fd, "r", encoding=encoding) as handle:
+            fd = -1
+            return handle.read()
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 def read_manifest(folder: Path) -> Manifest:
     """The manifest of a module's folder; raises `ManifestError`."""
     path = folder / MANIFEST_FILE
     try:
-        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        data = json.loads(_read_regular_text(path, "utf-8"), parse_constant=_reject_json_constant)
     except FileNotFoundError:
         raise ManifestError("manifest", f"{MANIFEST_FILE} is missing") from None
     except (OSError, ValueError) as exc:
