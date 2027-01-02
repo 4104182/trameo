@@ -431,7 +431,10 @@ RASTER_ICONS = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
 
 def _notion_gallery(url: str) -> bool:
     """A cover of Notion's own gallery (`/images/page-cover/…`), downloaded like a file."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
     host = parts.netloc.lower()
     in_notion = host in ("", "www.notion.so", "notion.so", "app.notion.com", "www.notion.com")
     return in_notion and parts.path.startswith("/images/")
