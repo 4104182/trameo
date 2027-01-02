@@ -83,7 +83,9 @@ def database_rows(root: Doc[Any], database_id: UUID) -> list[PageNode]:
 
 
 def _number(value: object) -> float | None:
-    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not finite(value):
+        return None
+    return float(value)
 
 
 def _account(value: object) -> str | None:
