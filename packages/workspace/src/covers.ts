@@ -67,7 +67,7 @@ export function readCover(raw: unknown): PageCover | null {
 /** What is written for a cover (only the fields of its kind). */
 function stored(cover: PageCover): Record<string, unknown> {
   const position = clampPosition(cover.position);
-  if (cover.fileId) {
+  if (cover.fileId && PAGE_ID_PATTERN.test(cover.fileId)) {
     return { fileId: cover.fileId, name: cover.name ?? "", position };
   }
   if (cover.url && isCoverUrl(cover.url)) return { url: cover.url, position };
