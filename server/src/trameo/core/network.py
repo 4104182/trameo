@@ -13,6 +13,7 @@ itself, through the same guard.
 
 import contextlib
 import ipaddress
+import math
 import os
 import socket
 import threading
@@ -350,7 +351,11 @@ def _watched_connection(
     if left <= 0:
         raise TimeoutError("the service takes too long")
     # urllib3 gives a number, None or its own mark for the default.
-    timeout = min(timeout, left) if isinstance(timeout, (int, float)) else min(left, 30.0)
+    timeout = (
+        min(timeout, left)
+        if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and math.isfinite(timeout)
+        else min(left, 30.0)
+    )
     connection = _original_create_connection(address, timeout, *args, **kwargs)
     guard.watch(connection)
     return connection
