@@ -43,7 +43,7 @@ def _int(value: Any, fallback: int) -> int:
         return fallback
     try:
         number = float(value)
-    except TypeError, ValueError:
+    except TypeError, ValueError, OverflowError:
         return fallback
     return int(number) if number == number and abs(number) != float("inf") else fallback
 
