@@ -541,13 +541,18 @@ async def _members(services: Services, workspace_id: UUID) -> list[Member]:
 
 def _set_image_sizes(node: dict[str, Any], sizes: dict[str, tuple[int, int]]) -> None:
     """Natural dimensions of the imported images (see `trameo.transfer.images`)."""
+    if not isinstance(node, dict):
+        return
     if node.get("type") == "image":
-        attrs = node.setdefault("attrs", {})
-        size = sizes.get(str(attrs.get("fileId")))
-        if size is not None:
-            attrs["naturalWidth"], attrs["naturalHeight"] = size
-    for child in node.get("content") or []:
-        _set_image_sizes(child, sizes)
+        raw_attrs = node.get("attrs")
+        if isinstance(raw_attrs, dict):
+            size = sizes.get(str(raw_attrs.get("fileId")))
+            if size is not None:
+                raw_attrs["naturalWidth"], raw_attrs["naturalHeight"] = size
+    content = node.get("content")
+    if isinstance(content, list):
+        for child in content:
+            _set_image_sizes(child, sizes)
 
 
 def _valid_parent(doc: Doc[Any], parent_id: UUID | None) -> UUID | None:
