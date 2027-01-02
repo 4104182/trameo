@@ -61,11 +61,13 @@ def check_archive(path: Path) -> Manifest:
 
 def _kinds(root: dict[str, Any]) -> list[str]:
     """Kind of each item of the tree (missing: a page)."""
-    entries = root.get("pages", {}).get("map", {})
+    pages = root.get("pages")
+    entries = pages.get("map", {}) if isinstance(pages, dict) else {}
     kinds = []
     for entry in entries.values() if isinstance(entries, dict) else ():
         fields = entry.get("map", {}) if isinstance(entry, dict) else {}
-        kind = fields.get("kind", {}).get("value") if isinstance(fields, dict) else None
+        raw_kind = fields.get("kind") if isinstance(fields, dict) else None
+        kind = raw_kind.get("value") if isinstance(raw_kind, dict) else None
         kinds.append(kind if isinstance(kind, str) and kind else "page")
     return kinds
 
@@ -74,7 +76,8 @@ def _tree_ids(root: dict[str, Any]) -> set[str]:
     """Items of the tree and synced contents: their ids are global, like the pages'."""
     ids: set[str] = set()
     for name in ("pages", "synced"):
-        entries = root.get(name, {}).get("map", {})
+        section = root.get(name)
+        entries = section.get("map", {}) if isinstance(section, dict) else None
         if isinstance(entries, dict):
             ids.update(str(k).lower() for k in entries)
     return ids
