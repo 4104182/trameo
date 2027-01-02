@@ -76,5 +76,10 @@ def _content_length(scope: Scope) -> int | None:
     for name, value in scope["headers"]:
         if name == b"content-length":
             text = value.decode("latin-1").strip()
-            return int(text) if text.isdigit() else None
+            if text.isascii() and text.isdigit():
+                try:
+                    return int(text)
+                except ValueError:
+                    return None
+            return None
     return None
