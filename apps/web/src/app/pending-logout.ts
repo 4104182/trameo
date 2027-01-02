@@ -33,6 +33,7 @@ async function send(): Promise<void> {
   const response = await fetch("/api/v1/auth/logout", {
     method: "POST",
     credentials: "same-origin",
+    signal: AbortSignal.timeout(15_000),
   });
   // Refused or answered on the way, or failed: the session may still be open.
   if (response.status !== 204) throw new Error("sign-out not received");

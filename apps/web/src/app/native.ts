@@ -29,7 +29,7 @@ interface NativeState {
 export async function loadNative(): Promise<void> {
   if (!native) return;
   try {
-    const response = await fetch("/native/state");
+    const response = await fetch("/native/state", { signal: AbortSignal.timeout(10_000) });
     server = ((await response.json()) as NativeState).server;
   } catch {
     server = null;
@@ -82,6 +82,7 @@ export async function connectNative(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ server: origin, email, password }),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) return { error: await response.json().catch(() => ({})) };
   server = ((await response.json()) as NativeState).server;
@@ -90,7 +91,7 @@ export async function connectNative(
 
 /** Signs the device out: the application revokes its token (when the server answers) and forgets it. */
 export async function disconnectNative(): Promise<void> {
-  await fetch("/native/disconnect", { method: "POST" }).catch(() => undefined);
+  await fetch("/native/disconnect", { method: "POST", signal: AbortSignal.timeout(10_000) }).catch(() => undefined);
   server = null;
 }
 
@@ -99,7 +100,7 @@ export async function disconnectNative(): Promise<void> {
  * where a browser shows the text (the Markdown of a page).
  */
 export async function saveFrom(path: string, name: string): Promise<void> {
-  const response = await fetch(path);
+  const response = await fetch(path, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
