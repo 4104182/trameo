@@ -879,6 +879,7 @@ def _is_position(value: object) -> bool:
         and (name is None or (isinstance(name, str) and len(name) <= 64))
         and (bool(ids) or name is not None)
         and isinstance(side, int)
+        and not isinstance(side, bool)
     )
 
 
