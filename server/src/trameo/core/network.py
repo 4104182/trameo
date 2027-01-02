@@ -51,7 +51,10 @@ class InvalidUrl(ValueError):
 def check_url(url: str) -> str:
     """A base URL as stored: http(s), a host, no credentials, query nor fragment."""
     url = url.strip()
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError as exc:
+        raise InvalidUrl(url) from exc
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise InvalidUrl(url)
     if parts.username or parts.password or parts.query or parts.fragment:
