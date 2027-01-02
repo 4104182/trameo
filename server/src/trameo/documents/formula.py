@@ -466,7 +466,10 @@ def _num(value: Value) -> float | None:
         return None
     if not _is_number(value):
         raise FormulaError("type", f"number, not {_describe(value)}")
-    return float(value)  # type: ignore[arg-type]
+    try:
+        return _finite(float(value))  # type: ignore[arg-type]
+    except OverflowError as exc:
+        raise FormulaError("number") from exc
 
 
 def _bounded(text: str) -> str:
