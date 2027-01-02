@@ -96,7 +96,10 @@ def new_identity(keygen: str = "age-keygen") -> tuple[str, str]:
 
 def recipient_of(identity: str, keygen: str = "age-keygen") -> str:
     out = _run_tool([*_command(keygen), "-y"], (identity + "\n").encode()).decode()
-    return out.strip().splitlines()[0]
+    lines = out.strip().splitlines()
+    if not lines:
+        raise CryptoError("age-keygen returned no recipient")
+    return lines[0]
 
 
 @dataclass(frozen=True, slots=True)
