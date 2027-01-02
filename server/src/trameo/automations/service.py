@@ -1142,7 +1142,9 @@ class AutomationService:
             automations = [_info(row) for row in rows]
         started = 0
         for automation in automations:
-            config = dict(automation.trigger.get("config") or {})
+            raw_trigger = automation.trigger if isinstance(automation.trigger, dict) else {}
+            raw_config = raw_trigger.get("config")
+            config = dict(raw_config) if isinstance(raw_config, dict) else {}
             try:
                 if trigger.matches is not None and not trigger.matches(config, data):
                     continue
