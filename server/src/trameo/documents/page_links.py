@@ -13,7 +13,7 @@ are left out; a page linked several times is given once per kind (the first exce
 """
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Mapping, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -52,7 +52,8 @@ def _uuid(value: object) -> UUID | None:
 
 
 def _text_attr(node: Node, name: str) -> str:
-    value = (node.get("attrs") or {}).get(name)
+    attrs = node.get("attrs")
+    value = attrs.get(name) if isinstance(attrs, Mapping) else None
     return value if isinstance(value, str) else ""
 
 
@@ -74,11 +75,13 @@ def _inline_text(node: Node) -> str:
 def _link_target(node: Node) -> UUID | None:
     """The page an inline node links to, or None."""
     if node.get("type") == "pageLink":
-        return _uuid((node.get("attrs") or {}).get("pageId"))
+        attrs = node.get("attrs")
+        return _uuid(attrs.get("pageId") if isinstance(attrs, Mapping) else None)
     for mark in node.get("marks") or []:
         if mark.get("type") != "link":
             continue
-        href = (mark.get("attrs") or {}).get("href")
+        attrs = mark.get("attrs")
+        href = attrs.get("href") if isinstance(attrs, Mapping) else None
         match = _APP_LINK.match(href.strip()) if isinstance(href, str) else None
         if match is not None:
             return _uuid(match.group(1))
