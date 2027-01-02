@@ -198,7 +198,12 @@ class BackupService:
         if health.status in ("failed", "stale"):
             key = f"{health.status}:{health.last.name if health.last else ''}"
             alerted = state.get("alerted_at")
-            recent = alerted is not None and now - datetime.fromisoformat(alerted) < REALERT
+            recent = False
+            if isinstance(alerted, str):
+                try:
+                    recent = now - datetime.fromisoformat(alerted) < REALERT
+                except ValueError:
+                    recent = False
             if key == problem and recent:
                 return None
             title = tr("Backup failed") if health.status == "failed" else tr("Backup overdue")
