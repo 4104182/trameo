@@ -292,9 +292,13 @@ def same_origin(origin: str | None, host: str | None) -> bool:
     """True without an `Origin` header (a client outside a browser) or for the served host."""
     if origin is None:
         return True
-    if host is None or origin == "null":
+    if not host or origin.strip().lower() == "null":
         return False
-    return urlsplit(origin).netloc.lower() == host.lower()
+    try:
+        netloc = urlsplit(origin).netloc.lower()
+    except ValueError:
+        return False
+    return bool(netloc) and netloc == host.lower()
 
 
 class SameOriginMiddleware:
