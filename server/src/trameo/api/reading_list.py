@@ -129,7 +129,9 @@ def without_sources(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     kept: list[dict[str, Any]] = []
     for block in blocks:
         if block.get("type") == "importedBlock":
-            attrs = block["attrs"]
+            attrs = block.get("attrs")
+            if not isinstance(attrs, dict):
+                continue
             source = str(attrs.get("source", ""))
             if attrs.get("format") != "markdown":
                 continue
@@ -142,7 +144,7 @@ def without_sources(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if href:
                 kept.append(_link(href, text.removeprefix("![") or href))
             continue
-        if "content" in block:
+        if isinstance(block.get("content"), list):
             block = {**block, "content": without_sources(block["content"])}
             if not block["content"] and block["type"] in _NEVER_EMPTY:
                 block["content"] = [{"type": "paragraph"}]
