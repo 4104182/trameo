@@ -1013,7 +1013,12 @@ class _Inline:
         self.out.append({"type": "mathInline", "attrs": {"latex": token.content.strip()}})
 
     def _footnote(self, token: Token) -> None:
-        note = self.c.footnotes.get(int(token.meta.get("id", 0)), "")
+        raw_id = token.meta.get("id", 0) if isinstance(token.meta, dict) else None
+        note = (
+            self.c.footnotes.get(raw_id, "")
+            if isinstance(raw_id, int) and not isinstance(raw_id, bool)
+            else ""
+        )
         self.c.copy(note)
         self.out.append({"type": "footnote", "attrs": {"note": note}})
 
