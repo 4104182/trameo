@@ -207,7 +207,7 @@ async def inspect_upload(
     extensions = services.extensions
     limit = extensions.max_mb * 1024 * 1024
     length = request.headers.get("content-length")
-    if length is not None and length.isdigit() and int(length) > limit:
+    if length is not None and length.isascii() and length.isdigit() and int(length) > limit:
         raise ApiError(status.HTTP_413_CONTENT_TOO_LARGE, "too_large", "Package too large")
     path = await asyncio.to_thread(extensions.new_upload)
     size = 0
