@@ -12,10 +12,10 @@ The ids of a module's entries start with `x.` (`x.progress.set`); a module that 
 this rule, or reuses an id already declared, is refused as a whole.
 """
 
-import math
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from importlib.metadata import entry_points
