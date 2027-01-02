@@ -20,7 +20,9 @@ broken one only costs a warning.
 
 import math
 import mimetypes
+import os
 import sqlite3
+import stat
 import threading
 import time
 import uuid
@@ -53,9 +55,21 @@ _MAX_DEEP = 5_000
 MAX_DEPTH = 200
 
 
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 def is_backup(path: Path) -> bool:
     """True when the uploaded file is a SQLite database (an `.affine` backup)."""
-    with path.open("rb") as file:
+    with _open_regular_read(path) as file:
         return file.read(len(SQLITE_MAGIC)) == SQLITE_MAGIC
 
 
