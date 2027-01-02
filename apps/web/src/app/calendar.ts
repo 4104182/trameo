@@ -3,13 +3,15 @@ import { type DateRange, localDay, type PropertyValue } from "@trameo/workspace"
 
 export const dayKey = (d: Date) => localDay(d);
 const MAX_SPAN = 62;
+const isoInstant = (text: string) =>
+  /T\d{2}:\d{2}Z$/.test(text) ? text.replace(/Z$/, ":00Z") : text;
 
 /** Days a date value covers (its start, through its end for a period). */
 export function daysOf(value: PropertyValue | undefined): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return [];
   const range = value as DateRange;
   const local = (text: string) =>
-    text.includes("T") ? dayKey(new Date(text.replace("Z", ":00Z"))) : text.slice(0, 10);
+    text.includes("T") ? dayKey(new Date(isoInstant(text))) : text.slice(0, 10);
   const start = local(range.start);
   const end = range.end ? local(range.end) : start;
   const days = [start];
@@ -36,7 +38,7 @@ export function moveToDay(value: DateRange | undefined, day: string): DateRange 
       d.setDate(d.getDate() + delta);
       return dayKey(d);
     }
-    const d = new Date(text.replace("Z", ":00Z"));
+    const d = new Date(isoInstant(text));
     d.setDate(d.getDate() + delta);
     return d.toISOString().slice(0, 16).concat("Z");
   };
