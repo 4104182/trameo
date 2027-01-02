@@ -563,6 +563,8 @@ def _months_between(a: FormulaDate, b: FormulaDate) -> int:
 
 def number_text(value: float) -> str:
     """A number as JavaScript's `String(n)` writes it."""
+    if not math.isfinite(value):
+        return "NaN" if math.isnan(value) else ("-Infinity" if value < 0 else "Infinity")
     if value == int(value) and abs(value) < 1e21:
         return str(int(value))
     text = repr(float(value))
