@@ -169,11 +169,16 @@ def expand_template(
     def walk(page: UUID, seen: frozenset[UUID]) -> list[Node]:
         nonlocal budget, room
         doc = content_of(page)
-        if doc is None:
+        if not isinstance(doc, dict):
+            return []
+        raw_content = doc.get("content")
+        if not isinstance(raw_content, list):
             return []
         parent = parent_of(page)
         out: list[Node] = []
-        for block in doc.get("content", []):
+        for block in raw_content:
+            if not isinstance(block, dict):
+                continue
             if budget <= 0:
                 break
             budget -= 1
