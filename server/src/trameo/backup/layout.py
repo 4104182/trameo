@@ -19,6 +19,7 @@ that a restore does not "forget" the backups made since.
 
 import contextlib
 import json
+import math
 import os
 import re
 import time
@@ -152,7 +153,10 @@ class Layout:
         lock = read_json(self._lock)
         if lock is None:
             return None
-        if time.time() - float(lock.get("since", 0)) > STALE_LOCK_SECONDS:
+        since = lock.get("since", 0)
+        if isinstance(since, bool) or not isinstance(since, int | float) or not math.isfinite(since):
+            return None
+        if time.time() - float(since) > STALE_LOCK_SECONDS:
             return None
         return lock
 
