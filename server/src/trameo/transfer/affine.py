@@ -11,6 +11,7 @@ block (JSON) followed by their texts.
 """
 
 import json
+import math
 import posixpath
 import re
 import uuid
@@ -399,7 +400,16 @@ class Snapshot:
         node = media_block(file)
         if node["type"] == "image":
             width, height = props.get("width"), props.get("height")
-            if isinstance(width, int | float) and isinstance(height, int | float) and width > 0:
+            if (
+                isinstance(width, int | float)
+                and not isinstance(width, bool)
+                and isinstance(height, int | float)
+                and not isinstance(height, bool)
+                and math.isfinite(width)
+                and math.isfinite(height)
+                and width > 0
+                and height > 0
+            ):
                 node["attrs"]["naturalWidth"] = int(width)
                 node["attrs"]["naturalHeight"] = int(height)
             caption = props.get("caption")
@@ -557,7 +567,13 @@ class Snapshot:
             out_rows.append(
                 DatabaseRow(
                     title=self._row_title(text) or tr("Untitled"),
-                    created_ms=float(created) if isinstance(created, int | float) else None,
+                    created_ms=(
+                        float(created)
+                        if isinstance(created, int | float)
+                        and not isinstance(created, bool)
+                        and math.isfinite(created)
+                        else None
+                    ),
                     values=values,
                     content=content or [paragraph()],
                 )
