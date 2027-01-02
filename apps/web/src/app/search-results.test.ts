@@ -119,6 +119,13 @@ describe("search results", () => {
     expect(splitMarks("\u0002open", "\u0002", "\u0003")).toEqual([{ text: "open", mark: true }]);
   });
 
+  it("returns plain text without looping when mark delimiters are empty", () => {
+    expect(splitMarks("hello  world", "", "")).toEqual([{ text: "hello world", mark: false }]);
+    expect(splitMarks("hello", "", "\u0003")).toEqual([{ text: "hello", mark: false }]);
+    expect(splitMarks("hello", "\u0002", "")).toEqual([{ text: "hello", mark: false }]);
+    expect(splitMarks("   ", "", "")).toEqual([]);
+  });
+
   it("puts server hits first, then local titles not returned", () => {
     const { tree, budget, exact, other, trashed } = setup();
     const marks = { start: "\u0002", end: "\u0003" };

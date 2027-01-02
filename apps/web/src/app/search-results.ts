@@ -184,6 +184,7 @@ export function splitMarks(
 ): Array<{ text: string; mark: boolean }> {
   const pieces: Array<{ text: string; mark: boolean }> = [];
   let rest = snippet.replace(/\s+/g, " ").trim();
+  if (!start || !end) return rest ? [{ text: rest, mark: false }] : [];
   while (rest) {
     const open = rest.indexOf(start);
     if (open < 0) {
