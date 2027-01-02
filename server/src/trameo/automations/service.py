@@ -1973,9 +1973,13 @@ def uses_prefix(value: Any, prefix: str) -> bool:
 
 
 def _untag(trigger: dict[str, Any], steps: list[Any]) -> None:
-    trigger.get("config", {}).pop("__step", None)
+    config = trigger.get("config") if isinstance(trigger, dict) else None
+    if isinstance(config, dict):
+        config.pop("__step", None)
     for step in _actions(steps):
-        step.get("config", {}).pop("__step", None)
+        step_config = step.get("config")
+        if isinstance(step_config, dict):
+            step_config.pop("__step", None)
 
 
 def _reseal(value: Any, box: KeyBox, context: str) -> tuple[Any, int, int]:
