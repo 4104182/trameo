@@ -7,6 +7,7 @@ open-files mirror will reuse the same layout.
 """
 
 import posixpath
+import math
 import re
 import unicodedata
 from collections import defaultdict
@@ -315,6 +316,8 @@ def _cell(value: Any) -> str:
         value = ", ".join(str(v) for v in value)
     elif isinstance(value, bool):
         value = tr("Yes") if value else tr("No")
+    elif isinstance(value, float) and not math.isfinite(value):
+        value = None
     elif isinstance(value, float) and value.is_integer():
         value = int(value)
     text = "" if value is None else str(value)
