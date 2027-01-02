@@ -1,5 +1,6 @@
 """Core blocks: mirror of `packages/blocks-core`."""
 
+import math
 import re
 import unicodedata
 from datetime import date
@@ -172,7 +173,12 @@ MAX_TABLE_CELLS = 100_000
 
 def _span(cell: Node) -> int:
     value = _attr(cell, "colspan", 1)
-    if isinstance(value, bool) or not isinstance(value, int | float) or value != int(value):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or (isinstance(value, float) and not math.isfinite(value))
+        or value != int(value)
+    ):
         return 1
     return min(int(value), 1000) if value > 1 else 1
 
