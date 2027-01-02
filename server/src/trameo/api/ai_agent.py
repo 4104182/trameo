@@ -269,7 +269,8 @@ class AiAgent:
             raise StepError(_restricted(found.ai_access))
         # The trigger's page values reach the prompt through its variables (#714): if that
         # page is restricted for AI, the agent does not run, as for a source or the target.
-        trigger_page = (context.variables.get("trigger") or {}).get("page_id")
+        trigger = context.variables.get("trigger")
+        trigger_page = trigger.get("page_id") if isinstance(trigger, dict) else None
         if trigger_page:
             triggered = await self.services.documents.get_page(_uuid(trigger_page, "trigger page"))
             if triggered is None and not local:
