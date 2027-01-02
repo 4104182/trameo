@@ -29,6 +29,15 @@ describe("resolve", () => {
     expect(resolve("{{nothing}}", vars, NOW)).toBe("{{nothing}}");
     expect(resolve("{{date}} {{time}}", vars, NOW)).toBe("2026-12-14 09:05");
   });
+
+  it("ignores inherited Object.prototype keys", () => {
+    const vars = { trigger: { n: 3 }, steps: {} };
+    for (const key of ["__proto__", "constructor", "toString", "valueOf", "hasOwnProperty"]) {
+      expect(resolve(`{{trigger.${key}}}`, vars, NOW)).toBe(`{{trigger.${key}}}`);
+      expect(resolve(`hi {{trigger.${key}}}`, vars, NOW)).toBe(`hi {{trigger.${key}}}`);
+    }
+    expect(resolve("{{steps.__proto__}}", vars, NOW)).toBe("{{steps.__proto__}}");
+  });
 });
 
 describe("compare", () => {
