@@ -196,4 +196,13 @@ describe("rollup columns", () => {
     });
     expect(view.values.get(f.tram)).toEqual({ [list]: "Portugal" });
   });
+
+  it("ignores non-finite numbers in sum, average, min, and max", () => {
+    const text = (v: unknown) => [String(v)];
+    expect(runRollup("sum", "number", [2, Number.NaN, Number.POSITIVE_INFINITY, 3], text)).toBe(5);
+    expect(runRollup("average", "number", [2, Number.NaN, Number.POSITIVE_INFINITY, 4], text)).toBe(3);
+    expect(runRollup("min", "number", [2, Number.NaN, 5], text)).toBe(2);
+    expect(runRollup("max", "number", [2, Number.POSITIVE_INFINITY, 5], text)).toBe(5);
+    expect(runRollup("sum", "number", [Number.NaN, Number.NEGATIVE_INFINITY], text)).toBeUndefined();
+  });
 });

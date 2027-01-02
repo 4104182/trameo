@@ -142,7 +142,7 @@ export function runRollup(
     }
     case "sum":
     case "average": {
-      const numbers = filled.filter((v): v is number => typeof v === "number");
+      const numbers = filled.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
       if (numbers.length === 0) return undefined;
       let total = 0;
       for (const n of numbers) total += n;
@@ -151,7 +151,7 @@ export function runRollup(
     case "min":
     case "max": {
       if (valueType === "number") {
-        const numbers = filled.filter((v): v is number => typeof v === "number");
+        const numbers = filled.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
         if (numbers.length === 0) return undefined;
         // Not spread: there may be more numbers than a call takes arguments.
         return numbers.reduce((a, b) => (fn === "min" ? Math.min(a, b) : Math.max(a, b)));
