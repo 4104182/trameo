@@ -44,7 +44,7 @@ def _at(ms: float) -> datetime:
 
 
 def _time(ms: float | None) -> datetime | None:
-    if ms is None or isinstance(ms, bool) or not 0 <= ms <= MAX_TIME_MS:
+    if ms is None or isinstance(ms, bool) or not isinstance(ms, int | float) or not 0 <= ms <= MAX_TIME_MS:
         return None
     return _at(ms)
 
