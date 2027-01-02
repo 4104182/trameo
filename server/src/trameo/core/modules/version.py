@@ -9,7 +9,7 @@ import re
 
 API_VERSION = "1.0.0"
 
-_VERSION = re.compile(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?$")
+_VERSION = re.compile(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?$", re.ASCII)
 _COMPARATOR = re.compile(r"^(\^|~|>=|<=|>|<|=)?\s*(\S+)$")
 
 
@@ -22,7 +22,10 @@ def _parse(text: str) -> tuple[tuple[int, int, int], int]:
     found = _VERSION.match(text.strip())
     if not found:
         raise RangeError(f"not a version: “{text}”")
-    parts = [int(p) for p in found.groups() if p is not None]
+    try:
+        parts = [int(p) for p in found.groups() if p is not None]
+    except ValueError as exc:
+        raise RangeError(f"not a version: “{text}”") from exc
     given = len(parts)
     while len(parts) < 3:
         parts.append(0)
