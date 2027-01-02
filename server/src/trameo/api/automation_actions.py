@@ -128,7 +128,8 @@ class PageActions:
         return doc
 
     def _page(self, context: Context, config: dict[str, Any]) -> UUID:
-        raw = config.get("page") or context.variables.get("trigger", {}).get("page_id")
+        trigger = context.variables.get("trigger")
+        raw = config.get("page") or (trigger.get("page_id") if isinstance(trigger, dict) else None)
         if not raw:
             raise StepError("No page: choose one, or use a trigger about a page.")
         return _uuid(raw, "page")
