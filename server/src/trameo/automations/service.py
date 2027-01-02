@@ -1940,15 +1940,19 @@ class _Progress:
         self.log.append(entry)
 
 
-def _actions(steps: list[Any]) -> Iterator[dict[str, Any]]:
+def _actions(steps: Any) -> Iterator[dict[str, Any]]:
     """The action steps of a definition, those of branches and error handlers included."""
+    if not isinstance(steps, list):
+        return
     for step in steps:
+        if not isinstance(step, dict):
+            continue
         if step.get("type") == "action":
             yield step
-            yield from _actions(step.get("catch", []))
+            yield from _actions(step.get("catch"))
         elif step.get("type") == "if":
-            yield from _actions(step.get("then", []))
-            yield from _actions(step.get("else", []))
+            yield from _actions(step.get("then"))
+            yield from _actions(step.get("else"))
 
 
 def _tag(trigger: dict[str, Any], steps: list[Any]) -> None:
