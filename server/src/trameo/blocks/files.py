@@ -20,7 +20,7 @@ _UNSAFE = re.compile(r'[\x00-\x20\x7f\\/:*?"<>|()\[\]#%]')
 
 
 def file_id(attrs: Mapping[str, Any] | None) -> UUID | None:
-    value = (attrs or {}).get(FILE_ATTR)
+    value = attrs.get(FILE_ATTR) if isinstance(attrs, Mapping) else None
     if not isinstance(value, str):
         return None
     try:
