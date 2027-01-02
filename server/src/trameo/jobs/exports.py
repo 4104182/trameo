@@ -261,10 +261,19 @@ class WorkspaceExporter:
             else page_properties(root, item.node.id, reader=reader)
         )
         for prop, value in carried:
-            if prop.type == "files" and value is not None:
+            if prop.type == "files" and isinstance(value, list):
                 for entry in value:
-                    if "fileId" in entry:
-                        names.setdefault(UUID(entry["fileId"]), set()).add(entry["name"])
+                    if not isinstance(entry, dict):
+                        continue
+                    raw_id = entry.get("fileId")
+                    name = entry.get("name")
+                    if not isinstance(raw_id, str) or not isinstance(name, str):
+                        continue
+                    try:
+                        file_id = UUID(raw_id)
+                    except ValueError:
+                        continue
+                    names.setdefault(file_id, set()).add(name)
         return names
 
     async def _add_files(
