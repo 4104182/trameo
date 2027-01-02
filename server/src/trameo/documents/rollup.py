@@ -1,3 +1,4 @@
+import math
 """Rollup columns (#417, ADR 0055), mirror of `packages/workspace/src/rollup.ts`.
 
 A rollup reads a column of the rows linked by a relation (or a reverse relation) of its
@@ -65,7 +66,11 @@ def _items(value: Any) -> list[Any]:
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
+    return (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and (not isinstance(value, float) or math.isfinite(value))
+    )
 
 
 def _item_key(item: Any) -> str:
