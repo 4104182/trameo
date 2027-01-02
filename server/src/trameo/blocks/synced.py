@@ -30,7 +30,7 @@ LoadSynced = Callable[[UUID], Awaitable[Node | None]]
 
 
 def sync_id(attrs: dict[str, Any] | None) -> UUID | None:
-    value = (attrs or {}).get(SYNC_ATTR)
+    value = attrs.get(SYNC_ATTR) if isinstance(attrs, dict) else None
     if not isinstance(value, str):
         return None
     try:
