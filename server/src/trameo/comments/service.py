@@ -38,7 +38,10 @@ _BATCH: Final = 5000
 
 
 def _time(ms: float) -> datetime:
-    return datetime.fromtimestamp(ms / 1000, tz=UTC)
+    try:
+        return datetime.fromtimestamp(ms / 1000, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return datetime.fromtimestamp(0, tz=UTC)
 
 
 def _account(value: str) -> UUID | None:
