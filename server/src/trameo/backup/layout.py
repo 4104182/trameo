@@ -19,6 +19,7 @@ that a restore does not "forget" the backups made since.
 
 import contextlib
 import json
+import math
 import os
 import re
 import time
@@ -210,7 +211,23 @@ class Layout:
             status = "running"
         else:
             status = "unverified"
-        size = int(manifest.get("dump_size") or 0) + int(manifest.get("copied_size") or 0)
+        dump_size = manifest.get("dump_size")
+        copied_size = manifest.get("copied_size")
+        size = (
+            int(dump_size)
+            if isinstance(dump_size, int | float)
+            and not isinstance(dump_size, bool)
+            and math.isfinite(dump_size)
+            and dump_size >= 0
+            else 0
+        ) + (
+            int(copied_size)
+            if isinstance(copied_size, int | float)
+            and not isinstance(copied_size, bool)
+            and math.isfinite(copied_size)
+            and copied_size >= 0
+            else 0
+        )
         created = manifest.get("created_at")
         if not isinstance(created, str):
             created = datetime.strptime(name[:18], NAME_FORMAT).replace(tzinfo=UTC).isoformat()
