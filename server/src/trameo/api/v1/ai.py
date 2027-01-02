@@ -2181,7 +2181,8 @@ _EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 def image_name(prompt: str, media_type: str) -> str:
     """The file name of a generated image: the start of its prompt."""
     words = " ".join(prompt.split())[:60].strip(" .") or "image"
-    return words + _EXTENSIONS.get(media_type, ".png")
+    kind = media_type.split(";", 1)[0].strip().lower()
+    return words + _EXTENSIONS.get(kind, ".png")
 
 
 @router.get("/ai/image", operation_id="aiImageStatus")
