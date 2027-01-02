@@ -127,7 +127,19 @@ def webhook_kind(
             return unseal(box, config.get(name), channel_id, WEBHOOK)
 
         url = opened("url")
-        headers = json.loads(opened("headers"), parse_constant=_reject_json_constant) if config.get("headers") else {}
+        try:
+            parsed_headers = (
+                json.loads(opened("headers"), parse_constant=_reject_json_constant)
+                if config.get("headers")
+                else {}
+            )
+        except ValueError as exc:
+            raise DeliveryError("webhook headers are invalid JSON") from exc
+        if not isinstance(parsed_headers, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in parsed_headers.items()
+        ):
+            raise DeliveryError("webhook headers must be a JSON object of strings")
+        headers = parsed_headers
         secret = opened("secret") if config.get("secret") else None
         body = payload(recipient, messages, digest, bool(config.get("title_only", False)))
         try:
