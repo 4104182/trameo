@@ -33,6 +33,7 @@ from trameo.comments import (
     whole,
 )
 from trameo.documents.models import Page
+from trameo.documents.properties import MAX_TIME_MS
 from trameo.identity import SessionUser
 
 router = APIRouter(prefix="/pages", tags=["comments"])
@@ -43,7 +44,9 @@ def _at(ms: float) -> datetime:
 
 
 def _time(ms: float | None) -> datetime | None:
-    return _at(ms) if ms is not None else None
+    if ms is None or isinstance(ms, bool) or not 0 <= ms <= MAX_TIME_MS:
+        return None
+    return _at(ms)
 
 
 class CommentOut(BaseModel):
