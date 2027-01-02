@@ -75,7 +75,10 @@ class ChannelSettingsError(ValueError):
 def summary(url: str) -> str:
     """What the member sees of a sealed URL: its scheme, and its host when it is a name
     (some services carry a token where the host would be)."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "…"
     host = parts.hostname or ""
     shown = host if "." in host and not parts.username and not parts.password else "…"
     return f"{parts.scheme}://{shown}"
