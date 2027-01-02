@@ -1,8 +1,11 @@
 """The reading list (#889, ADR 0060): save a web page, and connect a client that only saves."""
 
 import asyncio
+import os
+import stat
 import time
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Annotated, Any, Final, Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -183,11 +186,23 @@ async def _blocks(
     return [source_block(url), *blocks]
 
 
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 def _sizes(services: Services, files: dict[UUID, AttachmentInfo]) -> dict[str, tuple[int, int]]:
     found: dict[str, tuple[int, int]] = {}
     for file in files.values():
         try:
-            with services.files.storage.path(file.sha256).open("rb") as content:
+            with _open_regular_read(services.files.storage.path(file.sha256)) as content:
                 size = image_size(content.read(_HEADER))
         except OSError:
             continue
