@@ -117,4 +117,22 @@ group("tabs (#186)", () => {
     expect(parseTabs({ tabs: [{ id: 1 }], active: "x" })).toBeNull();
     expect(parseTabs(null)).toBeNull();
   });
+
+  it("drops empty and duplicate tab ids when parsing saved tabs", () => {
+    const parsed = parseTabs({
+      tabs: [
+        { id: "a", path: "/p/1" },
+        { id: "a", path: "/p/2" },
+        { id: "", path: "/p/empty" },
+        { id: "b", path: "/p/3" },
+      ],
+      active: "a",
+    });
+    expect(parsed?.tabs.map((t) => ({ id: t.id, path: t.path }))).toEqual([
+      { id: "a", path: "/p/1" },
+      { id: "b", path: "/p/3" },
+    ]);
+    expect(parsed ? closeTab(parsed, "a", "new").tabs.map((t) => t.id) : null).toEqual(["b"]);
+    expect(parseTabs({ tabs: [{ id: "", path: "/p/1" }], active: "" })).toBeNull();
+  });
 });

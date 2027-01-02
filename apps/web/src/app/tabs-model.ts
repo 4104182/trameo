@@ -183,13 +183,21 @@ export function parseTabs(raw: unknown): TabsState | null {
   if (!Array.isArray(tabs) || typeof active !== "string") return null;
   const strings = (value: unknown) =>
     Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  const seen = new Set<string>();
   const read: Tab[] = [];
   for (const item of tabs.slice(0, MAX_TABS)) {
     if (typeof item !== "object" || item === null) continue;
     const t = item as Record<string, unknown>;
-    if (typeof t.id !== "string" || typeof t.path !== "string" || !t.path.startsWith("/")) {
+    if (
+      typeof t.id !== "string" ||
+      t.id === "" ||
+      seen.has(t.id) ||
+      typeof t.path !== "string" ||
+      !t.path.startsWith("/")
+    ) {
       continue;
     }
+    seen.add(t.id);
     read.push({
       id: t.id,
       path: t.path,
