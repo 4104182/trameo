@@ -91,7 +91,7 @@ class ColumnOut(BaseModel):
 
 def _time(ms: float | None) -> datetime | None:
     # Written by devices: a date Python cannot hold is left out, not an error.
-    if ms is None or not 0 <= ms <= MAX_TIME_MS:
+    if ms is None or isinstance(ms, bool) or not 0 <= ms <= MAX_TIME_MS:
         return None
     return datetime.fromtimestamp(ms / 1000, tz=UTC)
 
