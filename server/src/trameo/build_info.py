@@ -65,11 +65,28 @@ def _reject_json_constant(token: str) -> None:
     raise ValueError(f"Non-finite JSON constant is not allowed: {token}")
 
 
+def _read_regular_text(path: Path, encoding: str = "utf-8") -> str:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        with os.fdopen(fd, "r", encoding=encoding) as handle:
+            fd = -1
+            return handle.read()
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 def _from_file(path: Path) -> BuildInfo | None:
     try:
-        data = json.loads(path.read_text(), parse_constant=_reject_json_constant)
+        data = json.loads(_read_regular_text(path, "utf-8"), parse_constant=_reject_json_constant)
     except OSError, ValueError:
         logger.warning("build information unreadable in %s", path)
+        return None
+    if not isinstance(data, dict):
+        logger.warning("build information unreadable in %s: expected JSON object", path)
         return None
     return BuildInfo(
         commit=str(data.get("commit", ""))[:12],
