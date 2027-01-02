@@ -17,6 +17,7 @@ API range, wheels against this Python and platform, entry points, client imports
 import base64
 import binascii
 import hashlib
+import os
 import io
 import json
 
@@ -78,9 +79,21 @@ class Package:
     warnings: tuple[str, ...] = field(default=())
 
 
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
+    with _open_regular_read(path) as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
