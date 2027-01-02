@@ -756,7 +756,9 @@ def _affine_snapshots(archive: Archive, plan: Plan, max_file: int | None) -> Non
         raw_title = meta.get("title")
         title = raw_title if isinstance(raw_title, str) else ""
         if not title.strip():
-            title = affine._plain((data["blocks"].get("props") or {}).get("title"))
+            raw_props = data["blocks"].get("props")
+            props = raw_props if isinstance(raw_props, dict) else {}
+            title = affine._plain(props.get("title"))
         item = PlannedItem(uuid.uuid4(), "page", (title.strip() or tr("Untitled"))[:500])
         item.created_ms = _timestamp(meta.get("createDate"))
         if meta.get("tags"):
