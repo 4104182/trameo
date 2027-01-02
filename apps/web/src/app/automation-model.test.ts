@@ -67,6 +67,17 @@ describe("automation steps", () => {
       "date",
       "time",
     ]);
+    expect(variablesFor(steps, ["missing", "then"], 0, outputs)).toEqual([
+      "trigger.page_id",
+      "date",
+      "time",
+    ]);
+    expect(variablesFor(steps, ["check", "then", "missing", "then"], 1, outputs)).toEqual([
+      "trigger.page_id",
+      "steps.create.page_id",
+      "date",
+      "time",
+    ]);
   });
 
   it("shows conditions as a group when it can", () => {

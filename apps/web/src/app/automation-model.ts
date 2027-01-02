@@ -177,9 +177,12 @@ export function variablesFor(
     const id = path[i] as string;
     const branch = path[i + 1] as Branch;
     const at = list.findIndex((s) => s.id === id);
+    if (at < 0) {
+      list = [];
+      break;
+    }
     add(list, at);
-    const step = list[at];
-    if (step === undefined) break;
+    const step = list[at] as Step;
     inCatch = branch === "catch";
     list = childList(step, branch);
   }
