@@ -131,7 +131,10 @@ def _date_text(value: str) -> str:
 
 
 def _number_text(value: float) -> str:
-    if not math.isfinite(value):
+    try:
+        if not math.isfinite(value):
+            return ""
+    except OverflowError:
         return ""
     if float(value).is_integer() and abs(value) < 2**53:
         return str(int(value))
