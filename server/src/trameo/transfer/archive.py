@@ -14,8 +14,10 @@ spooled to an anonymous temporary file next to the archive, never held in memory
 import bz2
 import io
 import lzma
+import os
 import posixpath
 import re
+import stat
 import tarfile
 import tempfile
 import unicodedata
@@ -304,6 +306,19 @@ class _Tar:
         return extracted
 
 
+def _open_regular_read(path: Path) -> tuple[IO[bytes], int]:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb"), st.st_size
+    except Exception:
+        os.close(fd)
+        raise
+
+
 class Archive:
     """The files of an archive, by path. Empty folders are not in it."""
 
@@ -311,9 +326,9 @@ class Archive:
         self._files: list[IO[bytes]] = []
         self._spool_dir = path.parent
         self.entries: dict[str, Entry] = {}
-        self._budget = min(MAX_TOTAL, MAX_RATIO * (archive_size or path.stat().st_size))
+        handle, actual_size = _open_regular_read(path)
+        self._budget = min(MAX_TOTAL, MAX_RATIO * (archive_size or actual_size))
         self._total = 0
-        handle = path.open("rb")
         self._files.append(handle)
         try:
             self._add(handle, prefix="")
