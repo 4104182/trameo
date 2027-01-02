@@ -110,9 +110,14 @@ def fill_text(text: str, variables: Mapping[str, str]) -> str:
 
 
 def _plain(node: Node) -> str:
+    if not isinstance(node, dict):
+        return ""
     if node.get("type") == "text":
         return str(node.get("text", ""))
-    return "".join(_plain(child) for child in node.get("content", []))
+    content = node.get("content")
+    if not isinstance(content, list):
+        return ""
+    return "".join(_plain(child) for child in content)
 
 
 # Characters the variables may add to a template: those after that stay as written. Same
