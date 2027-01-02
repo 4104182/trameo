@@ -57,14 +57,15 @@ export function parse(path: string): Route {
   if (invitation?.[1]) return { kind: "invitation", token: invitation[1] };
   const graph = GRAPH_PATH.exec(pathname);
   if (graph) return { kind: "graph", centre: graph[1] ?? null };
-  if (pathname === "/oauth/authorize") return { kind: "oauth" };
-  if (pathname === "/connect") return { kind: "connect" };
-  if (pathname === TRASH_PATH) return { kind: "trash" };
-  if (pathname === "/scratchpad") return { kind: "scratchpad" };
-  if (pathname === READING_PATH) return { kind: "reading", read: false };
-  if (pathname === READ_PATH) return { kind: "reading", read: true };
-  if (pathname === PROPERTIES_PATH) return { kind: "properties" };
-  if (pathname === TEMPLATES_PATH) return { kind: "templates" };
+  const exact = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  if (exact === "/oauth/authorize") return { kind: "oauth" };
+  if (exact === "/connect") return { kind: "connect" };
+  if (exact === TRASH_PATH) return { kind: "trash" };
+  if (exact === "/scratchpad") return { kind: "scratchpad" };
+  if (exact === READING_PATH) return { kind: "reading", read: false };
+  if (exact === READ_PATH) return { kind: "reading", read: true };
+  if (exact === PROPERTIES_PATH) return { kind: "properties" };
+  if (exact === TEMPLATES_PATH) return { kind: "templates" };
   return { kind: "home" };
 }
 

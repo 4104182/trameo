@@ -32,4 +32,19 @@ describe("navigation", () => {
     expect(currentPath(`/p/${ID}`)).toBe(`/p/${ID}`);
     expect(parse("/corbeilles")).toEqual({ kind: "home" });
   });
+
+  it("opens fixed and former paths with a trailing slash", () => {
+    expect(parse("/corbeille/")).toEqual({ kind: "trash" });
+    expect(parse("/proprietes/")).toEqual({ kind: "properties" });
+    expect(parse("/modeles/")).toEqual({ kind: "templates" });
+    expect(parse("/trash/")).toEqual({ kind: "trash" });
+    expect(parse("/properties/")).toEqual({ kind: "properties" });
+    expect(parse("/templates/")).toEqual({ kind: "templates" });
+    expect(parse("/reading-list/")).toEqual({ kind: "reading", read: false });
+    expect(parse("/reading-list/read/")).toEqual({ kind: "reading", read: true });
+    expect(parse("/scratchpad/")).toEqual({ kind: "scratchpad" });
+    expect(parse("/connect/")).toEqual({ kind: "connect" });
+    expect(parse("/oauth/authorize/")).toEqual({ kind: "oauth" });
+    expect(parse("/trash//")).toEqual({ kind: "home" });
+  });
 });
