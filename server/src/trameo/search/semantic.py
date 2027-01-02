@@ -5,6 +5,7 @@ The text comes from `page_search` (ADR 0021). The embeddings are computed elsewh
 `worker`, with an AI key): this module stores and searches them, and knows no provider.
 """
 
+import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -111,7 +112,15 @@ def model_tag(key_id: object, model: str) -> str:
 
 
 def vector_literal(vector: Sequence[float]) -> str:
-    return "[" + ",".join(repr(float(v)) for v in vector) + "]"
+    if not vector:
+        raise ValueError("embedding vector must not be empty")
+    values: list[str] = []
+    for raw in vector:
+        value = float(raw)
+        if not math.isfinite(value):
+            raise ValueError("embedding vector must contain only finite numbers")
+        values.append(repr(value))
+    return "[" + ",".join(values) + "]"
 
 
 @dataclass(frozen=True, slots=True)
