@@ -75,7 +75,10 @@ def parse_header_lines(text: str) -> dict[str, str]:
 
 def check_url(url: str) -> str:
     url = url.strip()
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError as exc:
+        raise ValueError("invalid_url") from exc
     if len(url) > MAX_URL or parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("invalid_url")
     if parts.username or parts.password:
