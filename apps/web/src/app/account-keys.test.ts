@@ -23,4 +23,29 @@ describe("keysOfPreviousAccount", () => {
       FORMATS_KEY,
     ]);
   });
+
+  it("erases previous accounts whose id contains the current id", () => {
+    const keys = [
+      "trameo.theme",
+      "trameo.user",
+      MODULES_KEY,
+      "trameo.generation.alice",
+      "trameo.generation.alice2",
+      "trameo.tabs.malice",
+      "trameo.workspaces.alice-old",
+      FORMATS_KEY,
+    ];
+    expect(keysOfPreviousAccount(keys, "alice", "trameo.user")).toEqual([
+      "trameo.generation.alice2",
+      "trameo.tabs.malice",
+      "trameo.workspaces.alice-old",
+      FORMATS_KEY,
+    ]);
+  });
+
+  it("erases previous account keys when current id is empty", () => {
+    expect(
+      keysOfPreviousAccount(["trameo.theme", "trameo.generation.old-id"], "", "trameo.user"),
+    ).toEqual(["trameo.generation.old-id"]);
+  });
 });

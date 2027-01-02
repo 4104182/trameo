@@ -26,6 +26,6 @@ export function keysOfPreviousAccount(
       key !== "trameo.theme" &&
       key !== userKey &&
       key !== MODULES_KEY &&
-      !key.includes(current),
+      !(current !== "" && key.endsWith(`.${current}`)),
   );
 }
