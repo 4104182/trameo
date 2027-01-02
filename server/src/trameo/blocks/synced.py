@@ -30,7 +30,9 @@ LoadSynced = Callable[[UUID], Awaitable[Node | None]]
 
 
 def sync_id(attrs: dict[str, Any] | None) -> UUID | None:
-    value = (attrs or {}).get(SYNC_ATTR)
+    if not isinstance(attrs, dict):
+        return None
+    value = attrs.get(SYNC_ATTR)
     if not isinstance(value, str):
         return None
     try:
@@ -47,12 +49,16 @@ def collect_synced_ids(node: Node) -> list[UUID]:
     stack = [node]
     while stack:
         current = stack.pop()
+        if not isinstance(current, dict):
+            continue
         if current.get("type") == SYNCED_BLOCK:
             found_id = sync_id(current.get("attrs"))
             if found_id is not None and found_id not in found:
                 found.append(found_id)
             continue
-        stack.extend(reversed(current.get("content") or []))
+        content = current.get("content")
+        if isinstance(content, list):
+            stack.extend(reversed(content))
     return found
 
 
@@ -62,13 +68,19 @@ def node_weight(node: Node) -> tuple[int, int]:
     stack = [node]
     while stack:
         current = stack.pop()
+        if not isinstance(current, dict):
+            continue
         nodes += 1
-        chars += len(current.get("text") or "")
+        raw_text = current.get("text")
+        if isinstance(raw_text, str):
+            chars += len(raw_text)
         if attrs := current.get("attrs"):
             chars += len(str(attrs))
         if marks := current.get("marks"):
             chars += len(str(marks))
-        stack.extend(current.get("content") or [])
+        content = current.get("content")
+        if isinstance(content, list):
+            stack.extend(content)
     return nodes, chars
 
 
@@ -91,6 +103,8 @@ async def expand_synced(node: Node, load: LoadSynced) -> Node:
 
     async def walk(current: Node, inside: tuple[UUID, ...], level: int) -> Node:
         nonlocal nodes, chars
+        if not isinstance(current, dict):
+            return current
         if level >= MAX_LEVELS:
             return {k: v for k, v in current.items() if k != "content"}
         if current.get("type") == SYNCED_BLOCK:
@@ -107,15 +121,16 @@ async def expand_synced(node: Node, load: LoadSynced) -> Node:
                 weights[found_id] = node_weight(doc)
             nodes += weights[found_id][0]
             chars += weights[found_id][1]
+            doc_content = doc.get("content") if isinstance(doc, dict) else None
             children = [
                 await walk(child, (*inside, found_id), level + 1)
-                for child in doc.get("content") or []
+                for child in (doc_content if isinstance(doc_content, list) else [])
             ]
             if children:
                 out["content"] = children
             return out
         children_in = current.get("content")
-        if not children_in:
+        if not isinstance(children_in, list) or not children_in:
             return current
         return {
             **current,
