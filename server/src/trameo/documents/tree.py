@@ -181,9 +181,11 @@ def _text(value: str) -> str:
 
 def _instant(value: object) -> float | None:
     """An instant in milliseconds, brought back into those a date can hold."""
-    if not isinstance(value, int | float):
+    if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return min(max(float(value), 0.0), MAX_INSTANT) if value == value else 0.0
+    if value != value:
+        return 0.0
+    return float(min(max(value, 0.0), MAX_INSTANT))
 
 
 def clean_tag_name(name: str) -> str:
