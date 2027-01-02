@@ -4,5 +4,6 @@ export const MAX_WIDTH = 480;
 export const DEFAULT_WIDTH = 256;
 
 export function clampWidth(width: number): number {
+  if (!Number.isFinite(width)) return DEFAULT_WIDTH;
   return Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width)));
 }
