@@ -60,5 +60,8 @@ describe("page cover", () => {
     // Without a cover, moving does nothing.
     setCoverPosition(doc, id, 10);
     expect(readTree(doc).get(id)?.cover).toBeNull();
+    expect(() =>
+      setCover(doc, id, { fileId: "not-an-id", name: "a.png", url: null, position: 50 }),
+    ).toThrow(/cover without a file/);
   });
 });
