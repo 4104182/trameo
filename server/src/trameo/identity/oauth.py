@@ -128,7 +128,10 @@ def redirect_host(uri: str) -> str:
     the administrator's list; for a private-use scheme, the scheme and a colon, whatever
     follows it: the application that owns the scheme is the one that receives the code
     (#669), and `claude.ai:` is never taken for the host `claude.ai` (#724)."""
-    parts = urlsplit(uri)
+    try:
+        parts = urlsplit(uri)
+    except ValueError:
+        return ""
     scheme = parts.scheme.lower()
     if scheme in ("http", "https"):
         return (parts.hostname or scheme).lower()
