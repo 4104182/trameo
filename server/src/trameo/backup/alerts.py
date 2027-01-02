@@ -34,7 +34,7 @@ class AlertConfig:
         out = []
         if self.webhook_url:
             out.append("webhook")
-        if self.email and self.smtp_host:
+        if self.email and self.smtp_host and self.smtp_host.strip():
             out.append("email")
         return out
 
@@ -58,17 +58,17 @@ class Notifier:
                 sent.append("webhook")
             except httpx.HTTPError as exc:
                 logger.error("webhook alert failed: %s", exc)
-        if self.config.email and self.config.smtp_host:
+        if self.config.email and self.config.smtp_host and self.config.smtp_host.strip():
             try:
-                await asyncio.to_thread(self._mail, title, message)
-                sent.append("email")
+                if await asyncio.to_thread(self._mail, title, message):
+                    sent.append("email")
             except (OSError, smtplib.SMTPException) as exc:
                 logger.error("email alert failed: %s", exc)
         if not self.config.channels:
             logger.warning("alert without a configured channel: %s — %s", title, message)
         return sent
 
-    def _mail(self, title: str, message: str) -> None:
+    def _mail(self, title: str, message: str) -> bool:
         config = self.config
         smtp = smtp_config(
             config.smtp_host,
@@ -79,5 +79,6 @@ class Notifier:
             config.smtp_security,
         )
         if smtp is None or not config.email:
-            return
+            return False
         send(smtp, config.email, f"[Trameo] {title}", message)
+        return True
