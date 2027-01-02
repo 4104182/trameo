@@ -39,7 +39,9 @@ const cacheKey = (pageId: string, blockId: string) => `trameo.button:${pageId}:$
 
 function remembered(pageId: string, blockId: string): Known | null {
   try {
-    return JSON.parse(localStorage.getItem(cacheKey(pageId, blockId)) ?? "null") as Known | null;
+    const parsed: unknown = JSON.parse(localStorage.getItem(cacheKey(pageId, blockId)) ?? "null");
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    return parsed as Known;
   } catch {
     return null;
   }

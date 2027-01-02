@@ -15,7 +15,9 @@ function read(account: string): Map<string, string> {
     const stored: unknown = JSON.parse(localStorage.getItem(PREFIX + account) ?? "[]");
     const entries: [string, unknown][] = Array.isArray(stored)
       ? stored.map((id) => [id, ""])
-      : Object.entries(stored ?? {});
+      : typeof stored === "object" && stored !== null
+        ? Object.entries(stored)
+        : [];
     return new Map(
       entries.filter(
         (entry): entry is [string, string] =>
