@@ -106,7 +106,8 @@ class PageTriggers:
         source = await self._source(update)
         dispatch = self.services.automations.dispatch
 
-        for raw_id, fields in (update.changes.get("created") or {}).items():
+        created = update.changes.get("created")
+        for raw_id, fields in (created.items() if isinstance(created, dict) else ()):
             page_id = UUID(raw_id)
             node = nodes.get(page_id)
             if fields.get("template") is True or (node is not None and node.template):
@@ -126,7 +127,8 @@ class PageTriggers:
                 key=f"{update.id}:{raw_id}",
             )
 
-        for raw_id, values in (update.changes.get("props") or {}).items():
+        props = update.changes.get("props")
+        for raw_id, values in (props.items() if isinstance(props, dict) else ()):
             page_id = UUID(raw_id)
             node = nodes.get(page_id)
             if node is not None and node.template:
