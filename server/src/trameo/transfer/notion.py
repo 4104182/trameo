@@ -592,14 +592,21 @@ class NotionClient:
         size = 0
         try:
             for _hop in range(MAX_FILE_REDIRECTS + 1):
-                if urlsplit(url).scheme != "https":
+                try:
+                    scheme = urlsplit(url).scheme
+                except ValueError as exc:
+                    raise _Missing(url) from exc
+                if scheme != "https":
                     raise _Missing(url)
                 async with self._files.stream("GET", url) as response:
                     if response.is_redirect:
                         location = response.headers.get("location")
                         if not location:
                             raise _Missing(url)
-                        url = urljoin(url, location)
+                        try:
+                            url = urljoin(url, location)
+                        except ValueError as exc:
+                            raise _Missing(url) from exc
                         continue
                     if response.status_code != 200:
                         raise _Missing(url)
