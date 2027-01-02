@@ -351,11 +351,13 @@ def _watched_connection(
     if left <= 0:
         raise TimeoutError("the service takes too long")
     # urllib3 gives a number, None or its own mark for the default.
-    timeout = (
-        min(timeout, left)
-        if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and math.isfinite(timeout)
-        else min(left, 30.0)
-    )
+    if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout > 0:
+        try:
+            timeout = min(timeout, left) if math.isfinite(timeout) else min(left, 30.0)
+        except OverflowError:
+            timeout = min(left, 30.0)
+    else:
+        timeout = min(left, 30.0)
     connection = _original_create_connection(address, timeout, *args, **kwargs)
     guard.watch(connection)
     return connection
