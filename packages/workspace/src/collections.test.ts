@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
+  matchesRule,
   addTag,
   addToCollection,
   type CollectionRecord,
@@ -110,5 +111,46 @@ describe("collections (ADR 0020)", () => {
     addToCollection(other, id, notes);
     Y.applyUpdate(doc, Y.encodeStateAsUpdate(other));
     expect(pages(get(id))).toEqual(["Plan", "Notes"]);
+  });
+
+  it("treats non-finite or out-of-range createdAt as empty in matchesRule", () => {
+    const { doc } = setup();
+    const props = readProperties(doc);
+    const tags = readTags(doc);
+    const makePage = (createdAt: number) => ({
+      id: "p1",
+      kind: "page" as const,
+      title: "Test",
+      icon: null,
+      cover: null,
+      description: "",
+      width: null,
+      aliases: [],
+      tags: [],
+      parent: null,
+      order: "",
+      isTemplate: false,
+      templateParent: null,
+      defaultTemplate: null,
+      contentTemplate: null,
+      trashedAt: null,
+      createdAt,
+      createdBy: null,
+      editedAt: null,
+      editedBy: null,
+      props: {},
+    });
+    expect(
+      matchesRule({ property: CREATED_COLUMN, op: "after", value: "2026-01-01" }, makePage(Number.POSITIVE_INFINITY), props, tags),
+    ).toBe(false);
+    expect(
+      matchesRule({ property: CREATED_COLUMN, op: "after", value: "2026-01-01" }, makePage(1e16), props, tags),
+    ).toBe(false);
+    expect(
+      matchesRule({ property: CREATED_COLUMN, op: "empty" }, makePage(Number.NaN), props, tags),
+    ).toBe(true);
+    expect(
+      matchesRule({ property: CREATED_COLUMN, op: "after", value: "2026-01-01" }, makePage(Date.UTC(2026, 5, 15, 12, 0)), props, tags),
+    ).toBe(true);
   });
 });

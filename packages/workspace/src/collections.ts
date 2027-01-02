@@ -21,6 +21,7 @@ import { appendKey } from "./order.ts";
 import type { PropertyRecord, PropertySnapshot, PropertyValue } from "./properties.ts";
 import { META, PAGE_ID_PATTERN, type PageRecord, SCHEMA_VERSION } from "./schema.ts";
 import type { TagSnapshot } from "./tags.ts";
+import { timeOf } from "./time.ts";
 import type { TreeSnapshot } from "./tree.ts";
 import {
   compareValues,
@@ -232,7 +233,8 @@ export function matchesRule(
     return matchesFilter(rule, page.title.trim() || undefined, undefined);
   }
   if (rule.property === CREATED_COLUMN) {
-    return matchesFilter(rule, { start: day(page.createdAt) }, DATE_PROPERTY);
+    const at = timeOf(page.createdAt);
+    return matchesFilter(rule, at === null ? undefined : { start: day(at) }, DATE_PROPERTY);
   }
   if (rule.property === TAGS_COLUMN) {
     const ids = tags.resolve(page.tags).map((t) => t.id);
