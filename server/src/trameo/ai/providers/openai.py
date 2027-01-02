@@ -139,10 +139,11 @@ async def chat(
             if isinstance(text, str) and text:
                 written.append(text)
                 yield Delta(text)
-            for call in (delta or {}).get("tool_calls") or []:
+            for call in (delta.get("tool_calls") if isinstance(delta, dict) else None) or []:
                 if not isinstance(call, dict):
                     continue
-                function = call.get("function") or {}
+                raw_fn = call.get("function")
+                function = raw_fn if isinstance(raw_fn, dict) else {}
                 arguments = function.get("arguments")
                 used.add(
                     int_of(call.get("index")),
