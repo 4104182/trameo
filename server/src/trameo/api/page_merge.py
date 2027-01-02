@@ -87,7 +87,7 @@ def _merged_tree(root: Doc[Any], kept_id: UUID, other_id: UUID, ids: dict[str, s
     # would otherwise end up under itself.
     above = parents.get(kept_id)
     while above is not None and above != other_id:
-        above = parents[above]
+        above = parents.get(above)
     strictness = {"all": 0, "local": 1, "off": 2}
     stricter = levels.get(other_id, "all")
     before = root.get_state()
@@ -98,7 +98,7 @@ def _merged_tree(root: Doc[Any], kept_id: UUID, other_id: UUID, ids: dict[str, s
         ):
             kept_entry[AI_ACCESS] = stricter
         if isinstance(kept_entry, Map) and above == other_id:
-            place = parents[other_id]
+            place = parents.get(other_id)
             kept_entry["parent"] = str(place) if place is not None else None
             # What it had from the pages it leaves, it keeps as its own.
             had = max(stricter, levels.get(kept_id, "all"), key=lambda v: strictness.get(v, 0))
