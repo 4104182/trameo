@@ -48,6 +48,8 @@ export function parseHeaders(text: string): Record<string, string> | null {
     if (colon <= 0) return null;
     const name = line.slice(0, colon).trim();
     if (!/^[\w-]+$/.test(name)) return null;
+    const lower = name.toLowerCase();
+    if (lower === "__proto__" || lower === "constructor" || lower === "prototype") return null;
     out[name] = line.slice(colon + 1).trim();
   }
   return out;
