@@ -106,10 +106,11 @@ def webhook_kind(
         return out
 
     def describe(config: Mapping[str, Any]) -> dict[str, Any]:
+        raw_names = config.get("header_names")
         return {
             "summary": config.get("summary", ""),
             "title_only": bool(config.get("title_only", False)),
-            "header_names": list(config.get("header_names") or []),
+            "header_names": list(raw_names) if isinstance(raw_names, list) else [],
             "signed": bool(config.get("secret")),
         }
 
