@@ -85,7 +85,10 @@ def check(url: str) -> str:
     url = url.strip()
     if not url or len(url) > MAX_URL:
         raise ChannelSettingsError("invalid_url")
-    scheme = urlsplit(url).scheme.lower()
+    try:
+        scheme = urlsplit(url).scheme.lower()
+    except ValueError as exc:
+        raise ChannelSettingsError("invalid_url") from exc
     if scheme not in SCHEMES:
         raise ChannelSettingsError("unsupported_service")
     if _one_service(url) is None:
