@@ -233,7 +233,7 @@ def _pkce_ok(verifier: str, challenge: str) -> bool:
         return False
     digest = hashlib.sha256(verifier.encode()).digest()
     expected = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-    return secrets.compare_digest(expected, challenge)
+    return secrets.compare_digest(expected.encode("ascii"), challenge.encode("utf-8"))
 
 
 def normalize_client_name(name: object) -> str:
