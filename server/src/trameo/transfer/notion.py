@@ -1995,7 +1995,11 @@ def planned_property(
         text = _plain(value).strip()
         return PlannedValue(name, "text", text) if text else None
     if kind == "number":
-        return PlannedValue(name, "number", value) if isinstance(value, int | float) else None
+        return (
+            PlannedValue(name, "number", value)
+            if isinstance(value, int | float) and not isinstance(value, bool)
+            else None
+        )
     if kind == "checkbox":
         return PlannedValue(name, "checkbox", bool(value))
     if kind in ("url", "email"):
@@ -2022,7 +2026,8 @@ def planned_property(
             if isinstance(item.get("trameo_file"), dict):
                 items.append(item["trameo_file"])
             elif item.get("type") == "external":
-                url = (item.get("external") or {}).get("url")
+                external = item.get("external")
+                url = external.get("url") if isinstance(external, dict) else None
                 if isinstance(url, str) and url:
                     items.append({"url": url, "name": label or url})
         return PlannedValue(name, "files", items) if items else None
@@ -2031,7 +2036,11 @@ def planned_property(
         found = [p for p in people if p is not None]
         return PlannedValue(name, "person", found) if found else None
     if kind == "relation":
-        titles = [relation_title(_id((ref or {}).get("id")) or "") for ref in value or []]
+        titles = [
+            relation_title(_id(ref.get("id")) or "")
+            for ref in (value if isinstance(value, list) else [])
+            if isinstance(ref, dict)
+        ]
         text = ", ".join(t for t in titles if t)
         return PlannedValue(name, "text", text) if text else None
     if kind in ("formula", "rollup") and isinstance(value, dict):
@@ -2039,7 +2048,7 @@ def planned_property(
         result = value.get(inner) if isinstance(inner, str) else None
         if inner == "string" and isinstance(result, str) and result.strip():
             return PlannedValue(name, "text", result)
-        if inner == "number" and isinstance(result, int | float):
+        if inner == "number" and isinstance(result, int | float) and not isinstance(result, bool):
             return PlannedValue(name, "number", result)
         if inner == "boolean" and isinstance(result, bool):
             return PlannedValue(name, "checkbox", result)
