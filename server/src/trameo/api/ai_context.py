@@ -146,6 +146,9 @@ async def question(
             output_tokens=embedded.usage.output_tokens,
             estimated=embedded.usage.estimated,
         )
+    if not embedded.vectors:
+        logger.warning("semantic search: embedding provider returned no vector for %s", tag)
+        return Query(tag, None, text)
     vector = embedded.vectors[0]
     _remember((tag, text), vector)
     return Query(tag, vector, text)
