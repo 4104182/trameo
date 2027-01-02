@@ -64,12 +64,13 @@ def _parse(raw: bytes, content_type: str) -> Any:
     """JSON (also without its content type), a form, or else the text."""
     if not raw.strip():
         return {}
-    if "application/x-www-form-urlencoded" in content_type:
+    media_type = content_type.lower()
+    if "application/x-www-form-urlencoded" in media_type:
         return dict(parse_qsl(raw.decode("utf-8", errors="replace"), keep_blank_values=True))
     try:
         return json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as exc:
-        if "json" in content_type:
+        if "json" in media_type:
             raise ApiError(
                 status.HTTP_400_BAD_REQUEST, "hook_invalid_body", "The body is not valid JSON"
             ) from exc
