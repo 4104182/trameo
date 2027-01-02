@@ -70,14 +70,21 @@ def _reverse_props(db: Doc[Any]) -> list[PropertyDef]:
     ]
 
 
+def _source_uuid(prop: PropertyDef) -> UUID | None:
+    try:
+        return UUID(str(prop.source))
+    except ValueError:
+        return None
+
+
 def reverse_sources(root: Doc[Any], db: Doc[Any]) -> list[UUID]:
     """Source databases whose documents the reverse columns of `db` need: only databases
     of the tree of `root` outside the trash, each once, in column order."""
     live = live_databases(root)
     out: list[UUID] = []
     for prop in _reverse_props(db):
-        source = UUID(str(prop.source))
-        if source in live and source not in out:
+        source = _source_uuid(prop)
+        if source is not None and source in live and source not in out:
             out.append(source)
     return out
 
@@ -95,7 +102,9 @@ def reverse_columns(
     valid: list[tuple[PropertyDef, UUID, PropertyDef]] = []
     columns: dict[UUID, dict[str, PropertyDef]] = {}
     for prop in _reverse_props(db):
-        source = UUID(str(prop.source))
+        source = _source_uuid(prop)
+        if source is None:
+            continue
         doc = sources.get(source)
         if source not in live or doc is None:
             continue
