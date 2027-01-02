@@ -134,7 +134,7 @@ async def _receive(request: Request, services: Services, user_id: UUID) -> Path:
     the disk space kept free and the account's quota (#290)."""
     limit = services.settings.max_import_bytes
     length = request.headers.get("content-length")
-    declared = int(length) if length is not None and length.isdigit() else None
+    declared = int(length) if length is not None and length.isascii() and length.isdigit() else None
     if declared is not None and declared > limit:
         raise ApiError(status.HTTP_413_CONTENT_TOO_LARGE, "archive_too_large", "Archive too large")
     folder = services.settings.imports_dir
@@ -154,7 +154,7 @@ async def _receive(request: Request, services: Services, user_id: UUID) -> Path:
                 out.write(chunk)
         if size == 0:
             sent = request.headers.get(UPLOAD_SIZE_HEADER, "")
-            if sent.isdigit() and int(sent) > 0:
+            if sent.isascii() and sent.isdigit() and int(sent) > 0:
                 # The client sent bytes that never arrived: a client that drops request
                 # bodies (#321), not an empty file.
                 raise ApiError(
