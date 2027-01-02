@@ -133,16 +133,22 @@ async def chat(
         if isinstance(counts, dict):
             usage.input_tokens = int_of(counts.get("prompt_tokens"))
             usage.output_tokens = int_of(counts.get("completion_tokens"))
-        for choice in payload.get("choices") or []:
+        choices = payload.get("choices")
+        for choice in choices if isinstance(choices, list) else []:
             delta = choice.get("delta") if isinstance(choice, dict) else None
-            text = delta.get("content") if isinstance(delta, dict) else None
+            if not isinstance(delta, dict):
+                continue
+            text = delta.get("content")
             if isinstance(text, str) and text:
                 written.append(text)
                 yield Delta(text)
-            for call in (delta or {}).get("tool_calls") or []:
+            tool_calls = delta.get("tool_calls")
+            for call in tool_calls if isinstance(tool_calls, list) else []:
                 if not isinstance(call, dict):
                     continue
-                function = call.get("function") or {}
+                function = call.get("function")
+                if not isinstance(function, dict):
+                    continue
                 arguments = function.get("arguments")
                 used.add(
                     int_of(call.get("index")),
