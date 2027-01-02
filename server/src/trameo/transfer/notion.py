@@ -33,6 +33,7 @@ import unicodedata
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field, replace
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -206,9 +207,13 @@ def _timestamp(value: Any) -> float | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000
-    except ValueError:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=UTC)
+        ms = moment.timestamp() * 1000
+    except (ValueError, OverflowError, OSError):
         return None
+    return ms if math.isfinite(ms) else None
 
 
 # Trameo's set of native icons: the same names as `NATIVE_ICONS` in
