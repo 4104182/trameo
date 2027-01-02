@@ -702,11 +702,26 @@ class Snapshot:
             day = affine_day(value)
             return [text_node(day, [])] if day else []
         if kind in ("select", "multi-select"):
+            raw_options = _dict(column.get("data")).get("options")
             options = {
-                o.get("id"): o.get("value") for o in _dict(column.get("data")).get("options", [])
+                o.get("id"): o.get("value")
+                for o in (raw_options if isinstance(raw_options, list) else ())
+                if isinstance(o, dict) and isinstance(o.get("id"), str | int | float | bool)
             }
             chosen = value if isinstance(value, list) else [value]
-            return [text_node(", ".join(str(options.get(v, v)) for v in chosen), [])]
+            return [
+                text_node(
+                    ", ".join(
+                        str(
+                            options.get(v, v)
+                            if isinstance(v, str | int | float | bool)
+                            else v
+                        )
+                        for v in chosen
+                    ),
+                    [],
+                )
+            ]
         if kind == "checkbox":
             return [text_node("☑" if value else "☐", [])]
         if isinstance(value, dict) and "delta" in value:
