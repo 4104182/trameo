@@ -513,7 +513,7 @@ def parse_manifest(raw: bytes) -> Manifest:
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise ArchiveError("This is not a Trameo archive", code="trameo_archive_invalid")
     version = data.get("version")
-    if not isinstance(version, int):
+    if isinstance(version, bool) or not isinstance(version, int):
         raise _bad()
     if version > VERSION:
         raise ArchiveError(
