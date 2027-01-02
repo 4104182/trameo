@@ -25,8 +25,16 @@ const RETRY_MS = 30_000;
 
 function pending(): Pending[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(raw) ? raw : [];
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (item): item is Pending =>
+        typeof item === "object" &&
+        item !== null &&
+        !Array.isArray(item) &&
+        typeof (item as Record<string, unknown>).pageId === "string" &&
+        typeof (item as Record<string, unknown>).blockId === "string",
+    );
   } catch {
     return [];
   }

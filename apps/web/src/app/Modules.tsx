@@ -284,6 +284,9 @@ function Install({ onInstalled }: { onInstalled: () => void }) {
       );
       const body: unknown = sent.text ? JSON.parse(sent.text) : null;
       if (sent.status >= 400) throw new ShownError(errorMessage(body));
+      if (typeof body !== "object" || body === null || Array.isArray(body)) {
+        throw new ShownError(t("An error occurred."));
+      }
       setInspection(body as Inspection);
     } catch (e) {
       setError(shownMessage(e, t("An error occurred.")));
