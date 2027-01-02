@@ -162,7 +162,10 @@ class ExtensionService:
 
     async def download(self, url: str) -> Path:
         """A package given by its address: HTTPS only, through the address guard."""
-        parts = urlsplit(url.strip())
+        try:
+            parts = urlsplit(url.strip())
+        except ValueError as exc:
+            raise ExtensionError("bad_url", "give an https:// address") from exc
         if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
             raise ExtensionError("bad_url", "give an https:// address")
         limit = self.max_mb * 1024 * 1024
