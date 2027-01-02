@@ -21,4 +21,15 @@ describe("calendar days", () => {
       end: "2026-12-12",
     });
   });
+
+  it("handles ISO timestamps that already include seconds or milliseconds", () => {
+    expect(daysOf({ start: "2026-12-08T10:30:00Z" })).toEqual(["2026-12-08"]);
+    expect(daysOf({ start: "2026-12-08T10:30:45.123Z" })).toEqual(["2026-12-08"]);
+    expect(moveToDay({ start: "2026-12-08T10:30:00Z" }, "2026-12-10")).toEqual({
+      start: "2026-12-10T10:30Z",
+    });
+    expect(moveToDay({ start: "2026-12-08T10:30Z" }, "2026-12-10")).toEqual({
+      start: "2026-12-10T10:30Z",
+    });
+  });
 });
