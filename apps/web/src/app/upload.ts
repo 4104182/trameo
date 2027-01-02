@@ -28,6 +28,7 @@ export function uploadFile(
       method,
       headers: { "Content-Type": contentType, [SIZE_HEADER]: String(file.size) },
       body: file,
+      signal: AbortSignal.timeout(120_000),
     }).then(async (response) => {
       onProgress(1);
       return { status: response.status, text: await response.text() };
