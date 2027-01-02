@@ -126,9 +126,14 @@ def _timestamp(value: Any) -> float | None:
         return moment.timestamp() * 1000
     if isinstance(value, date):
         return datetime(value.year, value.month, value.day, tzinfo=UTC).timestamp() * 1000
-    if isinstance(value, int | float) and value > 0:
-        # Joplin : millisecondes ; ailleurs, secondes.
-        return float(value if value > 10**11 else value * 1000)
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:
+            return None
+        if finite and value > 0:
+            # Joplin : millisecondes ; ailleurs, secondes.
+            return float(value if value > 10**11 else value * 1000)
     if isinstance(value, str) and value.strip():
         try:
             parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
