@@ -41,6 +41,12 @@ describe("parseHeaders", () => {
     expect(parseHeaders(": value")).toBeNull();
     expect(parseHeaders("bad name: v")).toBeNull();
   });
+
+  it("refuses prototype keys as header names", () => {
+    expect(parseHeaders("__proto__: polluted")).toBeNull();
+    expect(parseHeaders("constructor: bad")).toBeNull();
+    expect(parseHeaders("Prototype: bad")).toBeNull();
+  });
 });
 
 describe("newSecret", () => {
