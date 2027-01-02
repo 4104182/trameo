@@ -904,7 +904,7 @@ class AiService:
             return False
         master_id, _, data = proof.rpartition(".")
         try:
-            sealed = Sealed(master_id, base64.urlsafe_b64decode(data))
+            sealed = Sealed(master_id, base64.b64decode(data, altchars=b"-_", validate=True))
             return self._box.open(sealed, _proposal_context(user_id, proposal)) == "online"
         except Unreadable, ValueError:
             return False
