@@ -34,7 +34,10 @@ def seal(box: KeyBox, secret: str, channel_id: UUID) -> dict[str, str]:
 
 def open_sealed(box: KeyBox, stored: Mapping[str, Any], channel_id: UUID, kind: str) -> str:
     """Raises `Unreadable` (or `ValueError`) when it does not open."""
-    value = Sealed(str(stored.get("master_id")), base64.b64decode(stored.get("data", "")))
+    raw = stored.get("data", "")
+    if not isinstance(raw, str):
+        raise ValueError("sealed secret data must be a base64 string")
+    value = Sealed(str(stored.get("master_id")), base64.b64decode(raw))
     try:
         return box.open(value, channel_context(channel_id))
     except Unreadable:
