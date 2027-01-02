@@ -6,6 +6,7 @@ language of its account (else of the browser, else of the instance), an import t
 of the person who started it. `asyncio.to_thread` carries it into worker threads.
 """
 
+import math
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -35,6 +36,8 @@ def best_language(accept_language: str | None) -> str | None:
         if rest.strip().startswith("q="):
             try:
                 quality = float(rest.strip()[2:])
+                if not math.isfinite(quality) or not 0.0 <= quality <= 1.0:
+                    quality = 0.0
             except ValueError:
                 quality = 0.0
         weighted.append((-quality, index, tag))
