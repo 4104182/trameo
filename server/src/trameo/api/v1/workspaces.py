@@ -317,7 +317,9 @@ async def change_role(
         await services.automations.set_manager(workspace_id, user_id, False)
     # Their automations need an author who manages the workspace (ADR 0044).
     await services.automations.suspend_authors_who_left(workspace_id, user_id)
-    member = (await services.identity.users_by_ids([user_id]))[user_id]
+    member = (await services.identity.users_by_ids([user_id])).get(user_id)
+    if member is None:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "member_not_found", "Member not found")
     managers = await services.automations.managers(workspace_id)
     return MemberOut(
         user_id=user_id,
@@ -358,7 +360,9 @@ async def set_member_automations(
             "Only an editor can be allowed to manage automations",
         )
     await services.automations.set_manager(workspace_id, user_id, body.granted, user.user.id)
-    member = (await services.identity.users_by_ids([user_id]))[user_id]
+    member = (await services.identity.users_by_ids([user_id])).get(user_id)
+    if member is None:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "member_not_found", "Member not found")
     return MemberOut(
         user_id=user_id,
         name=member.name,
