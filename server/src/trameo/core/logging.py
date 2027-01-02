@@ -38,9 +38,9 @@ def redact_target(target: str) -> str:
     if not sep:
         return path
     pairs = parse_qsl(query, keep_blank_values=True)
-    if not any(name in _QUERY_SECRETS for name, _ in pairs):
+    if not any(name.lower() in _QUERY_SECRETS for name, _ in pairs):
         return f"{path}?{query}"
-    cleaned = [(name, MASK if name in _QUERY_SECRETS else value) for name, value in pairs]
+    cleaned = [(name, MASK if name.lower() in _QUERY_SECRETS else value) for name, value in pairs]
     return f"{path}?{urlencode(cleaned, safe='*/:')}"
 
 
