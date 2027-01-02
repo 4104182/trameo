@@ -33,7 +33,8 @@ function dayOf(year: number, month: number, date: number): string {
  * `firstDay` (0 Sunday … 6 Saturday).
  */
 export function monthWeeks(year: number, month: number, firstDay: number): (string | null)[][] {
-  const lead = (new Date(year, month, 1).getDay() - firstDay + 7) % 7;
+  const start = ((firstDay % 7) + 7) % 7;
+  const lead = (new Date(year, month, 1).getDay() - start + 7) % 7;
   const length = new Date(year, month + 1, 0).getDate();
   const cells: (string | null)[] = [
     ...Array.from({ length: lead }, () => null),

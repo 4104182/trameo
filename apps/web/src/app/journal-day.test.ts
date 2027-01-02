@@ -37,6 +37,12 @@ describe("monthWeeks", () => {
   it("starts on Sunday when asked", () => {
     expect(monthWeeks(2026, 11, 0)[0]?.slice(0, 3)).toEqual([null, null, "2026-12-01"]);
   });
+
+  it("normalizes out-of-range firstDay values modulo 7", () => {
+    expect(monthWeeks(2026, 10, 8)[0]).toEqual(monthWeeks(2026, 10, 1)[0]);
+    expect(monthWeeks(2026, 11, 10)[0]).toEqual(monthWeeks(2026, 11, 3)[0]);
+    expect(monthWeeks(2026, 11, -1)[0]).toEqual(monthWeeks(2026, 11, 6)[0]);
+  });
 });
 
 describe("weekStart", () => {
