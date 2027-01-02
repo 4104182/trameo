@@ -690,7 +690,7 @@ export function writeBlockViews(page: Y.Doc, blockId: string, json: unknown, ori
       target = new Y.Map<Y.Map<unknown>>();
       all.set(blockId, target);
     }
-    for (const id of [...target.keys()]) if (!(id in views)) target.delete(id);
+    for (const id of [...target.keys()]) if (!Object.hasOwn(views, id)) target.delete(id);
     for (const [id, view] of Object.entries(views)) {
       if (!isRecord(view)) continue;
       const entry = target.get(id);
@@ -698,11 +698,11 @@ export function writeBlockViews(page: Y.Doc, blockId: string, json: unknown, ori
         target.set(id, entryFrom(view));
         continue;
       }
-      for (const key of [...entry.keys()]) if (!(key in view)) entry.delete(key);
+      for (const key of [...entry.keys()]) if (!Object.hasOwn(view, key)) entry.delete(key);
       for (const [key, value] of Object.entries(view)) {
         const current = entry.get(key);
         if (key === "widths" && isRecord(value) && current instanceof Y.Map) {
-          for (const column of [...current.keys()]) if (!(column in value)) current.delete(column);
+          for (const column of [...current.keys()]) if (!Object.hasOwn(value, column)) current.delete(column);
           for (const [column, width] of Object.entries(value)) {
             if (typeof width === "number" && current.get(column) !== width) {
               current.set(column, width);

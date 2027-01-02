@@ -5,6 +5,8 @@ import { addOption, rawValues, readProperties, setPropertyValue } from "./proper
 import { pagesOf } from "./schema.ts";
 import { readTree } from "./tree.ts";
 import {
+  readBlockViews,
+  writeBlockViews,
   applyView,
   createView,
   DEFAULT_VIEW,
@@ -203,5 +205,20 @@ describe("column order of a view (#199)", () => {
     const copy = duplicateView(db, DEFAULT_VIEW);
     expect(readViews(db).find((v) => v.id === copy)?.columns).toEqual([a, c, b]);
     expect(readViews(db).find((v) => v.id === other)?.columns).toEqual([]);
+  });
+
+  it("removes prototype-named views, settings, and width columns in writeBlockViews", () => {
+    const page = new Y.Doc();
+    writeBlockViews(page, "b1", {
+      toString: { type: "table", widths: { title: 200 } },
+      v1: { type: "table", valueOf: "x", widths: { title: 200, constructor: 150 } },
+    });
+    writeBlockViews(page, "b1", {
+      v1: { type: "table", widths: { title: 200 } },
+    });
+    const saved = readBlockViews(page, "b1");
+    expect(Object.keys(saved ?? {})).toEqual(["v1"]);
+    expect(Object.hasOwn(saved?.v1 ?? {}, "valueOf")).toBe(false);
+    expect(Object.keys((saved?.v1?.widths as Record<string, number>) ?? {})).toEqual(["title"]);
   });
 });
