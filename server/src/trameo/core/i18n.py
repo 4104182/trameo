@@ -37,6 +37,8 @@ def best_language(accept_language: str | None) -> str | None:
                 quality = float(rest.strip()[2:])
             except ValueError:
                 quality = 0.0
+            if not 0.0 <= quality <= 1.0:
+                quality = 0.0
         weighted.append((-quality, index, tag))
     for quality, _, tag in sorted(weighted):
         language = language_of(tag)
