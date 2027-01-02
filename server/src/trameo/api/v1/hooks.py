@@ -100,9 +100,11 @@ async def call_hook(secret: str, request: Request, services: ServicesDep) -> Hoo
     raw = await _body(request)
     automations = services.automations
     automation = await automations.by_hook(secret)
-    if automation is None or automation.trigger.get("type") != WEBHOOK_RECEIVED:
+    trigger = automation.trigger if automation is not None else None
+    if not isinstance(trigger, dict) or trigger.get("type") != WEBHOOK_RECEIVED:
         raise _refused()
-    config = dict(automation.trigger.get("config") or {})
+    raw_config = trigger.get("config")
+    config = dict(raw_config) if isinstance(raw_config, dict) else {}
     check = config.get("check") or "url"
     triggered_by = None
     if check == "signature":
