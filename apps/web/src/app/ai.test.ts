@@ -43,7 +43,10 @@ describe("assistant answers", () => {
 
   it("skips malformed events", () => {
     const events: ChatEvent[] = [];
-    parseEvents("event: delta\ndata: {oops\n\n: comment\n\n", (event) => events.push(event));
+    parseEvents(
+      'event: delta\ndata: {oops\n\nevent: delta\ndata: "text"\n\nevent: delta\ndata: [1,2]\n\nevent: delta\ndata: null\n\n: comment\n\n',
+      (event) => events.push(event),
+    );
     expect(events).toEqual([]);
   });
 

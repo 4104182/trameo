@@ -35,7 +35,17 @@ export async function startedJob(
   const answer = await upload.catch(() => {
     throw new Error(t("Upload interrupted: check the connection to the server."));
   });
-  if (answer.status === 202) return JSON.parse(answer.text) as ImportJob;
+  if (answer.status === 202) {
+    try {
+      const job: unknown = JSON.parse(answer.text);
+      if (typeof job !== "object" || job === null || Array.isArray(job)) {
+        throw new Error("not an object");
+      }
+      return job as ImportJob;
+    } catch {
+      throw new Error(t("The server returned an invalid import job response."));
+    }
+  }
   if (answer.status === 403 && forbidden) throw new Error(forbidden);
   const fallback =
     answer.status === 413

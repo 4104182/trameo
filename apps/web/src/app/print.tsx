@@ -88,7 +88,7 @@ export function usePrintTitle(label: string): void {
  */
 export async function downloadPdf(pageId: string, label: string): Promise<void> {
   try {
-    const response = await fetch(`/api/v1/pages/${pageId}/pdf`, { credentials: "same-origin" });
+    const response = await fetch(`/api/v1/pages/${pageId}/pdf`, { credentials: "same-origin", signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(String(response.status));
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement("a");
