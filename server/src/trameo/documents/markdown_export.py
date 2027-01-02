@@ -365,25 +365,29 @@ def rewrite_links(node: Node, href: Callable[[str, str | None], str | None]) -> 
     `href(page_id, anchor)` instead, when it gives one."""
 
     def mark(current: Node) -> Node:
-        if current.get("type") != "link":
+        if not isinstance(current, dict) or current.get("type") != "link":
             return current
-        attrs = current.get("attrs") or {}
-        target = attrs.get("href")
+        raw_attrs = current.get("attrs")
+        if not isinstance(raw_attrs, dict):
+            return current
+        target = raw_attrs.get("href")
         match = _APP_LINK.match(target) if isinstance(target, str) else None
         if match is None:
             return current
         found = href(match.group(1), match.group(2) or None)
         if found is None:
             return current
-        return {**current, "attrs": {**attrs, "href": found}}
+        return {**current, "attrs": {**raw_attrs, "href": found}}
 
     def walk(current: Node) -> Node:
+        if not isinstance(current, dict):
+            return current
         out = dict(current)
         marks = current.get("marks")
-        if marks:
+        if isinstance(marks, list):
             out["marks"] = [mark(m) for m in marks]
         content = current.get("content")
-        if content:
+        if isinstance(content, list):
             out["content"] = [walk(child) for child in content]
         return out
 
