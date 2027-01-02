@@ -107,7 +107,10 @@ def render_row_template(template: Node | None, row: RowVariables) -> RenderedRow
         return out
 
     content: list[Node] = []
-    for block in (template or {}).get("content") or []:
+    raw_blocks = template.get("content") if isinstance(template, dict) else None
+    for block in raw_blocks if isinstance(raw_blocks, list) else []:
+        if not isinstance(block, dict):
+            continue
         if block.get("type") == "paragraph" and _PARENT_MACRO.match(_plain_text(block)):
             continue
         done = walk(block)
