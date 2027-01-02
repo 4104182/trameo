@@ -189,4 +189,21 @@ describe("search results", () => {
     expect(meaningResults(tree, null, listed)).toEqual([]);
     expect(meaningResults(tree, [hit(budget, "x")], [])[0]?.path).toBe("Projets / 2026");
   });
+
+  it("deduplicates repeated server hits in mergeResults", () => {
+    const { tree, other } = setup();
+    const results = mergeResults(
+      tree,
+      "zzz",
+      [
+        { id: other, title: "old title", icon: null, kind: "page", snippet: "first" },
+        { id: other, title: "old title", icon: null, kind: "page", snippet: "second" },
+        { id: "unknown", title: "Ailleurs", icon: null, kind: "page", snippet: "first" },
+        { id: "unknown", title: "Ailleurs", icon: null, kind: "page", snippet: "second" },
+      ],
+      { start: "\u0002", end: "\u0003" },
+    );
+    expect(results.map((r) => r.id)).toEqual([other, "unknown"]);
+    expect(results.map((r) => r.snippet[0]?.text)).toEqual(["first", "first"]);
+  });
 });

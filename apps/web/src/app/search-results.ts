@@ -216,7 +216,7 @@ export function mergeResults(
   const seen = new Set<string>();
   for (const hit of server ?? []) {
     const record = tree.get(hit.id);
-    if (record && (record.isTemplate || tree.isInTrash(hit.id))) continue;
+    if (seen.has(hit.id) || (record && (record.isTemplate || tree.isInTrash(hit.id)))) continue;
     seen.add(hit.id);
     out.push({
       id: hit.id,
