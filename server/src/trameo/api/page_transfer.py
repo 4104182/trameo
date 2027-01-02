@@ -305,7 +305,8 @@ class _RootWriter:
             fields = encoded["map"]
             self._last_property = order_after(self._last_property)
             fields["order"] = {"value": self._last_property}
-            relation = fields.get("relationTo", {}).get("value")
+            raw_relation = fields.get("relationTo")
+            relation = raw_relation.get("value") if isinstance(raw_relation, dict) else None
             if isinstance(relation, str) and relation.lower() not in self.ids:
                 del fields["relationTo"]
             set_encoded(props, target_id, remap(encoded, self.ids))
