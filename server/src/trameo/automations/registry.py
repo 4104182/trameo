@@ -14,6 +14,8 @@ this rule, or reuses an id already declared, is refused as a whole.
 
 from __future__ import annotations
 
+import math
+
 import logging
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
@@ -315,7 +317,11 @@ def _fits(setting: Setting, value: object) -> bool:
         case "text":
             return isinstance(value, str) or value == SECRET
         case "number":
-            return isinstance(value, int | float) and not isinstance(value, bool)
+            return (
+                isinstance(value, int | float)
+                and not isinstance(value, bool)
+                and math.isfinite(value)
+            )
         case "boolean":
             return isinstance(value, bool)
         case "choice":
