@@ -17,7 +17,7 @@ interface Draft {
 function readDraft(text: string): Draft | null {
   try {
     const parsed: unknown = JSON.parse(text);
-    return parsed !== null && typeof parsed === "object" ? (parsed as Draft) : null;
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Draft) : null;
   } catch {
     return null;
   }

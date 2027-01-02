@@ -61,7 +61,7 @@ function stored(): FormatSettings | null {
   try {
     localStorage.removeItem(LEGACY_KEY);
     const raw = JSON.parse(localStorage.getItem(FORMATS_KEY) ?? "null") as unknown;
-    if (typeof raw !== "object" || raw === null) return null;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
     const r = raw as Record<string, unknown>;
     return formatsOf(
       {
