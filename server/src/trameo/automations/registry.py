@@ -348,22 +348,29 @@ def secret_paths(
 ) -> list[tuple[dict[str, Any], str]]:
     """The (config, setting name) pairs that hold secrets, in a checked definition."""
     found: list[tuple[dict[str, Any], str]] = []
-    entry = registry.triggers.get(trigger.get("type", ""))
-    if entry is not None:
-        config = trigger.setdefault("config", {})
-        found += [(config, s.name) for s in entry.settings if s.secret]
+    if isinstance(trigger, dict):
+        entry = registry.triggers.get(trigger.get("type", ""))
+        if entry is not None:
+            config = trigger.setdefault("config", {})
+            if isinstance(config, dict):
+                found += [(config, s.name) for s in entry.settings if s.secret]
 
-    def walk(items: list[Any]) -> None:
+    def walk(items: Any) -> None:
+        if not isinstance(items, list):
+            return
         for step in items:
+            if not isinstance(step, dict):
+                continue
             if step.get("type") == "action":
                 action = registry.actions.get(step.get("action", ""))
                 if action is not None:
                     config = step.setdefault("config", {})
-                    found.extend((config, s.name) for s in action.settings if s.secret)
-                walk(step.get("catch", []))
+                    if isinstance(config, dict):
+                        found.extend((config, s.name) for s in action.settings if s.secret)
+                walk(step.get("catch"))
             elif step.get("type") == "if":
-                walk(step.get("then", []))
-                walk(step.get("else", []))
+                walk(step.get("then"))
+                walk(step.get("else"))
 
     walk(steps)
     return found
