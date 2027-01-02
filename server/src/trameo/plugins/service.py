@@ -346,7 +346,13 @@ class ExtensionService:
             values["enabled"] = enabled
             events.append(("enable" if enabled else "disable", {}))
         if workspace_ids is not None:
-            cleaned = sorted({str(UUID(w)) for w in workspace_ids})
+            parsed: set[str] = set()
+            for w in workspace_ids:
+                try:
+                    parsed.add(str(UUID(w)))
+                except (ValueError, TypeError, AttributeError) as exc:
+                    raise ExtensionError("invalid_workspace_id", f"not a workspace id: {w}") from exc
+            cleaned = sorted(parsed)
             if cleaned != sorted(current.workspace_ids or []):
                 values["workspace_ids"] = cleaned
                 events.append(("scope", {"workspace_ids": cleaned}))
