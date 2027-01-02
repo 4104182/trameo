@@ -127,7 +127,7 @@ class ModelInfo:
         return cls(
             id=model_id,
             label=label if isinstance(label, str) and label else model_id,
-            context=context if isinstance(context, int) and context > 0 else 8_192,
+            context=context if isinstance(context, int) and not isinstance(context, bool) and context > 0 else 8_192,
             chat=raw.get("chat") is not False,
             image=raw["image"]
             if isinstance(raw.get("image"), bool)

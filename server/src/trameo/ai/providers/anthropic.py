@@ -104,7 +104,8 @@ async def chat(
         index = int_of(payload.get("index"))
         if kind == "message_start":
             message = payload.get("message") or {}
-            usage.input_tokens = int_of((message.get("usage") or {}).get("input_tokens"))
+            msg_usage = message.get("usage")
+            usage.input_tokens = int_of(msg_usage.get("input_tokens") if isinstance(msg_usage, dict) else None)
         elif kind == "content_block_start":
             block = payload.get("content_block") or {}
             if block.get("type") == "tool_use":
@@ -116,7 +117,8 @@ async def chat(
             elif delta.get("type") == "input_json_delta":
                 used.add(index, arguments=delta.get("partial_json"), new=False)
         elif kind == "message_delta":
-            usage.output_tokens = int_of((payload.get("usage") or {}).get("output_tokens"))
+            pay_usage = payload.get("usage")
+            usage.output_tokens = int_of(pay_usage.get("output_tokens") if isinstance(pay_usage, dict) else None)
     if calls := used.calls():
         yield Calls(calls)
     yield Done(usage)
