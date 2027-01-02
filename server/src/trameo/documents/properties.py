@@ -558,7 +558,12 @@ def property_file_ids(doc: Doc[Any]) -> set[UUID]:
 
 
 def _time_value(ms: object) -> dict[str, str] | None:
-    if isinstance(ms, bool) or not isinstance(ms, int | float) or not math.isfinite(ms) or ms <= 0:
+    if isinstance(ms, bool) or not isinstance(ms, int | float) or ms <= 0:
+        return None
+    try:
+        if not math.isfinite(ms):
+            return None
+    except OverflowError:
         return None
     if ms > MAX_TIME_MS:
         return None
