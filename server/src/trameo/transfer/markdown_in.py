@@ -810,7 +810,11 @@ class _Converter:
         parts: list[str] = []
         for token in tokens:
             if token.type == "footnote_open":
-                current = int(token.meta.get("id", 0))
+                raw_id = token.meta.get("id", 0) if isinstance(token.meta, dict) else None
+                if isinstance(raw_id, bool) or not isinstance(raw_id, int):
+                    current = None
+                    continue
+                current = raw_id
                 parts = []
             elif token.type == "footnote_close" and current is not None:
                 self.footnotes[current] = "\n".join(p for p in parts if p).strip()
