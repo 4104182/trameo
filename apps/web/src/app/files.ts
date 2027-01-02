@@ -92,7 +92,10 @@ async function upload(item: Pending, onProgress: (ratio: number) => void): Promi
     } catch {
       // not JSON: a proxy's limit
     }
-    const error = (body ?? {}) as { code?: unknown; params?: unknown };
+    const error =
+      typeof body === "object" && body !== null && !Array.isArray(body)
+        ? (body as { code?: unknown; params?: unknown })
+        : {};
     const message =
       error.code === "file_too_large"
         ? fallback
