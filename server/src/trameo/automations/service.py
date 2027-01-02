@@ -513,10 +513,10 @@ class AutomationService:
             raise StepError("The secrets of the automation cannot be read: no TRAMEO_SECRETS_KEY.")
         try:
             return self._box.open(
-                Sealed(str(value["key"]), base64.b64decode(value["sealed"])),
+                Sealed(str(value["key"]), base64.b64decode(value["sealed"], validate=True)),
                 f"automation:{automation_id}",
             )
-        except Unreadable as exc:
+        except (Unreadable, ValueError) as exc:
             raise StepError("A secret of the automation cannot be read: give it again.") from exc
 
     async def list_for(self, workspace_id: UUID) -> list[AutomationInfo]:
@@ -1987,7 +1987,7 @@ def _reseal(value: Any, box: KeyBox, context: str) -> tuple[Any, int, int]:
                 return value, 0, 0
             try:
                 secret = box.open(
-                    Sealed(str(value["key"]), base64.b64decode(value["sealed"])), context
+                    Sealed(str(value["key"]), base64.b64decode(value["sealed"], validate=True)), context
                 )
             except Unreadable, ValueError:
                 return value, 0, 1
