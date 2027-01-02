@@ -53,7 +53,7 @@ async def ensure_quota(services: Services, user_id: UUID, incoming: int) -> None
     quota = services.settings.storage_quota_bytes
     if quota is None:
         return
-    used = (await services.files.used_by([user_id]))[user_id]
+    used = (await services.files.used_by([user_id])).get(user_id, 0)
     if used + incoming > quota or (incoming == 0 and used >= quota):
         raise quota_exceeded(services)
 
