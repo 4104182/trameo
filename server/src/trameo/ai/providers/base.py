@@ -5,6 +5,7 @@ import base64
 import binascii
 import codecs
 import json
+import math
 
 
 def _reject_json_constant(value: str) -> None:
@@ -401,10 +402,18 @@ async def post_json(
 def vector_of(raw: object) -> list[float]:
     if not isinstance(raw, list) or not raw:
         raise ProviderError("bad_answer")
-    try:
-        return [float(v) for v in raw]
-    except (TypeError, ValueError) as exc:
-        raise ProviderError("bad_answer") from exc
+    out: list[float] = []
+    for v in raw:
+        if not isinstance(v, int | float) or isinstance(v, bool):
+            raise ProviderError("bad_answer")
+        try:
+            f = float(v)
+        except OverflowError as exc:
+            raise ProviderError("bad_answer") from exc
+        if not math.isfinite(f):
+            raise ProviderError("bad_answer")
+        out.append(f)
+    return out
 
 
 def estimated_usage(texts: list[str]) -> Usage:
