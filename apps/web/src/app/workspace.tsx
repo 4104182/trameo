@@ -60,13 +60,26 @@ function canComment(role: Role | undefined): boolean {
   return canWrite(role) || role === "commenter";
 }
 
-function read<T>(key: string): T | null {
+function read(key: string): unknown {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
+}
+
+function readWorkspaces(key: string): WorkspaceInfo[] | null {
+  const parsed = read(key);
+  if (!Array.isArray(parsed)) return null;
+  return parsed.filter(
+    (item): item is WorkspaceInfo =>
+      typeof item === "object" &&
+      item !== null &&
+      !Array.isArray(item) &&
+      typeof (item as Record<string, unknown>).id === "string" &&
+      typeof (item as Record<string, unknown>).root_doc_id === "string",
+  );
 }
 
 function write(key: string, value: unknown): void {
@@ -99,12 +112,12 @@ function useWorkspaces(userId: string): { workspaces: WorkspaceInfo[] | null; fa
   });
   useEffect(() => {
     if (!query.data) return;
-    const before = read<WorkspaceInfo[]>(cacheKey);
+    const before = readWorkspaces(cacheKey);
     write(cacheKey, query.data);
     // Workspaces deleted, or left: their local copies go too (#42).
     for (const root of lostWorkspaces(before, query.data)) void forgetLocalWorkspace(userId, root);
   }, [query.data, cacheKey, userId]);
-  const cached = useMemo(() => read<WorkspaceInfo[]>(cacheKey), [cacheKey]);
+  const cached = useMemo(() => readWorkspaces(cacheKey), [cacheKey]);
   const workspaces = query.data ?? cached;
   return { workspaces, failed: query.isError && !workspaces };
 }
@@ -213,7 +226,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const user = useUser();
   const { workspaces, failed } = useWorkspaces(user.id);
   const selectedKey = `trameo.workspace.${user.id}`;
-  const [selected, setSelected] = useState<string | null>(() => read<string>(selectedKey));
+  const [selected, setSelected] = useState<string | null>(() => {
+    const value = read(selectedKey);
+    return typeof value === "string" ? value : null;
+  });
   const list = useMemo(() => workspaces ?? [], [workspaces]);
   const info = list.find((w) => w.id === selected) ?? list[0] ?? null;
 
