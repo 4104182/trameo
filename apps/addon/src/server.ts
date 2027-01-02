@@ -96,7 +96,9 @@ async function call(
 }
 
 function field(body: unknown, name: string): unknown {
-  return typeof body === "object" && body !== null ? Reflect.get(body, name) : undefined;
+  return typeof body === "object" && body !== null && !Array.isArray(body) && Object.hasOwn(body, name)
+    ? Reflect.get(body, name)
+    : undefined;
 }
 
 function json(body: unknown): RequestInit {
@@ -124,7 +126,12 @@ export async function askConnection(server: string, name: string): Promise<Asked
   if (typeof secret !== "string" || typeof code !== "string" || typeof path !== "string") {
     throw new ServerError({ kind: "not_trameo" });
   }
-  const page = new URL(path, server);
+  let page: URL;
+  try {
+    page = new URL(path, server);
+  } catch {
+    throw new ServerError({ kind: "not_trameo" });
+  }
   if (page.origin !== server) throw new ServerError({ kind: "not_trameo" });
   return {
     secret,
