@@ -275,7 +275,7 @@ async def read_body(response: httpx.Response, limit: int) -> bytes:
     """The body of a streamed response, read up to `limit` bytes: a custom URL could send an
     endless one."""
     length = response.headers.get("content-length", "")
-    if length.isdigit() and int(length) > limit:
+    if length.isascii() and length.isdigit() and int(length) > limit:
         raise ProviderError("provider_response_too_large")
     body = bytearray()
     async for chunk in body_pieces(response):
