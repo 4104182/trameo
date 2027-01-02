@@ -79,7 +79,10 @@ class PageTriggers:
 
     async def _workspace(self, doc_id: str) -> UUID | None:
         if doc_id.startswith(ROOT_PREFIX):
-            return UUID(doc_id.removeprefix(ROOT_PREFIX))
+            try:
+                return UUID(doc_id.removeprefix(ROOT_PREFIX))
+            except ValueError:
+                return None
         try:
             page = await self.services.documents.get_page(UUID(doc_id))
         except ValueError:
