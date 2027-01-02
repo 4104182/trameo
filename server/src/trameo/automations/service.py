@@ -1953,9 +1953,14 @@ def _actions(steps: list[Any]) -> Iterator[dict[str, Any]]:
 
 def _tag(trigger: dict[str, Any], steps: list[Any]) -> None:
     """Marks each config with its step, so that secrets are matched across a save."""
-    trigger.setdefault("config", {})["__step"] = ""
+    if isinstance(trigger, dict):
+        config = trigger.setdefault("config", {})
+        if isinstance(config, dict):
+            config["__step"] = ""
     for step in _actions(steps):
-        step.setdefault("config", {})["__step"] = step.get("id", "")
+        step_config = step.setdefault("config", {})
+        if isinstance(step_config, dict):
+            step_config["__step"] = step.get("id", "")
 
 
 def uses_prefix(value: Any, prefix: str) -> bool:
