@@ -35,7 +35,9 @@ const USER_KEY = "trameo.user";
 function cachedUser(): User | null {
   try {
     const raw = localStorage.getItem(USER_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as User) : null;
   } catch {
     return null;
   }
