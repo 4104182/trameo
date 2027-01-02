@@ -399,10 +399,19 @@ async def export_archive(page_id: UUID, services: ServicesDep, user: CurrentUser
     if cover is not None and cover.file_id is not None:
         names.setdefault(cover.file_id, set()).add(cover.name or "couverture")
     for prop, value in page_properties(root.doc, page.id):
-        if prop.type == "files" and value is not None:
+        if prop.type == "files" and isinstance(value, list):
             for item in value:
-                if "fileId" in item:
-                    names.setdefault(UUID(item["fileId"]), set()).add(item["name"])
+                if not isinstance(item, dict):
+                    continue
+                raw_id = item.get("fileId")
+                name = item.get("name")
+                if not isinstance(raw_id, str) or not isinstance(name, str):
+                    continue
+                try:
+                    file_id = UUID(raw_id)
+                except ValueError:
+                    continue
+                names.setdefault(file_id, set()).add(name)
     found = await services.files.get_many(names.keys())
     entries: dict[str, Path] = {}
     for file_id, aliases in names.items():
