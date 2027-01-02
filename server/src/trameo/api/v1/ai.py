@@ -667,6 +667,8 @@ async def _choose_key(
     if key_id is None:
         key = next((k for k in keys if not _exhausted(states.get(k.id), busy.get(k.id))), None)
         if key is None:
+            if not states:
+                raise _key_not_found()
             raise _quota_exceeded(min(states.values(), key=lambda s: s.resets_at))
     else:
         key = next((k for k in keys if k.id == key_id), None)
