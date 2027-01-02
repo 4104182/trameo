@@ -43,8 +43,17 @@ def _refused() -> ApiError:
 
 async def _body(request: Request) -> bytes:
     declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > MAX_BODY:
-        raise ApiError(status.HTTP_413_CONTENT_TOO_LARGE, "hook_too_large", "Body too large")
+    if declared is not None:
+        text = declared.strip()
+        if text.isascii() and text.isdigit():
+            try:
+                too_big = int(text) > MAX_BODY
+            except ValueError:
+                too_big = True
+            if too_big:
+                raise ApiError(
+                    status.HTTP_413_CONTENT_TOO_LARGE, "hook_too_large", "Body too large"
+                )
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
