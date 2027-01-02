@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import logging
 import os
+import stat
 import random
 import secrets
 import shlex
@@ -131,9 +132,31 @@ async def _run(command: str, args: Sequence[str], env: dict[str, str]) -> None:
         raise BackupError(f"{Path(shlex.split(command)[0]).name} failed: {' / '.join(detail)}")
 
 
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def _open_temp_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
-    with path.open("rb") as stream:
+    with _open_regular_read(path) as stream:
         while chunk := stream.read(_CHUNK):
             digest.update(chunk)
     return digest.hexdigest()
@@ -145,7 +168,7 @@ def _copy_hashed(source: Path, target: Path) -> str:
     tmp = target.with_name(f".{target.name}.{secrets.token_hex(4)}.tmp")
     digest = hashlib.sha256()
     try:
-        with source.open("rb") as src, tmp.open("wb") as dst:
+        with _open_regular_read(source) as src, _open_temp_write(tmp) as dst:
             while chunk := src.read(_CHUNK):
                 digest.update(chunk)
                 dst.write(chunk)
