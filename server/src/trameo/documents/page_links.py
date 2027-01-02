@@ -52,11 +52,14 @@ def _uuid(value: object) -> UUID | None:
 
 
 def _text_attr(node: Node, name: str) -> str:
-    value = (node.get("attrs") or {}).get(name)
+    attrs = node.get("attrs")
+    value = attrs.get(name) if isinstance(attrs, dict) else None
     return value if isinstance(value, str) else ""
 
 
 def _inline_text(node: Node) -> str:
+    if not isinstance(node, dict):
+        return ""
     kind = node.get("type")
     if kind == "text":
         text = node.get("text")
@@ -68,17 +71,23 @@ def _inline_text(node: Node) -> str:
         return f"@{label}" if label else ""
     if kind == "hardBreak":
         return " "
-    return "".join(_inline_text(child) for child in node.get("content") or [])
+    content = node.get("content")
+    return "".join(_inline_text(child) for child in content if isinstance(child, dict)) if isinstance(content, list) else ""
 
 
 def _link_target(node: Node) -> UUID | None:
     """The page an inline node links to, or None."""
+    if not isinstance(node, dict):
+        return None
     if node.get("type") == "pageLink":
-        return _uuid((node.get("attrs") or {}).get("pageId"))
-    for mark in node.get("marks") or []:
-        if mark.get("type") != "link":
+        attrs = node.get("attrs")
+        return _uuid(attrs.get("pageId")) if isinstance(attrs, dict) else None
+    marks = node.get("marks")
+    for mark in marks if isinstance(marks, list) else []:
+        if not isinstance(mark, dict) or mark.get("type") != "link":
             continue
-        href = (mark.get("attrs") or {}).get("href")
+        attrs = mark.get("attrs")
+        href = attrs.get("href") if isinstance(attrs, dict) else None
         match = _APP_LINK.match(href.strip()) if isinstance(href, str) else None
         if match is not None:
             return _uuid(match.group(1))
