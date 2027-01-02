@@ -97,14 +97,22 @@ _CLOSED_TEXT = {
 }
 
 
+def _json_equal(left: object, right: object) -> bool:
+    if isinstance(left, bool) != isinstance(right, bool):
+        return False
+    return bool(left == right)
+
+
 def _closed_value(prop: object, value: object) -> bool:
     """Whether a value is one a closed argument (`_closed`) allows."""
     if not isinstance(prop, dict):
         return False
     if "enum" in prop:
-        return isinstance(prop["enum"], list) and value in prop["enum"]
+        return isinstance(prop["enum"], list) and any(
+            _json_equal(value, item) for item in prop["enum"]
+        )
     if "const" in prop:
-        return bool(value == prop["const"])
+        return _json_equal(value, prop["const"])
     kind = prop.get("type")
     kinds = set(kind) if isinstance(kind, list) else {kind}
     if value is None:
