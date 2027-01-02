@@ -129,6 +129,16 @@ def manifest_json(package: Package) -> dict[str, Any]:
     }
 
 
+def _open_new_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 class ExtensionService:
     def __init__(
         self,
@@ -177,7 +187,7 @@ class ExtensionService:
                         "download_failed", f"the server answered {response.status_code}"
                     )
                 size = 0
-                with target.open("wb") as handle:
+                with _open_new_write(target) as handle:
                     async for chunk in body_pieces(response):
                         size += len(chunk)
                         if size > limit:
