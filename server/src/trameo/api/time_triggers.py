@@ -85,7 +85,8 @@ class TimeTriggers:
         return 1 if run is not None else 0
 
     async def _schedule(self, automation: AutomationInfo, now: datetime) -> int:
-        config = dict(automation.trigger.get("config") or {})
+        raw_config = automation.trigger.get("config")
+        config = dict(raw_config) if isinstance(raw_config, dict) else {}
         zone = zone_of(config, self._zone)
         try:
             moment = latest_occurrence(config, now, zone)
@@ -148,7 +149,8 @@ class TimeTriggers:
         values: list[Any],
         now: datetime,
     ) -> int:
-        config = dict(automation.trigger.get("config") or {})
+        raw_config = automation.trigger.get("config")
+        config = dict(raw_config) if isinstance(raw_config, dict) else {}
         wanted = str(config.get("property") or "")
         folder = str(config.get("folder") or "")
         if not wanted:
