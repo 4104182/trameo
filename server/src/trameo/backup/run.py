@@ -821,10 +821,19 @@ def _check_blobs(
         problems.append(f"{len(missing)} missing")
     # A damaged file is removed when the instance has it intact: the next backup copies it
     # again. Otherwise it stays: this backup may hold its only copy (#959).
-    sizes = dict(manifest.get("blobs") or [])
+    raw_blobs = manifest.get("blobs")
+    sizes = (
+        {
+            item[0]: item[1]
+            for item in raw_blobs
+            if isinstance(item, list | tuple) and len(item) == 2
+        }
+        if isinstance(raw_blobs, list | tuple)
+        else {}
+    )
     again = []
     for sha in damaged:
-        if _holds(_source_blob(config.files_dir, sha), sha, sizes[sha]):
+        if sha in sizes and _holds(_source_blob(config.files_dir, sha), sha, sizes[sha]):
             with contextlib.suppress(OSError):
                 layout.blob(sha, sealed_key(manifest)).unlink(missing_ok=True)
                 again.append(sha)
