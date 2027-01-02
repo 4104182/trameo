@@ -65,9 +65,11 @@ def clamp_limit(value: object) -> int:
 def _edited_at(pages: Map[Any], page_id: UUID) -> float:
     entry = pages.get(str(page_id))
     value = entry.get("editedAt") if isinstance(entry, Map) else None
-    if not isinstance(value, int | float):
+    if isinstance(value, bool) or not isinstance(value, int | float) or not finite(value):
         value = entry.get("createdAt") if isinstance(entry, Map) else None
-    return float(value) if isinstance(value, int | float) else 0.0
+    if isinstance(value, bool) or not isinstance(value, int | float) or not finite(value):
+        return 0.0
+    return float(value)
 
 
 def _matches(
