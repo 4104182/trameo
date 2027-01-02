@@ -8,6 +8,7 @@ client (`fixtures/blocks`).
 import asyncio
 import csv
 import io
+import math
 import os
 import tempfile
 import zipfile
@@ -308,6 +309,8 @@ def csv_lines(
                 value = ", ".join(str(v) for v in value)
             elif isinstance(value, bool):
                 value = tr("Yes") if value else tr("No")
+            elif isinstance(value, float) and not math.isfinite(value):
+                value = None
             elif isinstance(value, float) and value.is_integer():
                 value = int(value)
             if value is None:
