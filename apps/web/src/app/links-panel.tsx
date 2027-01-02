@@ -26,7 +26,9 @@ const RELATIONS_KEY = "trameo.links.relations";
 function cached(pageId: string): PageLinks | undefined {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + pageId);
-    return raw ? (JSON.parse(raw) as PageLinks) : undefined;
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as PageLinks) : undefined;
   } catch {
     return undefined;
   }
