@@ -116,8 +116,13 @@ class McpSession:
             raise McpError("unreachable") from exc
         if "id" not in message:
             return None
-        if kind.startswith("text/event-stream"):
-            answers = [m for m in _events(raw) if m.get("id") == message["id"]]
+        if kind.split(";", 1)[0].strip().lower() == "text/event-stream":
+            expected_id = message["id"]
+            answers = [
+                m
+                for m in _events(raw)
+                if type(m.get("id")) is type(expected_id) and m.get("id") == expected_id
+            ]
             if not answers:
                 raise McpError("bad_answer")
             return answers[-1]
