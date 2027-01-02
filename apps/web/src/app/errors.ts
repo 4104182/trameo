@@ -177,15 +177,14 @@ const MESSAGES: Record<string, (params: Params) => string> = {
   ai_secret_required: () => t("An API key is required."),
   ai_unknown_model: () => t("Unknown model"),
   ai_bad_database: () => t("The assistant proposed a database that cannot be read. Ask again."),
-  ai_quota_exceeded: ({ resets_at }) =>
-    t("Your quota on this key is used up until {{date}}: choose another key.", {
-      date:
-        typeof resets_at === "string"
-          ? dateTimeFormat(currentFormats(), { dateStyle: "medium", timeStyle: "short" }).format(
-              new Date(resets_at),
-            )
-          : "",
-    }),
+  ai_quota_exceeded: ({ resets_at }) => {
+    const at = typeof resets_at === "string" ? new Date(resets_at) : null;
+    const date =
+      at && !Number.isNaN(at.getTime())
+        ? dateTimeFormat(currentFormats(), { dateStyle: "medium", timeStyle: "short" }).format(at)
+        : "";
+    return t("Your quota on this key is used up until {{date}}: choose another key.", { date });
+  },
   ai_quota_personal: () => t("A personal key has no quota."),
   ai_key_unreadable: () => t("This key can no longer be read: enter it again."),
   ai_conversation_not_found: () => t("Conversation not found"),

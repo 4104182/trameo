@@ -33,4 +33,12 @@ describe("server error codes (#557)", () => {
       serverMessage("automation_invalid", { where: "module", message: "gauges" }, ""),
     ).toContain("gauges");
   });
+
+  it("handles invalid or empty resets_at dates in ai_quota_exceeded", () => {
+    expect(serverMessage("ai_quota_exceeded", { resets_at: "not-a-date" }, "Fallback")).toBeTruthy();
+    expect(serverMessage("ai_quota_exceeded", { resets_at: "" }, "Fallback")).toBeTruthy();
+    expect(
+      serverMessage("ai_quota_exceeded", { resets_at: "2027-01-02T15:00:00Z" }, "Fallback"),
+    ).toContain("2027");
+  });
 });
