@@ -85,7 +85,19 @@ class BackupService:
             )
         if last_ok is None:
             return Health("never", tr("No proven backup yet."), None, last, running)
-        age = now - datetime.fromisoformat(last_ok.created_at)
+        try:
+            created_at = datetime.fromisoformat(last_ok.created_at)
+        except (TypeError, ValueError):
+            return Health(
+                "stale",
+                tr("The last proven backup has an invalid date ({name}).", name=last_ok.name),
+                last_ok,
+                last,
+                running,
+            )
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+        age = now - created_at
         if age > self.settings.max_age:
             hours = int(age.total_seconds() // 3600)
             return Health(
