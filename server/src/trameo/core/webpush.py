@@ -63,7 +63,11 @@ class Subscription:
     @classmethod
     def parse(cls, endpoint: str, p256dh: str, auth: str) -> Subscription:
         """Raises `ValueError` for an endpoint that is not https or keys of the wrong size."""
-        parts = urlsplit(endpoint.strip())
+        endpoint = endpoint.strip()
+        try:
+            parts = urlsplit(endpoint)
+        except ValueError as exc:
+            raise ValueError("invalid_subscription") from exc
         if parts.scheme != "https" or not parts.hostname or len(endpoint) > 2000:
             raise ValueError("invalid_subscription")
         try:
@@ -73,7 +77,7 @@ class Subscription:
             raise ValueError("invalid_subscription") from exc
         if len(key) != 65 or len(secret) != 16:
             raise ValueError("invalid_subscription")
-        return cls(endpoint.strip(), key, secret)
+        return cls(endpoint, key, secret)
 
 
 class Vapid:
