@@ -15,6 +15,7 @@ API, then progress of the import.
 """
 
 import asyncio
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -129,6 +130,16 @@ def _name(name: str) -> str:
 UPLOAD_SIZE_HEADER = "x-trameo-upload-size"
 
 
+def _open_new_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 async def _receive(request: Request, services: Services, user_id: UUID) -> Path:
     """Saves the uploaded archive (raw body) next to the other imports, within the limit,
     the disk space kept free and the account's quota (#290)."""
@@ -144,7 +155,7 @@ async def _receive(request: Request, services: Services, user_id: UUID) -> Path:
     path = folder / f"{uuid4()}.part"
     size = 0
     try:
-        with path.open("wb") as out:
+        with _open_new_write(path) as out:
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > limit:
