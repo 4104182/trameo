@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
+  computedValue,
   addOption,
   addPropertyToPage,
   clearPropertyValue,
@@ -328,5 +329,16 @@ describe("options of a select (#392)", () => {
     expect([usage.get(a), usage.get(b), usage.get(c)]).toEqual([2, 1, undefined]);
     setPropertyValue(doc, two, tags, [b]);
     expect(optionUsage(doc, tags).get(a)).toBe(1);
+  });
+
+  it("returns undefined for non-finite or out-of-range timestamps in computedValue", () => {
+    const base = { createdAt: 0, createdBy: null, editedAt: null, editedBy: null };
+    expect(computedValue("createdTime", { ...base, createdAt: Number.POSITIVE_INFINITY })).toBeUndefined();
+    expect(computedValue("editedTime", { ...base, editedAt: Number.POSITIVE_INFINITY })).toBeUndefined();
+    expect(computedValue("createdTime", { ...base, createdAt: 1e16 })).toBeUndefined();
+    expect(computedValue("editedTime", { ...base, editedAt: 1e16 })).toBeUndefined();
+    expect(computedValue("createdTime", { ...base, createdAt: Date.UTC(2026, 11, 4, 15, 30) })).toEqual({
+      start: "2026-12-04T15:30Z",
+    });
   });
 });

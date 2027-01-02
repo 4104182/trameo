@@ -174,14 +174,18 @@ export function timeValue(ms: number): DateRange {
   return { start: utcMinute(new Date(ms)) };
 }
 
+function isValidTimestamp(ms: number): boolean {
+  return Number.isFinite(ms) && ms > 0 && !Number.isNaN(new Date(ms).getTime());
+}
+
 /** Value of a computed property for a page; undefined for another type or when unknown. */
 export function computedValue(type: string, page: PageStamps): PropertyValue | undefined {
   switch (type) {
     case "createdTime":
-      return page.createdAt > 0 ? timeValue(page.createdAt) : undefined;
+      return isValidTimestamp(page.createdAt) ? timeValue(page.createdAt) : undefined;
     case "editedTime": {
       const at = page.editedAt ?? page.createdAt;
-      return at > 0 ? timeValue(at) : undefined;
+      return isValidTimestamp(at) ? timeValue(at) : undefined;
     }
     case "createdBy":
       return page.createdBy ? [page.createdBy] : undefined;
