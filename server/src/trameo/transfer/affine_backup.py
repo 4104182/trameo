@@ -289,7 +289,15 @@ class Backup:
         if not rows:
             return None
         mime, size = rows[0]
-        return _Blob(key, mime if isinstance(mime, str) and mime else "", int(size or 0))
+        safe_size = (
+            int(size)
+            if isinstance(size, (int, float))
+            and not isinstance(size, bool)
+            and math.isfinite(size)
+            and size >= 0
+            else 0
+        )
+        return _Blob(key, mime if isinstance(mime, str) and mime else "", safe_size)
 
     def read_blob(self, key: str) -> bytes:
         rows = self._rows("SELECT data FROM blobs WHERE key = ?", key)
