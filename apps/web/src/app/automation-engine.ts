@@ -53,7 +53,7 @@ const MISSING = Symbol("missing");
 function lookup(scope: unknown, path: string): unknown {
   let value: unknown = scope;
   for (const part of path.split(".")) {
-    if (value && typeof value === "object" && !Array.isArray(value) && part in value) {
+    if (value && typeof value === "object" && !Array.isArray(value) && Object.hasOwn(value, part)) {
       value = (value as Record<string, unknown>)[part];
     } else if (Array.isArray(value) && /^\d+$/.test(part) && Number(part) < value.length) {
       value = value[Number(part)];
