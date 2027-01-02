@@ -84,18 +84,22 @@ def read_state(modules_dir: Path) -> list[Installed]:
         log.error("modules: %s is unreadable: %s", path, exc)
         return []
     found: list[Installed] = []
-    for item in data.get("modules", []) if isinstance(data, dict) else []:
+    modules = data.get("modules") if isinstance(data, dict) else None
+    for item in modules if isinstance(modules, list) else ():
         try:
+            raw_ws = item.get("workspace_ids", [])
+            if not isinstance(raw_ws, list):
+                raise TypeError("workspace_ids must be a list")
             found.append(
                 Installed(
                     id=str(item["id"]),
                     version=str(item["version"]),
                     sha256=str(item["sha256"]),
                     file=str(item["file"]),
-                    workspace_ids=tuple(str(w) for w in item.get("workspace_ids", [])),
+                    workspace_ids=tuple(str(w) for w in raw_ws),
                 )
             )
-        except KeyError, TypeError:
+        except AttributeError, KeyError, TypeError:
             log.error("modules: an entry of %s is incomplete", path)
     return found
 
