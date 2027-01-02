@@ -133,15 +133,24 @@ def _insert(children: Any, index: int, nodes: Sequence[Node]) -> None:
 def _write_runs(text: XmlText, runs: Sequence[Node]) -> None:
     joined: list[tuple[list[str], dict[str, dict[str, Any]]]] = []
     for run in runs:
+        if not isinstance(run, dict):
+            continue
+        raw_marks = run.get("marks")
         marks = _compatible(
             _safe_links(
-                {m["type"]: storable(dict(_attrs(m))) for m in run.get("marks", [])}
+                {
+                    m["type"]: storable(dict(_attrs(m)))
+                    for m in (raw_marks if isinstance(raw_marks, list) else ())
+                    if isinstance(m, dict) and isinstance(m.get("type"), str)
+                }
             )
         )
+        raw_text = run.get("text")
+        piece = raw_text if isinstance(raw_text, str) else ""
         if joined and joined[-1][1] == marks:
-            joined[-1][0].append(run.get("text", ""))
+            joined[-1][0].append(piece)
         else:
-            joined.append(([run.get("text", "")], marks))
+            joined.append(([piece], marks))
     for parts, marks in reversed(joined):
         if value := "".join(parts):
             text.insert(0, value, marks or None)
