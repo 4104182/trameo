@@ -39,7 +39,10 @@ router = APIRouter(prefix="/pages", tags=["comments"])
 
 
 def _at(ms: float) -> datetime:
-    return datetime.fromtimestamp(ms / 1000, tz=UTC)
+    try:
+        return datetime.fromtimestamp(ms / 1000, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return datetime.fromtimestamp(0, tz=UTC)
 
 
 def _time(ms: float | None) -> datetime | None:
