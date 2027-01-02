@@ -27,7 +27,8 @@ VERSION_ATTR = "blockVersion"
 
 def stored_version(node: Node) -> int:
     """The version a block was written with (1 when it says none)."""
-    value = (node.get("attrs") or {}).get(VERSION_ATTR)
+    attrs = node.get("attrs")
+    value = attrs.get(VERSION_ATTR) if isinstance(attrs, Mapping) else None
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else 1
