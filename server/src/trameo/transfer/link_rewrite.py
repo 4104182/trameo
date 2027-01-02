@@ -206,7 +206,12 @@ def _position(anchor: Any) -> dict[str, Any] | None:
         if not isinstance(place, Mapping):
             continue
         client, clock = place.get("client"), place.get("clock")
-        if not isinstance(client, int | float) or not isinstance(clock, int | float):
+        if (
+            isinstance(client, bool)
+            or isinstance(clock, bool)
+            or not isinstance(client, int | float)
+            or not isinstance(clock, int | float)
+        ):
             return None
         if not (0 <= client < 2**53 and 0 <= clock < 2**32):
             return None
