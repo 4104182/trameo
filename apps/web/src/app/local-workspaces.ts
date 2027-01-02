@@ -20,7 +20,11 @@ export async function forgetLocalWorkspace(account: string, rootDocId: string): 
   const local = new Set(await localDocumentIds(account));
   if (!local.has(rootDocId)) return;
   const root = await loadLocalDocument(account, rootDocId);
-  const ids = [...pagesOf(root).keys(), ...syncedOf(root).keys()].filter((id) => local.has(id));
-  root.destroy();
+  let ids: string[];
+  try {
+    ids = [...pagesOf(root).keys(), ...syncedOf(root).keys()].filter((id) => local.has(id));
+  } finally {
+    root.destroy();
+  }
   await deleteLocalDocuments(account, [...ids, rootDocId]);
 }
