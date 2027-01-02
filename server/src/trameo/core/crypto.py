@@ -94,7 +94,7 @@ class KeyBox:
         nonce, data = sealed.data[:NONCE_BYTES], sealed.data[NONCE_BYTES:]
         try:
             return cipher.decrypt(nonce, data, context.encode("utf-8")).decode("utf-8")
-        except InvalidTag as exc:
+        except (InvalidTag, UnicodeDecodeError) as exc:
             raise Unreadable(sealed.master_id) from exc
 
 
