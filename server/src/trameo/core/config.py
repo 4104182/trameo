@@ -161,7 +161,10 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             if not value.strip():
                 return None
-            parts = urlsplit(value.strip())
+            try:
+                parts = urlsplit(value.strip())
+            except ValueError as exc:
+                raise ValueError(f"not an http(s) address: {value}") from exc
             if parts.scheme not in ("http", "https") or not parts.hostname:
                 raise ValueError(f"not an http(s) address: {value}")
             if parts.query or parts.fragment:
