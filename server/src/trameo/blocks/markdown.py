@@ -60,6 +60,10 @@ def _attrs(node: Node) -> Mapping[str, Any]:
     return attrs if isinstance(attrs, Mapping) else {}
 
 
+def _list_of_mappings(value: Any) -> list[Node]:
+    return [item for item in value if isinstance(item, Mapping)] if isinstance(value, list) else []
+
+
 def _same_mark(a: Node, b: Node) -> bool:
     return a.get("type") == b.get("type") and stable_json(_attrs(a)) == stable_json(_attrs(b))
 
@@ -176,7 +180,7 @@ class MarkdownSerializer:
 
     def _fallback(self, node: Node) -> str:
         """Block without a conversion (missing module or a block that declares none)."""
-        content = node.get("content") or []
+        content = _list_of_mappings(node.get("content"))
         if not content:
             return f"<!-- trameo:{node.get('type', '')} {stable_json(dict(_attrs(node)))} -->"
         if any(child.get("type") == "text" for child in content):
@@ -197,9 +201,13 @@ class MarkdownSerializer:
                 if converter is not None:
                     out.append(converter.close(_attrs(mark)))
 
-        for child in node.get("content") or []:
+        for child in _list_of_mappings(node.get("content")):
             marks = sorted(
-                (m for m in child.get("marks") or [] if self._mark_markdown(m) is not None),
+                (
+                    m
+                    for m in _list_of_mappings(child.get("marks"))
+                    if self._mark_markdown(m) is not None
+                ),
                 key=lambda m: self._rank.get(m.get("type", ""), 0),
             )
             common = 0
@@ -235,7 +243,7 @@ class MarkdownSerializer:
                 raise
             except Exception:
                 logger.warning("text: block %s not converted", node.get("type"), exc_info=True)
-        content = node.get("content") or []
+        content = _list_of_mappings(node.get("content"))
         inline = any(child.get("type") == "text" for child in content)
         return ("" if inline else "\n").join(self.text(child) for child in content)
 
