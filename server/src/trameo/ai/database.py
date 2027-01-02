@@ -296,7 +296,12 @@ def _number(_column: ColumnSpec, raw: object) -> int | float | None:
             raw = float(raw.replace(",", ".").replace(" ", "").rstrip("%"))
         except ValueError:
             return None
-    if isinstance(raw, bool) or not isinstance(raw, int | float) or not math.isfinite(raw):
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        return None
+    try:
+        if not math.isfinite(raw):
+            return None
+    except OverflowError:
         return None
     return int(raw) if isinstance(raw, float) and raw.is_integer() else raw
 
