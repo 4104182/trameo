@@ -27,4 +27,9 @@ describe("build detail in the About window", () => {
     );
     expect(buildDetail({ commit: "", release: false, date: "" })).toBeNull();
   });
+
+  it("returns null when the build date is invalid", () => {
+    expect(buildDetail({ commit: "330c3491a2b4", release: true, date: "not-a-date" })).toBeNull();
+    expect(buildDetail({ commit: "", release: false, date: "invalid" })).toBeNull();
+  });
 });
