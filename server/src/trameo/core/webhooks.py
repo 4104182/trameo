@@ -119,7 +119,7 @@ def verify(secret: str, body: bytes, header: str, *, now: int, tolerance: int = 
         return False
     if abs(now - timestamp) > tolerance:
         return False
-    return hmac.compare_digest(sign(secret, body, timestamp), header)
+    return hmac.compare_digest(sign(secret, body, timestamp).encode("ascii"), header.encode("utf-8"))
 
 
 async def post_json(
