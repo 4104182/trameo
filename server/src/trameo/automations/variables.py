@@ -99,8 +99,15 @@ def lookup(variables: Mapping[str, Any], path: str) -> Any:
     for part in path.split("."):
         if isinstance(value, Mapping) and part in value:
             value = value[part]
-        elif isinstance(value, list) and part.isdigit() and int(part) < len(value):
-            value = value[int(part)]
+        elif isinstance(value, list) and part.isascii() and part.isdigit():
+            try:
+                index = int(part)
+            except ValueError:
+                return MISSING
+            if index < len(value):
+                value = value[index]
+            else:
+                return MISSING
         else:
             return MISSING
     return value
