@@ -140,9 +140,11 @@ async def _workspaces(api: Api, args: dict[str, Any]) -> str:
 async def _tree(api: Api, args: dict[str, Any]) -> str:
     workspace = args["workspace_id"]
     pages = await _json(await api("GET", f"/api/v1/workspaces/{workspace}/pages", None))
+    raw_tags = await _json(await api("GET", f"/api/v1/workspaces/{workspace}/tags", None))
     tags = {
         t["id"]: t["name"]
-        for t in await _json(await api("GET", f"/api/v1/workspaces/{workspace}/tags", None))
+        for t in (raw_tags if isinstance(raw_tags, list) else ())
+        if isinstance(t, dict) and isinstance(t.get("id"), str) and "name" in t
     }
     return _dump(
         [
@@ -151,10 +153,14 @@ async def _tree(api: Api, args: dict[str, Any]) -> str:
                 "kind": p["kind"],
                 "title": p["title"],
                 "parent_id": p["parent_id"],
-                "tags": [tags[t] for t in p.get("tag_ids", []) if t in tags],
+                "tags": [
+                    tags[t]
+                    for t in (p.get("tag_ids") if isinstance(p.get("tag_ids"), list) else ())
+                    if isinstance(t, str) and t in tags
+                ],
             }
-            for p in pages
-            if p.get("trashed_at") is None
+            for p in (pages if isinstance(pages, list) else ())
+            if isinstance(p, dict) and p.get("trashed_at") is None
         ]
     )
 
