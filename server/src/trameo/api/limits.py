@@ -74,7 +74,7 @@ class BodyLimitMiddleware:
 
 def _content_length(scope: Scope) -> int | None:
     for name, value in scope["headers"]:
-        if name == b"content-length":
+        if name.lower() == b"content-length":
             text = value.decode("latin-1").strip()
-            return int(text) if text.isdigit() else None
+            return int(text) if text.isascii() and text.isdigit() else None
     return None
