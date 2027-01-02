@@ -52,7 +52,14 @@ def _who(ctx: Mapping[str, Any]) -> str:
 
 
 def _grouped(title: str, n: Mapping[str, Any]) -> str:
-    count = int(n.get("count") or 1)
+    raw = n.get("count")
+    if isinstance(raw, bool):
+        count = 1
+    else:
+        try:
+            count = int(raw or 1)
+        except (TypeError, ValueError, OverflowError):
+            count = 1
     return title + tr(" ({count} times)", count=count) if count > 1 else title
 
 
