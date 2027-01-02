@@ -131,7 +131,10 @@ async def _fetch(url: str) -> Response:
                         location = response.headers.get("location")
                         if not location:
                             raise _unavailable()
-                        url = urljoin(url, location)
+                        try:
+                            url = urljoin(url, location)
+                        except ValueError as exc:
+                            raise _unavailable() from exc
                         continue
                     kind = (response.headers.get("content-type") or "").split(";")[0].strip()
                     if response.status_code != 200 or kind.lower() not in IMAGE_TYPES:
