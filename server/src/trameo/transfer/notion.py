@@ -1428,7 +1428,10 @@ class _Converter:
 
     def page_of_url(self, href: str) -> str | None:
         """Link to an imported Notion page (`/abc…`, `notion.so/Title-abc…`)."""
-        parts = urlsplit(href)
+        try:
+            parts = urlsplit(href)
+        except ValueError:
+            return None
         host = parts.netloc.lower()
         if host and not f".{host}".endswith((".notion.so", ".notion.com")):
             return None
