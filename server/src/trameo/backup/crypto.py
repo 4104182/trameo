@@ -22,6 +22,7 @@ import base64
 import hashlib
 import os
 import secrets
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol
@@ -128,6 +129,28 @@ def _aad(last: bool) -> bytes:
 
 
 @dataclass(frozen=True, slots=True)
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def _open_new_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 class Sealer:
     """What the server holds: seals, and reads back when it has the means."""
 
@@ -230,7 +253,7 @@ class Sealer:
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(f".{target.name}.{secrets.token_hex(4)}.tmp")
         try:
-            with source.open("rb") as src, tmp.open("wb") as dst:
+            with _open_regular_read(source) as src, _open_new_write(tmp) as dst:
                 digest = self.seal(src, dst)
             os.replace(tmp, target)
         finally:
@@ -239,12 +262,12 @@ class Sealer:
 
     def open_file(self, source: Path, target: Path | None) -> str:
         if target is None:
-            with source.open("rb") as src:
+            with _open_regular_read(source) as src:
                 return self.open(src, None)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(f".{target.name}.{secrets.token_hex(4)}.tmp")
         try:
-            with source.open("rb") as src, tmp.open("wb") as dst:
+            with _open_regular_read(source) as src, _open_new_write(tmp) as dst:
                 digest = self.open(src, dst)
             os.replace(tmp, target)
         finally:

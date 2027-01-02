@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import shlex
+import stat
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -100,6 +101,28 @@ def recipient_of(identity: str, keygen: str = "age-keygen") -> str:
 
 
 @dataclass(frozen=True, slots=True)
+def _open_regular_read(path: Path):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"Refusing to read non-regular file: {path}")
+        return os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def _open_new_write(path: Path):
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        return os.fdopen(fd, "wb")
+    except Exception:
+        os.close(fd)
+        raise
+
+
 class AgeSealer:
     """Seals with age for the recipients; opens with the identity, when given."""
 
@@ -181,7 +204,7 @@ class AgeSealer:
             if proc.stdin is None or proc.stderr is None:
                 raise CryptoError("age: no pipe")
             try:
-                with source.open("rb") as src:
+                with _open_regular_read(source) as src:
                     while chunk := src.read(_READ):
                         digest.update(chunk)
                         proc.stdin.write(chunk)
@@ -236,7 +259,7 @@ class AgeSealer:
                 identity.write((self.identity + "\n").encode())
             if proc.stdout is None or proc.stderr is None:
                 raise CryptoError("age: no pipe")
-            out = tmp.open("wb") if tmp is not None else None
+            out = _open_new_write(tmp) if tmp is not None else None
             try:
                 while chunk := proc.stdout.read(_READ):
                     digest.update(chunk)
