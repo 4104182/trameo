@@ -101,6 +101,11 @@ def insert_nodes(fragment: XmlFragment, index: int, blocks: Sequence[Node]) -> N
         _insert(fragment.children, index, blocks)
 
 
+def _attrs(node: Mapping[str, Any]) -> Mapping[str, Any]:
+    raw = node.get("attrs")
+    return raw if isinstance(raw, Mapping) else {}
+
+
 def _insert(children: Any, index: int, nodes: Sequence[Node]) -> None:
     """Inserts nodes one before the other, from the last one: Yjs walks the list up to the
     place of each, and appending many of them would walk it again every time."""
@@ -117,7 +122,7 @@ def _insert(children: Any, index: int, nodes: Sequence[Node]) -> None:
             runs.append(node)
             continue
         flush()
-        attrs = storable({k: v for k, v in (node.get("attrs") or {}).items() if v is not None})
+        attrs = storable({k: v for k, v in _attrs(node).items() if v is not None})
         attrs = {k: v for k, v in attrs.items() if v is not None}
         element = children.insert(index, XmlElement(node["type"], attrs))
         if content := node.get("content"):
@@ -130,7 +135,7 @@ def _write_runs(text: XmlText, runs: Sequence[Node]) -> None:
     for run in runs:
         marks = _compatible(
             _safe_links(
-                {m["type"]: storable(dict(m.get("attrs") or {})) for m in run.get("marks", [])}
+                {m["type"]: storable(dict(_attrs(m))) for m in run.get("marks", [])}
             )
         )
         if joined and joined[-1][1] == marks:
