@@ -37,9 +37,13 @@ def _webp(data: bytes) -> tuple[int, int] | None:
         width, height = struct.unpack("<HH", data[26:30])
         return _valid(width & 0x3FFF, height & 0x3FFF)
     if chunk == b"VP8L":
+        if len(data) < 25:
+            return None
         bits = int.from_bytes(data[21:25], "little")
         return _valid((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
     if chunk == b"VP8X":
+        if len(data) < 30:
+            return None
         width = int.from_bytes(data[24:27], "little") + 1
         height = int.from_bytes(data[27:30], "little") + 1
         return _valid(width, height)
