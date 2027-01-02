@@ -119,10 +119,12 @@ def _run_out(run: RunInfo, button: ButtonOut) -> ButtonRunOut:
 
 def _find(node: Any, block_id: str) -> dict[str, Any] | None:
     if isinstance(node, dict):
-        attrs = node.get("attrs") or {}
+        raw_attrs = node.get("attrs")
+        attrs = raw_attrs if isinstance(raw_attrs, dict) else {}
         if node.get("type") == BUTTON and attrs.get("blockId") == block_id:
             return dict(attrs)
-        for child in node.get("content") or []:
+        content = node.get("content")
+        for child in content if isinstance(content, list) else []:
             found = _find(child, block_id)
             if found is not None:
                 return found
@@ -307,7 +309,10 @@ def _placed_in(doc: Doc[Any], automations: set[str]) -> set[tuple[UUID, str]]:
     nodes: list[Any] = [fragment_to_json(doc.get(CONTENT, type=XmlFragment))]
     while nodes:
         node = nodes.pop()
-        attrs = node.get("attrs") or {}
+        if not isinstance(node, dict):
+            continue
+        raw_attrs = node.get("attrs")
+        attrs = raw_attrs if isinstance(raw_attrs, dict) else {}
         # Written by devices: of any type.
         block, target = attrs.get("blockId"), attrs.get("automation")
         if (
@@ -317,7 +322,9 @@ def _placed_in(doc: Doc[Any], automations: set[str]) -> set[tuple[UUID, str]]:
             and _is_block_id(block)
         ):
             found.add((UUID(target), block))
-        nodes.extend(c for c in node.get("content") or [] if isinstance(c, dict))
+        content = node.get("content")
+        if isinstance(content, list):
+            nodes.extend(c for c in content if isinstance(c, dict))
     return found
 
 
