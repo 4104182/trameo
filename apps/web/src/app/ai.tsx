@@ -101,7 +101,19 @@ export function readChoice(
 ): { key: string; model: string } | null {
   try {
     const raw = localStorage.getItem(feature === "image" ? `${CHOICE_KEY}:image` : CHOICE_KEY);
-    return raw ? (JSON.parse(raw) as { key: string; model: string }) : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      typeof (parsed as { key?: unknown }).key !== "string" ||
+      typeof (parsed as { model?: unknown }).model !== "string"
+    ) {
+      return null;
+    }
+    const { key, model } = parsed as { key: string; model: string };
+    return { key, model };
   } catch {
     return null;
   }
